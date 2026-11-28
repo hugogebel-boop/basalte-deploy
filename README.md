@@ -67,6 +67,11 @@ Options : `--project`, `--prod`, `--branch <branche>`, `--cwd <dossier>`, `--api
 ## Ce que l'outil garantit
 
 - La clé ne passe jamais au build : un paquet installé ou un script ne peut ni déployer ni lire d'autres variables.
+  Dans l'action, elle arrive par un fichier du job, lu puis retiré, jamais par l'environnement de l'étape qui
+  construit : un processus peut lire l'environnement de départ de ses parents.
+- Sur un runner, le cache de npm (et la CLI Vercel que `npx` y range) reste dans le dossier temporaire du job : un
+  runner auto-hébergé partagé entre dépôts ne garde rien d'un build à l'autre.
+- L'étape de l'action est `node` lui-même : une annulation lui arrive, et le build est noté annulé.
 - Les variables du projet passent au build par l'environnement du processus, jamais par un fichier sur le disque.
 - Dans GitHub Actions, la clé et les valeurs des variables sensibles sont masquées dans le journal.
 - Un `.vercel/project.json` déjà présent est remis tel quel après le build.

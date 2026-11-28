@@ -10,6 +10,7 @@ import { deploy, uploadMissing } from "../src/deploy.js"
 import { contentOf, manifest, outputFiles, sha1 } from "../src/files.js"
 import { follow } from "../src/logs.js"
 import { metaOf } from "../src/meta.js"
+import { outputLines, tokenOf } from "../src/token.js"
 import { fakeApi } from "./fake-api.js"
 
 const noSleep = async () => {}
@@ -428,6 +429,38 @@ describe("build", () => {
     )
     assert.equal(await readFile(join(root, "vercel.json"), "utf8"), '{"a":1}')
     assert.equal(await readFile(join(root, "basalte.json"), "utf8"), "{}")
+  })
+})
+
+describe("clé et sorties", () => {
+  it("lit la clé dans le fichier de l'action, puis le retire ; sinon dans BASALTE_TOKEN", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "basalte-deploy-"))
+    const file = join(dir, "token")
+    await writeFile(file, "hgdc_host_abc\n")
+    assert.equal(tokenOf({ BASALTE_TOKEN_FILE: file, BASALTE_TOKEN: "autre" }), "hgdc_host_abc")
+    await assert.rejects(readFile(file))
+    assert.equal(tokenOf({ BASALTE_TOKEN: "poste" }), "poste")
+    assert.equal(tokenOf({}), undefined)
+  })
+
+  it("refuse une sortie sur plusieurs lignes", () => {
+    assert.equal(outputLines({ url: "https://x", status: "ready" }), "url=https://x\nstatus=ready\n")
+    assert.throws(() => outputLines({ url: "https://x\nstatus=ready" }), /plusieurs lignes/)
+  })
+
+  it("refuse un dossier de projet hors du dépôt", async () => {
+    const root = await mkdtemp(join(tmpdir(), "basalte-deploy-"))
+    await assert.rejects(
+      runBuild({
+        root,
+        settings: { id: "p", framework: null, rootDirectory: "../ailleurs", installCommand: null, buildCommand: null, outputDirectory: null, nodeVersion: null },
+        production: false,
+        env: {},
+        onLine: () => {},
+        command: [process.execPath, "-e", ""],
+      }),
+      /hors du dépôt/,
+    )
   })
 })
 

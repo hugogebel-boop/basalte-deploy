@@ -40,11 +40,22 @@ outputs:
 runs:
   using: composite
   steps:
+    # La clé passe par un fichier du job, jamais par l'environnement de l'étape qui construit : un processus lit
+    # l'environnement de départ de ses parents (/proc/<pid>/environ), donc un script de build lirait la clé.
+    - id: token
+      shell: bash
+      env:
+        BASALTE_TOKEN: ${{ inputs.token }}
+      run: |
+        umask 077
+        file="$(mktemp "$RUNNER_TEMP/basalte-token.XXXXXX")"
+        printf '%s' "$BASALTE_TOKEN" > "$file"
+        echo "file=$file" >> "$GITHUB_OUTPUT"
     - id: deploy
       shell: bash
       # Entrées par l'environnement, jamais dans le script : une valeur ne devient jamais du code.
       env:
-        BASALTE_TOKEN: ${{ inputs.token }}
+        BASALTE_TOKEN_FILE: ${{ steps.token.outputs.file }}
         BASALTE_PROJECT: ${{ inputs.project }}
         BASALTE_API: ${{ inputs.api }}
         BASALTE_PRODUCTION: ${{ inputs.production }}
@@ -54,4 +65,5 @@ runs:
         node "$GITHUB_ACTION_PATH/src/check-node.js"
         args=(--cwd "$BASALTE_CWD")
         [ "$BASALTE_PRODUCTION" = true ] && args+=(--prod)
-        node "$GITHUB_ACTION_PATH/src/cli.js" "${args[@]}"
+        # exec : node est le processus de l'étape et reçoit lui-même le signal d'une annulation.
+        exec node "$GITHUB_ACTION_PATH/src/cli.js" "${args[@]}"

@@ -4,13 +4,13 @@
 
 import { spawn } from "node:child_process"
 import { access, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
-import { isAbsolute, join } from "node:path"
+import { isAbsolute, join, resolve, sep } from "node:path"
 
 /** Version de la CLI Vercel qui construit, la même que les workflows de Basalte. */
 export const VERCEL_VERSION = "63.1.2"
 
 /** Variables jamais transmises au build. */
-const WITHHELD = ["BASALTE_TOKEN", "INPUT_TOKEN", "VERCEL_TOKEN", "VERCEL_ORG_ID", "VERCEL_PROJECT_ID"]
+const WITHHELD = ["BASALTE_TOKEN", "BASALTE_TOKEN_FILE", "INPUT_TOKEN", "VERCEL_TOKEN", "VERCEL_ORG_ID", "VERCEL_PROJECT_ID"]
 
 /**
  * @typedef {{ id: string, framework: string | null, rootDirectory: string | null, installCommand: string | null,
@@ -78,13 +78,13 @@ export async function useBasalteJson(dir) {
  * @returns {Promise<number>}
  */
 export async function runBuild(options) {
-  const dir = join(options.root, ".vercel")
+  const root = resolve(options.root)
+  const project = resolve(root, options.settings.rootDirectory ?? "")
+  if (project !== root && !project.startsWith(root + sep))
+    throw new Error(`Dossier du projet hors du dépôt : ${options.settings.rootDirectory}`)
+  const dir = join(root, ".vercel")
   const file = join(dir, "project.json")
-  const restoreConfig = await useBasalteJson(join(options.root, options.settings.rootDirectory ?? ""))
   const previous = await readFile(file, "utf8").catch(() => null)
-  await mkdir(dir, { recursive: true })
-  await rm(join(dir, "output"), { recursive: true, force: true })
-  await writeFile(file, JSON.stringify(projectJson(options.settings)))
   const command = options.command ?? [
     "npx",
     "--yes",
@@ -93,12 +93,21 @@ export async function runBuild(options) {
     "--yes",
     ...(options.production ? ["--prod"] : []),
   ]
+  // Sur un runner, le cache de npm (et la CLI que npx y range) vit dans le dossier du job : un runner auto-hébergé
+  // partage son HOME entre dépôts, un build ne doit pas pouvoir y changer la CLI d'un autre.
+  const npmCache = process.env.RUNNER_TEMP ? { npm_config_cache: join(process.env.RUNNER_TEMP, "basalte-npm") } : {}
+  /** @type {() => Promise<void>} */
+  let restoreConfig = async () => {}
   try {
-    return await run(command, options.root, buildEnv(process.env, options.env), options.onLine)
+    restoreConfig = await useBasalteJson(project)
+    await mkdir(dir, { recursive: true })
+    await rm(join(dir, "output"), { recursive: true, force: true })
+    await writeFile(file, JSON.stringify(projectJson(options.settings)))
+    return await run(command, root, buildEnv({ ...process.env, ...npmCache }, options.env), options.onLine)
   } finally {
-    if (previous === null) await rm(file, { force: true })
-    else await writeFile(file, previous)
-    await restoreConfig()
+    await restoreConfig().catch(() => undefined)
+    if (previous === null) await rm(file, { force: true }).catch(() => undefined)
+    else await writeFile(file, previous).catch(() => undefined)
   }
 }
 

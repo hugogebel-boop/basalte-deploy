@@ -9,6 +9,7 @@ import { parseArgs } from "node:util"
 import { ApiError, createClient, DEFAULT_API } from "./api.js"
 import { deploy } from "./deploy.js"
 import { metaOf } from "./meta.js"
+import { outputLines, tokenOf } from "./token.js"
 
 const HELP = `Utilisation : basalte-deploy --project <projet> [--prod] [--branch <branche>] [--cwd <dossier>] [--api <adresse>]
 
@@ -35,7 +36,7 @@ async function main() {
     console.log(HELP)
     return 0
   }
-  const token = process.env.BASALTE_TOKEN
+  const token = tokenOf(process.env)
   const project = values.project ?? process.env.BASALTE_PROJECT
   if (!token) throw new Error("Pose la clé du projet dans la variable BASALTE_TOKEN.")
   if (!project) throw new Error(`Indique le projet par --project.\n\n${HELP}`)
@@ -52,7 +53,10 @@ async function main() {
     ...(inActions ? { mask: (/** @type {string} */ value) => console.log(`::add-mask::${value}`) } : {}),
   })
   if (process.env.GITHUB_OUTPUT)
-    appendFileSync(process.env.GITHUB_OUTPUT, `url=${result.url}\ndeployment=${result.id}\nstatus=${result.status}\n`)
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      outputLines({ url: result.url, deployment: result.id, status: result.status }),
+    )
   return result.ok ? 0 : 1
 }
 
