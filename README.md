@@ -38,6 +38,7 @@ jobs:
 | `token`             | clé du projet, gardée en secret du dépôt                  | obligatoire                       |
 | `project`           | identifiant, slug ou nom du projet                         | obligatoire                       |
 | `production`        | `true` pour la production, sinon preview                   | `false`                           |
+| `branch`            | branche montrée dans la console ; à donner sous `repository_dispatch` | celle du run              |
 | `working-directory` | dossier qui contient `package.json`                        | `.`                               |
 | `api`               | adresse de l'API de build                                  | `https://actions.account.hgdc.ch` |
 
@@ -60,7 +61,7 @@ Sous PowerShell :
 $env:BASALTE_TOKEN = "<clé du projet>"; npx --yes github:hugogebel-boop/basalte-deploy#v0.1.1 --project mon-site --prod
 ```
 
-Options : `--project`, `--prod`, `--cwd <dossier>`, `--api <adresse>`, `--help`. La clé se lit toujours dans
+Options : `--project`, `--prod`, `--branch <branche>`, `--cwd <dossier>`, `--api <adresse>`, `--help`. La clé se lit toujours dans
 `BASALTE_TOKEN`, jamais en argument : un argument se lit dans la liste des processus de la machine.
 
 ## Ce que l'outil garantit
@@ -69,6 +70,8 @@ Options : `--project`, `--prod`, `--cwd <dossier>`, `--api <adresse>`, `--help`.
 - Les variables du projet passent au build par l'environnement du processus, jamais par un fichier sur le disque.
 - Dans GitHub Actions, la clé et les valeurs des variables sensibles sont masquées dans le journal.
 - Un `.vercel/project.json` déjà présent est remis tel quel après le build.
+- Un `basalte.json` (contenu d'un `vercel.json`) passe au build sous le nom `vercel.json`, puis reprend son nom. Les
+  deux fichiers ensemble : refusé.
 - Chaque appel a un délai. Une lecture, un envoi de fichier ou une erreur 5xx se rejouent, quatre essais au plus ; une
   création de déploiement ne se réessaie que sur un 429, puisqu'elle a pu avoir lieu.
 - Un refus de l'API s'affiche avec son statut, son motif et le message de chaque champ refusé.

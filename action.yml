@@ -15,6 +15,10 @@ inputs:
     description: "true pour la production, sinon preview."
     required: false
     default: "false"
+  branch:
+    description: Branche montrée dans la console. Par défaut, celle du run (à donner sous repository_dispatch).
+    required: false
+    default: ""
   working-directory:
     description: Dossier du projet, celui qui contient package.json.
     required: false
@@ -44,6 +48,7 @@ runs:
         BASALTE_PROJECT: ${{ inputs.project }}
         BASALTE_API: ${{ inputs.api }}
         BASALTE_PRODUCTION: ${{ inputs.production }}
+        BASALTE_BRANCH: ${{ inputs.branch }}
         BASALTE_CWD: ${{ inputs.working-directory }}
       run: |
         node "$GITHUB_ACTION_PATH/src/check-node.js"

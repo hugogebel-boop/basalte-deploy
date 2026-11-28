@@ -3,7 +3,7 @@
 // un paquet installé ou un script de build ne peut ni déployer ni lire d'autres variables.
 
 import { spawn } from "node:child_process"
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
+import { access, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { isAbsolute, join } from "node:path"
 
 /** Version de la CLI Vercel qui construit, la même que les workflows de Basalte. */
@@ -47,9 +47,32 @@ export function buildEnv(parent, values) {
   return { ...env, ...values }
 }
 
+/** @param {string} path */
+const exists = (path) =>
+  access(path).then(
+    () => true,
+    () => false,
+  )
+
+/**
+ * `basalte.json` a le contenu d'un `vercel.json`, mais `vercel build` ne lit que ce nom-là : il prend sa place le temps
+ * du build. Rend la fonction qui le remet.
+ * @param {string} dir dossier du projet dans le dépôt (`rootDirectory`)
+ * @returns {Promise<() => Promise<void>>}
+ */
+export async function useBasalteJson(dir) {
+  const own = join(dir, "basalte.json")
+  const theirs = join(dir, "vercel.json")
+  if (!(await exists(own))) return async () => {}
+  if (await exists(theirs))
+    throw new Error("Le projet a un basalte.json et un vercel.json. Garde un seul fichier : basalte.json.")
+  await rename(own, theirs)
+  return () => rename(theirs, own)
+}
+
 /**
  * Lance `vercel build` dans `root`, ligne par ligne vers `onLine`. Rend le code de sortie.
- * L'ancien `.vercel/project.json`, s'il y en avait un, est remis après.
+ * L'ancien `.vercel/project.json`, s'il y en avait un, est remis après, comme `basalte.json`.
  * @param {{ root: string, settings: Settings, production: boolean, env: Record<string, string>,
  *   onLine: (line: string) => void, command?: string[] }} options
  * @returns {Promise<number>}
@@ -57,6 +80,7 @@ export function buildEnv(parent, values) {
 export async function runBuild(options) {
   const dir = join(options.root, ".vercel")
   const file = join(dir, "project.json")
+  const restoreConfig = await useBasalteJson(join(options.root, options.settings.rootDirectory ?? ""))
   const previous = await readFile(file, "utf8").catch(() => null)
   await mkdir(dir, { recursive: true })
   await rm(join(dir, "output"), { recursive: true, force: true })
@@ -74,6 +98,7 @@ export async function runBuild(options) {
   } finally {
     if (previous === null) await rm(file, { force: true })
     else await writeFile(file, previous)
+    await restoreConfig()
   }
 }
 

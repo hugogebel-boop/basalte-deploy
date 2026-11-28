@@ -1,6 +1,6 @@
 {
   "name": "basalte-deploy",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "Construit un projet et le déploie sur Déploiements (Basalte).",
   "private": true,
   "license": "MIT",

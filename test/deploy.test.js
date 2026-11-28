@@ -9,6 +9,7 @@ import { buildEnv, projectJson, runBuild } from "../src/build.js"
 import { deploy, uploadMissing } from "../src/deploy.js"
 import { contentOf, manifest, outputFiles, sha1 } from "../src/files.js"
 import { follow } from "../src/logs.js"
+import { metaOf } from "../src/meta.js"
 import { fakeApi } from "./fake-api.js"
 
 const noSleep = async () => {}
@@ -384,5 +385,56 @@ describe("build", () => {
     }
     assert.deepEqual(lines, ['{"projectId":"p","orgId":"basalte","settings":{}}', "A=1 token=absent"])
     assert.equal(await readFile(join(root, ".vercel/project.json"), "utf8"), '{"old":true}')
+  })
+
+  const settingsAt = (/** @type {string | null} */ rootDirectory) => ({
+    id: "p",
+    framework: null,
+    rootDirectory,
+    installCommand: null,
+    buildCommand: null,
+    outputDirectory: null,
+    nodeVersion: null,
+  })
+
+  it("donne basalte.json au build sous le nom vercel.json, puis le remet", async () => {
+    const root = await mkdtemp(join(tmpdir(), "basalte-deploy-"))
+    await mkdir(join(root, "site"))
+    await writeFile(join(root, "site/basalte.json"), '{"cleanUrls":true}')
+    await writeFile(join(root, "build.cjs"), "console.log(require('fs').readFileSync('site/vercel.json','utf8'))")
+    /** @type {string[]} */
+    const lines = []
+    const code = await runBuild({
+      root,
+      settings: settingsAt("site"),
+      production: false,
+      env: {},
+      onLine: (line) => lines.push(line),
+      command: [process.execPath, "build.cjs"],
+    })
+    assert.equal(code, 0)
+    assert.deepEqual(lines, ['{"cleanUrls":true}'])
+    assert.equal(await readFile(join(root, "site/basalte.json"), "utf8"), '{"cleanUrls":true}')
+    await assert.rejects(readFile(join(root, "site/vercel.json")))
+  })
+
+  it("refuse un basalte.json à côté d'un vercel.json, sans rien toucher", async () => {
+    const root = await mkdtemp(join(tmpdir(), "basalte-deploy-"))
+    await writeFile(join(root, "basalte.json"), "{}")
+    await writeFile(join(root, "vercel.json"), '{"a":1}')
+    await assert.rejects(
+      runBuild({ root, settings: settingsAt(null), production: false, env: {}, onLine: () => {}, command: [process.execPath, "-e", ""] }),
+      /Garde un seul fichier/,
+    )
+    assert.equal(await readFile(join(root, "vercel.json"), "utf8"), '{"a":1}')
+    assert.equal(await readFile(join(root, "basalte.json"), "utf8"), "{}")
+  })
+})
+
+describe("méta", () => {
+  it("prend la branche donnée avant celle du run (repository_dispatch)", () => {
+    const root = tmpdir()
+    assert.equal(metaOf({ BASALTE_BRANCH: "feat/x", GITHUB_REF_NAME: "main" }, root).branch, "feat/x")
+    assert.equal(metaOf({ BASALTE_BRANCH: "", GITHUB_REF_NAME: "main" }, root).branch, "main")
   })
 })
