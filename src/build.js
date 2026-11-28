@@ -1,0 +1,110 @@
+// Build du framework par `vercel build`, hors ligne : les réglages viennent de Déploiements (`.vercel/project.json`
+// écrit ici), les variables passent par l'environnement du processus, jamais par un fichier. La clé n'y entre pas :
+// un paquet installé ou un script de build ne peut ni déployer ni lire d'autres variables.
+
+import { spawn } from "node:child_process"
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
+import { isAbsolute, join } from "node:path"
+
+/** Version de la CLI Vercel qui construit, la même que les workflows de Basalte. */
+export const VERCEL_VERSION = "63.1.2"
+
+/** Variables jamais transmises au build. */
+const WITHHELD = ["BASALTE_TOKEN", "INPUT_TOKEN", "VERCEL_TOKEN", "VERCEL_ORG_ID", "VERCEL_PROJECT_ID"]
+
+/**
+ * @typedef {{ id: string, framework: string | null, rootDirectory: string | null, installCommand: string | null,
+ *   buildCommand: string | null, outputDirectory: string | null, nodeVersion: string | null }} Settings
+ */
+
+/** @param {Settings} settings */
+export function projectJson(settings) {
+  /** @type {Record<string, string>} */
+  const kept = {}
+  for (const key of /** @type {const} */ ([
+    "framework",
+    "rootDirectory",
+    "installCommand",
+    "buildCommand",
+    "outputDirectory",
+    "nodeVersion",
+  ])) {
+    const value = settings[key]
+    if (value !== null && value !== "") kept[key] = value
+  }
+  // `orgId` n'est lu par `vercel build` que pour être présent : aucun appel ne part avec lui.
+  return { projectId: settings.id, orgId: "basalte", settings: kept }
+}
+
+/**
+ * @param {NodeJS.ProcessEnv} parent
+ * @param {Record<string, string>} values
+ */
+export function buildEnv(parent, values) {
+  /** @type {NodeJS.ProcessEnv} */
+  const env = { ...parent }
+  for (const key of WITHHELD) delete env[key]
+  return { ...env, ...values }
+}
+
+/**
+ * Lance `vercel build` dans `root`, ligne par ligne vers `onLine`. Rend le code de sortie.
+ * L'ancien `.vercel/project.json`, s'il y en avait un, est remis après.
+ * @param {{ root: string, settings: Settings, production: boolean, env: Record<string, string>,
+ *   onLine: (line: string) => void, command?: string[] }} options
+ * @returns {Promise<number>}
+ */
+export async function runBuild(options) {
+  const dir = join(options.root, ".vercel")
+  const file = join(dir, "project.json")
+  const previous = await readFile(file, "utf8").catch(() => null)
+  await mkdir(dir, { recursive: true })
+  await rm(join(dir, "output"), { recursive: true, force: true })
+  await writeFile(file, JSON.stringify(projectJson(options.settings)))
+  const command = options.command ?? [
+    "npx",
+    "--yes",
+    `vercel@${VERCEL_VERSION}`,
+    "build",
+    "--yes",
+    ...(options.production ? ["--prod"] : []),
+  ]
+  try {
+    return await run(command, options.root, buildEnv(process.env, options.env), options.onLine)
+  } finally {
+    if (previous === null) await rm(file, { force: true })
+    else await writeFile(file, previous)
+  }
+}
+
+/**
+ * @param {string[]} command
+ * @param {string} cwd
+ * @param {NodeJS.ProcessEnv} env
+ * @param {(line: string) => void} onLine
+ * @returns {Promise<number>}
+ */
+export function run(command, cwd, env, onLine) {
+  const [bin, ...args] = command
+  if (!bin) throw new Error("Commande de build vide.")
+  return new Promise((resolve, reject) => {
+    // Coquille sous Windows pour une commande cherchée dans le PATH seulement : `npx` y est un `.cmd`.
+    const shell = process.platform === "win32" && !isAbsolute(bin)
+    const child = spawn(bin, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"], shell })
+    let pending = ""
+    /** @param {Buffer} chunk */
+    const take = (chunk) => {
+      pending += chunk.toString("utf8")
+      const parts = pending.split(/\r?\n/)
+      pending = parts.pop() ?? ""
+      for (const line of parts) onLine(line)
+    }
+    child.stdout.on("data", take)
+    child.stderr.on("data", take)
+    child.on("error", reject)
+    child.on("close", (code, signal) => {
+      if (pending) onLine(pending)
+      resolve(code ?? (signal ? 1 : 0))
+    })
+  })
+}

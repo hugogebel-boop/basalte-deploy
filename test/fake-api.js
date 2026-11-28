@@ -1,0 +1,87 @@
+// Une fausse API de build, en vrai serveur HTTP local : les tests passent par le même `fetch` que l'outil.
+
+import { createHash } from "node:crypto"
+import { createServer } from "node:http"
+
+/**
+ * @typedef {{ method: string, path: string, query: URLSearchParams, auth: string | undefined, body: Buffer }} Seen
+ * @typedef {(req: Seen) => { status?: number, json?: unknown, headers?: Record<string, string>, ndjson?: unknown[] } | undefined} Override
+ */
+
+/** @param {{ known?: string[], override?: Override, logs?: unknown[][] }} [options] */
+export async function fakeApi(options = {}) {
+  /** @type {Seen[]} */
+  const calls = []
+  const stored = new Set(options.known ?? [])
+  /** @type {unknown} */
+  let created
+  let logRound = 0
+  const server = createServer((req, res) => {
+    /** @type {Buffer[]} */
+    const chunks = []
+    req.on("data", (chunk) => chunks.push(chunk))
+    req.on("end", () => {
+      const url = new URL(req.url ?? "/", "http://local")
+      const path = url.pathname.replace(/^\/api\/v1\/host\/projects\/[^/]+/, "")
+      const seen = { method: req.method ?? "GET", path, query: url.searchParams, auth: req.headers.authorization, body: Buffer.concat(chunks) }
+      calls.push(seen)
+      /** @param {number} status @param {unknown} body @param {Record<string, string>} [headers] */
+      const send = (status, body, headers = {}) => {
+        const type = status >= 400 ? "application/problem+json" : "application/json"
+        res.writeHead(status, { "content-type": type, ...headers })
+        res.end(JSON.stringify(body))
+      }
+      const forced = options.override?.(seen)
+      if (forced?.ndjson) {
+        res.writeHead(200, { "content-type": "application/x-ndjson" })
+        res.end(forced.ndjson.map((line) => JSON.stringify(line)).join("\n") + "\n")
+        return
+      }
+      if (forced) return send(forced.status ?? 200, forced.json ?? {}, forced.headers)
+      if (seen.auth !== "Bearer test-key") return send(401, { type: "https://hgdc.ch/problems/authentication_required", title: "Clé refusée", status: 401, detail: "Clé inconnue." })
+      const state = { id: "dpl_1", url: "https://site.hgdc.cloud", target: "preview", status: "ready", done: true, createdAt: 1, readyAt: 2, errorMessage: null }
+      if (path === "" && seen.method === "GET")
+        return send(200, { id: "prj_1", name: "site", slug: "site", framework: null, rootDirectory: null, installCommand: null, buildCommand: null, outputDirectory: null, nodeVersion: "24.x", productionBranch: "main" })
+      if (path === "/env") return send(200, { target: url.searchParams.get("target"), env: { PUBLIC_A: "a", SECRET_B: "secret-value" } })
+      if (path === "/builds" && seen.method === "POST") return send(200, { id: "bld_1", url: "https://app.hgdc.ch/o/x/host/bld_1", sensitiveKeys: ["SECRET_B"] })
+      if (path.startsWith("/builds/bld_1/")) return send(200, { ok: true })
+      if (path === "/files/missing") {
+        const { files } = JSON.parse(seen.body.toString())
+        return send(200, { missing: files.filter((/** @type {string} */ sha) => !stored.has(sha)) })
+      }
+      if (path.startsWith("/files/") && seen.method === "PUT") {
+        const sha = path.slice("/files/".length)
+        if (createHash("sha1").update(seen.body).digest("hex") !== sha)
+          return send(422, { type: "https://hgdc.ch/problems/validation_failed", title: "Invalide", status: 422, detail: "Le contenu ne correspond pas à l'empreinte annoncée.", errors: { sha: "Recalcule le SHA-1 du fichier envoyé." } })
+        stored.add(sha)
+        return send(200, { sha, size: seen.body.length })
+      }
+      if (path === "/deployments" && seen.method === "POST") {
+        created = JSON.parse(seen.body.toString())
+        return send(200, { ...state, status: "queued", done: false })
+      }
+      if (path === "/deployments/dpl_1/logs") {
+        const round = options.logs?.[logRound++] ?? [{ type: "log", id: "l1", text: "Publication", level: "info" }, { type: "state", ...state }]
+        res.writeHead(200, { "content-type": "application/x-ndjson" })
+        res.end(round.map((line) => JSON.stringify(line)).join("\n") + "\n")
+        return
+      }
+      if (path === "/deployments/dpl_1") return send(200, state)
+      return send(404, { title: "Introuvable", status: 404 })
+    })
+  })
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(undefined)))
+  const address = server.address()
+  if (!address || typeof address === "string") throw new Error("pas d'adresse")
+  return {
+    api: `http://127.0.0.1:${address.port}`,
+    calls,
+    stored,
+    created: () => created,
+    close: () =>
+      new Promise((resolve) => {
+        server.close(() => resolve(undefined))
+        server.closeAllConnections()
+      }),
+  }
+}

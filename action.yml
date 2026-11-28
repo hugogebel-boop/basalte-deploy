@@ -1,0 +1,52 @@
+name: basalte-deploy
+description: Construit le projet et le déploie sur Déploiements (Basalte).
+author: HGDC
+branding:
+  icon: upload-cloud
+  color: red
+inputs:
+  token:
+    description: Clé du projet (secret du dépôt). Jamais écrite dans le journal.
+    required: true
+  project:
+    description: Identifiant, slug ou nom du projet.
+    required: true
+  production:
+    description: "true pour la production, sinon preview."
+    required: false
+    default: "false"
+  working-directory:
+    description: Dossier du projet, celui qui contient package.json.
+    required: false
+    default: "."
+  api:
+    description: Adresse de l'API de build.
+    required: false
+    default: https://actions.account.hgdc.ch
+outputs:
+  url:
+    description: Adresse du déploiement.
+    value: ${{ steps.deploy.outputs.url }}
+  deployment:
+    description: Identifiant du déploiement.
+    value: ${{ steps.deploy.outputs.deployment }}
+  status:
+    description: État final (ready, error, canceled).
+    value: ${{ steps.deploy.outputs.status }}
+runs:
+  using: composite
+  steps:
+    - id: deploy
+      shell: bash
+      # Entrées par l'environnement, jamais dans le script : une valeur ne devient jamais du code.
+      env:
+        BASALTE_TOKEN: ${{ inputs.token }}
+        BASALTE_PROJECT: ${{ inputs.project }}
+        BASALTE_API: ${{ inputs.api }}
+        BASALTE_PRODUCTION: ${{ inputs.production }}
+        BASALTE_CWD: ${{ inputs.working-directory }}
+      run: |
+        node "$GITHUB_ACTION_PATH/src/check-node.js"
+        args=(--cwd "$BASALTE_CWD")
+        [ "$BASALTE_PRODUCTION" = true ] && args+=(--prod)
+        node "$GITHUB_ACTION_PATH/src/cli.js" "${args[@]}"

@@ -1,0 +1,364 @@
+import assert from "node:assert/strict"
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { after, describe, it } from "node:test"
+
+import { ApiError, backoff, createClient } from "../src/api.js"
+import { buildEnv, projectJson, runBuild } from "../src/build.js"
+import { deploy, uploadMissing } from "../src/deploy.js"
+import { manifest, outputFiles, sha1 } from "../src/files.js"
+import { follow } from "../src/logs.js"
+import { fakeApi } from "./fake-api.js"
+
+const noSleep = async () => {}
+
+/** Projet de test : un `.vercel/output` statique, et une fonction qui désigne un fichier hors du dossier. */
+async function sampleProject() {
+  const root = await mkdtemp(join(tmpdir(), "basalte-deploy-"))
+  await mkdir(join(root, ".vercel/output/static"), { recursive: true })
+  await mkdir(join(root, ".vercel/output/functions/api.func"), { recursive: true })
+  await mkdir(join(root, "node_modules/lib"), { recursive: true })
+  await writeFile(join(root, ".vercel/output/config.json"), JSON.stringify({ version: 3 }))
+  await writeFile(join(root, ".vercel/output/static/index.html"), "<h1>Bonjour</h1>")
+  await writeFile(join(root, ".vercel/output/static/copie.html"), "<h1>Bonjour</h1>")
+  await writeFile(
+    join(root, ".vercel/output/functions/api.func/.vc-config.json"),
+    JSON.stringify({ runtime: "nodejs24.x", handler: "index.js", filePathMap: { "node_modules/lib/x.js": "node_modules/lib/x.js" } }),
+  )
+  await writeFile(join(root, "node_modules/lib/x.js"), "module.exports = 1")
+  return root
+}
+
+/** Un « build » qui ne fait qu'écrire des lignes : le vrai `vercel build` est essayé à part (README, essai réel). */
+const fakeBuild = (/** @type {number} */ code, /** @type {string[]} */ seenEnv = []) =>
+  /** @type {typeof runBuild} */ (
+    async (options) => {
+      seenEnv.push(...Object.keys(options.env))
+      options.onLine("Building…")
+      options.onLine("secret-value printed by a careless script")
+      return code
+    }
+  )
+
+const servers = /** @type {Array<{ close: () => Promise<unknown> }>} */ ([])
+after(async () => {
+  for (const server of servers) await server.close()
+})
+
+describe("fichiers", () => {
+  it("prend tout .vercel/output et les fichiers du filePathMap", async () => {
+    const root = await sampleProject()
+    assert.deepEqual(await outputFiles(root), [
+      ".vercel/output/config.json",
+      ".vercel/output/functions/api.func/.vc-config.json",
+      ".vercel/output/static/copie.html",
+      ".vercel/output/static/index.html",
+      "node_modules/lib/x.js",
+    ])
+  })
+
+  it("refuse un filePathMap qui sort du projet", async () => {
+    const root = await sampleProject()
+    await writeFile(
+      join(root, ".vercel/output/functions/api.func/.vc-config.json"),
+      JSON.stringify({ filePathMap: { x: "../../etc/passwd" } }),
+    )
+    await assert.rejects(outputFiles(root), /hors du projet/)
+  })
+
+  it("dit clairement qu'il n'y a pas de build", async () => {
+    const root = await mkdtemp(join(tmpdir(), "basalte-deploy-"))
+    await assert.rejects(outputFiles(root), /Pas de dossier \.vercel\/output/)
+  })
+
+  it("calcule SHA-1 et taille", async () => {
+    const root = await sampleProject()
+    const [entry] = await manifest(root, [".vercel/output/static/index.html"])
+    assert.equal(entry?.sha, sha1(new TextEncoder().encode("<h1>Bonjour</h1>")))
+    assert.equal(entry?.size, 16)
+  })
+})
+
+describe("envoi", () => {
+  it("n'envoie que les fichiers manquants, une fois par contenu", async () => {
+    const root = await sampleProject()
+    const entries = await manifest(root, await outputFiles(root))
+    const known = entries.find((e) => e.file.endsWith("config.json"))?.sha ?? ""
+    const api = await fakeApi({ known: [known] })
+    servers.push(api)
+    const client = createClient({ api: api.api, token: "test-key", project: "site", sleep: noSleep })
+    const sent = await uploadMissing(client, entries)
+    // 5 fichiers, 4 contenus (deux pages identiques), 1 déjà connu.
+    assert.equal(sent, 3)
+    assert.equal(api.calls.filter((c) => c.method === "PUT").length, 3)
+  })
+})
+
+describe("erreurs de l'API", () => {
+  it("rend un problem+json lisible, avec ses champs", async () => {
+    const api = await fakeApi({
+      override: (req) =>
+        req.path === "/deployments"
+          ? {
+              status: 422,
+              json: {
+                type: "https://hgdc.ch/problems/validation-failed",
+                title: "Requête invalide",
+                status: 422,
+                detail: "2 fichier(s) pas encore envoyé(s).",
+                errors: { files: "Manquent : abc" },
+              },
+            }
+          : undefined,
+    })
+    servers.push(api)
+    const client = createClient({ api: api.api, token: "test-key", project: "site", sleep: noSleep })
+    await assert.rejects(client.create({ target: "preview", files: [] }), (error) => {
+      assert.ok(error instanceof ApiError)
+      assert.equal(error.status, 422)
+      assert.equal(error.code, "validation-failed")
+      assert.match(error.message, /422, validation-failed\) : 2 fichier\(s\) pas encore envoyé\(s\)\./)
+      assert.match(error.message, /- files : Manquent : abc/)
+      return true
+    })
+    // Un 422 ne se réessaie pas.
+    assert.equal(api.calls.length, 1)
+  })
+
+  it("dit la clé refusée sans la citer", async () => {
+    const api = await fakeApi()
+    servers.push(api)
+    const client = createClient({ api: api.api, token: "wrong-key", project: "site", sleep: noSleep })
+    await assert.rejects(client.settings(), (error) => {
+      assert.ok(error instanceof ApiError)
+      assert.equal(error.status, 401)
+      assert.doesNotMatch(error.message, /wrong-key/)
+      return true
+    })
+  })
+
+  it("lit une réponse qui n'est pas du JSON", async () => {
+    const response = new Response("<html>Bad gateway</html>", { status: 502, statusText: "Bad Gateway" })
+    const { problemOf } = await import("../src/api.js")
+    const error = await problemOf(response)
+    assert.match(error.message, /502\) : Bad Gateway/)
+    assert.equal(error.retryable, true)
+  })
+})
+
+describe("délai et nouvel essai", () => {
+  it("réessaie un 503 puis réussit, et suit Retry-After d'un 429", async () => {
+    let round = 0
+    const api = await fakeApi({
+      override: (req) => {
+        if (req.path !== "") return undefined
+        round++
+        if (round === 1) return { status: 503, json: { status: 503, title: "Indisponible" } }
+        if (round === 2) return { status: 429, json: { status: 429, title: "Trop" }, headers: { "retry-after": "3" } }
+        return undefined
+      },
+    })
+    servers.push(api)
+    /** @type {number[]} */
+    const waits = []
+    const client = createClient({
+      api: api.api,
+      token: "test-key",
+      project: "site",
+      sleep: async (ms) => {
+        waits.push(ms)
+      },
+    })
+    const settings = await client.settings()
+    assert.equal(settings.name, "site")
+    assert.deepEqual(waits, [1000, 3000])
+  })
+
+  it("s'arrête après le nombre d'essais permis", async () => {
+    const api = await fakeApi({ override: () => ({ status: 503, json: { status: 503, title: "Indisponible" } }) })
+    servers.push(api)
+    const client = createClient({ api: api.api, token: "test-key", project: "site", sleep: noSleep, attempts: 3 })
+    await assert.rejects(client.settings(), /503/)
+    assert.equal(api.calls.length, 3)
+  })
+
+  it("ne réessaie pas une création sur un 500 : elle a pu avoir lieu", async () => {
+    const api = await fakeApi({ override: (req) => (req.path === "/deployments" ? { status: 500, json: { status: 500 } } : undefined) })
+    servers.push(api)
+    const client = createClient({ api: api.api, token: "test-key", project: "site", sleep: noSleep })
+    await assert.rejects(client.create({ target: "preview", files: [] }), /500/)
+    assert.equal(api.calls.length, 1)
+  })
+
+  it("coupe un appel trop long et le dit", async () => {
+    const hanging = /** @type {typeof fetch} */ (
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(Object.assign(new Error("timeout"), { name: "TimeoutError" })))
+        })
+    )
+    const client = createClient({ api: "http://127.0.0.1:9", token: "k", project: "p", fetch: hanging, sleep: noSleep, attempts: 2, timeoutMs: 50 })
+    await assert.rejects(client.state("x"), /délai dépassé/)
+  })
+
+  it("double l'attente entre deux essais, 15 s au plus", () => {
+    assert.deepEqual([1, 2, 3, 4, 5, 6].map(backoff), [1000, 2000, 4000, 8000, 15000, 15000])
+  })
+})
+
+describe("journal suivi", () => {
+  it("reprend un flux coupé sans réafficher une ligne vue", async () => {
+    const line = (/** @type {string} */ id) => ({ type: "log", id, text: `ligne ${id}`, level: "info" })
+    const api = await fakeApi({
+      logs: [[line("1"), line("2")], [line("1"), line("2"), line("3"), { type: "state", id: "dpl_1", url: "u", status: "ready", done: true, errorMessage: null }]],
+      override: (req) =>
+        req.path === "/deployments/dpl_1" ? { json: { id: "dpl_1", url: "u", status: "building", done: false, errorMessage: null } } : undefined,
+    })
+    servers.push(api)
+    const client = createClient({ api: api.api, token: "test-key", project: "site", sleep: noSleep })
+    /** @type {string[]} */
+    const printed = []
+    const state = await follow(client, "dpl_1", { print: (l) => printed.push(l), sleep: noSleep })
+    assert.equal(state.status, "ready")
+    assert.deepEqual(printed, ["ligne 1", "ligne 2", "ligne 3"])
+  })
+
+  it("abandonne passé le délai", async () => {
+    let t = 0
+    const api = await fakeApi({
+      logs: Array.from({ length: 5 }, () => []),
+      override: (req) =>
+        req.path === "/deployments/dpl_1" ? { json: { id: "dpl_1", url: "u", status: "building", done: false, errorMessage: null } } : undefined,
+    })
+    servers.push(api)
+    const client = createClient({ api: api.api, token: "test-key", project: "site", sleep: noSleep })
+    await assert.rejects(
+      follow(client, "dpl_1", { print: () => {}, sleep: noSleep, deadlineMs: 3, now: () => t++ }),
+      /n'a pas fini dans le délai/,
+    )
+  })
+})
+
+describe("déploiement complet", () => {
+  it("build, envoi, création rattachée au build, journal jusqu'à prêt", async () => {
+    const root = await sampleProject()
+    const api = await fakeApi()
+    servers.push(api)
+    /** @type {string[]} */
+    const masked = []
+    /** @type {string[]} */
+    const seenEnv = []
+    const result = await deploy({
+      client: createClient({ api: api.api, token: "test-key", project: "site", sleep: noSleep }),
+      root,
+      production: false,
+      meta: { branch: "main", commitSha: "abcdef1", runUrl: "https://github.com/o/r/actions/runs/1" },
+      print: () => {},
+      mask: (value) => masked.push(value),
+      build: fakeBuild(0, seenEnv),
+    })
+    assert.deepEqual(result, { id: "dpl_1", url: "https://site.hgdc.cloud", status: "ready", ok: true })
+    assert.deepEqual(masked, ["secret-value"])
+    assert.deepEqual(seenEnv, ["PUBLIC_A", "SECRET_B"])
+    const opened = api.calls.find((c) => c.path === "/builds")
+    assert.deepEqual(JSON.parse(opened?.body.toString() ?? "{}"), {
+      target: "preview",
+      branch: "main",
+      commitSha: "abcdef1",
+      runUrl: "https://github.com/o/r/actions/runs/1",
+    })
+    const lines = api.calls.find((c) => c.path === "/builds/bld_1/logs")
+    assert.deepEqual(JSON.parse(lines?.body.toString() ?? "{}").lines, ["Building…", "secret-value printed by a careless script"])
+    const created = /** @type {{ build: string, meta: object, files: Array<{ file: string }> }} */ (api.created())
+    assert.equal(created.build, "bld_1")
+    assert.deepEqual(created.meta, { branch: "main", commitSha: "abcdef1" })
+    assert.equal(created.files.length, 5)
+    assert.ok(!api.calls.some((c) => c.path === "/builds/bld_1/fail"))
+  })
+
+  it("un build raté ferme le build dans Déploiements, sans créer de déploiement", async () => {
+    const root = await sampleProject()
+    const api = await fakeApi()
+    servers.push(api)
+    await assert.rejects(
+      deploy({
+        client: createClient({ api: api.api, token: "test-key", project: "site", sleep: noSleep }),
+        root,
+        production: true,
+        meta: {},
+        print: () => {},
+        build: fakeBuild(2),
+      }),
+      /Le build a échoué \(code 2\)/,
+    )
+    const failed = api.calls.find((c) => c.path === "/builds/bld_1/fail")
+    assert.deepEqual(JSON.parse(failed?.body.toString() ?? "{}"), { message: "Le build a échoué (code 2).", canceled: false })
+    assert.ok(!api.calls.some((c) => c.path === "/deployments"))
+    assert.equal(api.calls.find((c) => c.path === "/env")?.query.get("target"), "production")
+  })
+
+  it("un déploiement fini en erreur rend ok: false sans fermer le build", async () => {
+    const root = await sampleProject()
+    const api = await fakeApi({
+      logs: [[{ type: "state", id: "dpl_1", url: "u", status: "error", done: true, errorMessage: "Aucun fichier statique" }]],
+    })
+    servers.push(api)
+    const result = await deploy({
+      client: createClient({ api: api.api, token: "test-key", project: "site", sleep: noSleep }),
+      root,
+      production: false,
+      meta: {},
+      print: () => {},
+      build: fakeBuild(0),
+    })
+    assert.equal(result.ok, false)
+    assert.equal(result.status, "error")
+    assert.ok(!api.calls.some((c) => c.path === "/builds/bld_1/fail"))
+  })
+})
+
+describe("build", () => {
+  it("écrit les réglages sans les valeurs vides", () => {
+    assert.deepEqual(
+      projectJson({ id: "p", framework: "astro", rootDirectory: null, installCommand: "", buildCommand: null, outputDirectory: null, nodeVersion: "24.x" }),
+      { projectId: "p", orgId: "basalte", settings: { framework: "astro", nodeVersion: "24.x" } },
+    )
+  })
+
+  it("ne transmet jamais la clé au build", () => {
+    const env = buildEnv({ PATH: "/bin", BASALTE_TOKEN: "k", VERCEL_TOKEN: "v", INPUT_TOKEN: "i" }, { A: "1" })
+    assert.deepEqual(env, { PATH: "/bin", A: "1" })
+  })
+
+  it("lance la commande, passe les variables et remet l'ancien project.json", async () => {
+    const root = await mkdtemp(join(tmpdir(), "basalte-deploy-"))
+    await mkdir(join(root, ".vercel"))
+    await writeFile(join(root, ".vercel/project.json"), '{"old":true}')
+    /** @type {string[]} */
+    const lines = []
+    const script = [
+      "const fs=require('fs');",
+      "console.log(fs.readFileSync('.vercel/project.json','utf8'));",
+      "console.log('A='+process.env.A+' token='+(process.env.BASALTE_TOKEN??'absent'));",
+      "process.exit(3)",
+    ].join("")
+    await writeFile(join(root, "build.cjs"), script)
+    process.env.BASALTE_TOKEN = "never-seen"
+    try {
+      const code = await runBuild({
+        root,
+        settings: { id: "p", framework: null, rootDirectory: null, installCommand: null, buildCommand: null, outputDirectory: null, nodeVersion: null },
+        production: false,
+        env: { A: "1" },
+        onLine: (line) => lines.push(line),
+        command: [process.execPath, "build.cjs"],
+      })
+      assert.equal(code, 3)
+    } finally {
+      delete process.env.BASALTE_TOKEN
+    }
+    assert.deepEqual(lines, ['{"projectId":"p","orgId":"basalte","settings":{}}', "A=1 token=absent"])
+    assert.equal(await readFile(join(root, ".vercel/project.json"), "utf8"), '{"old":true}')
+  })
+})

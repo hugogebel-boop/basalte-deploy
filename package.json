@@ -1,0 +1,27 @@
+{
+  "name": "basalte-deploy",
+  "version": "0.1.0",
+  "description": "Construit un projet et le déploie sur Déploiements (Basalte).",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "basalte-deploy": "src/cli.js"
+  },
+  "files": [
+    "src",
+    "action.yml"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "typecheck": "tsc -p .",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2"
+  }
+}
