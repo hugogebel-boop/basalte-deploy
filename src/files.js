@@ -1,8 +1,10 @@
 // Fichiers d'un build : tout `.vercel/output`, plus les fichiers qu'une fonction désigne hors de ce dossier par le
-// `filePathMap` de son `.vc-config.json` (Next.js trace ainsi ses `node_modules`). Comme `vercel deploy --prebuilt`.
+// `filePathMap` de son `.vc-config.json` (Next.js trace ainsi ses `node_modules`). Comme `vercel deploy --prebuilt`,
+// un lien symbolique part tel quel : mode 120000 et, pour contenu, sa cible (Next.js, SvelteKit et Nuxt relient
+// ainsi leurs dossiers `.func`). Déploiements le recrée ; le suivre doublerait la fonction ou sortirait du dossier.
 
 import { createHash } from "node:crypto"
-import { readdir, readFile, stat } from "node:fs/promises"
+import { lstat, readdir, readFile, readlink, stat } from "node:fs/promises"
 import { join, relative, sep } from "node:path"
 
 export const OUTPUT = ".vercel/output"
@@ -10,7 +12,13 @@ export const OUTPUT = ".vercel/output"
 export const MAX_FILES = 15_000
 export const MAX_FILE_SIZE = 20 * 1024 * 1024
 
-/** @typedef {{ file: string, sha: string, size: number, mode: number, abs: string }} Entry */
+/** @typedef {{ file: string, sha: string, size: number, mode: number, abs: string, link: boolean }} Entry */
+
+/**
+ * Octets envoyés pour une entrée : le fichier, ou la cible d'un lien.
+ * @param {Entry} entry
+ */
+export const contentOf = async (entry) => (entry.link ? Buffer.from(await readlink(entry.abs)) : await readFile(entry.abs))
 
 /** @param {Uint8Array} bytes */
 export const sha1 = (bytes) => createHash("sha1").update(bytes).digest("hex")
@@ -26,7 +34,7 @@ async function* walk(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name)
     if (entry.isDirectory()) yield* walk(path)
-    else if (entry.isFile()) yield path
+    else if (entry.isFile() || entry.isSymbolicLink()) yield path
   }
 }
 
@@ -69,10 +77,11 @@ export async function manifest(root, files) {
   const entries = []
   for (const file of files) {
     const abs = join(root, file)
-    const info = await stat(abs)
-    if (info.size > MAX_FILE_SIZE)
-      throw new Error(`${file} pèse ${(info.size / 1024 / 1024).toFixed(1)} Mio : 20 Mio au plus par fichier.`)
-    entries.push({ file, sha: sha1(await readFile(abs)), size: info.size, mode: info.mode, abs })
+    const info = await lstat(abs)
+    const bytes = info.isSymbolicLink() ? Buffer.from(await readlink(abs)) : await readFile(abs)
+    if (bytes.length > MAX_FILE_SIZE)
+      throw new Error(`${file} pèse ${(bytes.length / 1024 / 1024).toFixed(1)} Mio : 20 Mio au plus par fichier.`)
+    entries.push({ file, sha: sha1(bytes), size: bytes.length, mode: info.mode, abs, link: info.isSymbolicLink() })
   }
   return entries
 }

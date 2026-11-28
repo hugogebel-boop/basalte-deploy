@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after, describe, it } from "node:test"
@@ -7,7 +7,7 @@ import { after, describe, it } from "node:test"
 import { ApiError, backoff, createClient } from "../src/api.js"
 import { buildEnv, projectJson, runBuild } from "../src/build.js"
 import { deploy, uploadMissing } from "../src/deploy.js"
-import { manifest, outputFiles, sha1 } from "../src/files.js"
+import { contentOf, manifest, outputFiles, sha1 } from "../src/files.js"
 import { follow } from "../src/logs.js"
 import { fakeApi } from "./fake-api.js"
 
@@ -70,6 +70,23 @@ describe("fichiers", () => {
   it("dit clairement qu'il n'y a pas de build", async () => {
     const root = await mkdtemp(join(tmpdir(), "basalte-deploy-"))
     await assert.rejects(outputFiles(root), /Pas de dossier \.vercel\/output/)
+  })
+
+  it("envoie un dossier .func relié comme un lien (mode 120000, la cible pour contenu)", async (t) => {
+    const root = await sampleProject()
+    const link = join(root, ".vercel/output/functions/autre.func")
+    try {
+      await symlink("api.func", link, "dir")
+    } catch {
+      return t.skip("liens symboliques refusés sur ce poste")
+    }
+    const files = await outputFiles(root)
+    assert.ok(files.includes(".vercel/output/functions/autre.func"))
+    assert.ok(!files.some((f) => f.startsWith(".vercel/output/functions/autre.func/")))
+    const [entry] = await manifest(root, [".vercel/output/functions/autre.func"])
+    assert.equal((entry?.mode ?? 0) & 0o170000, 0o120000)
+    assert.equal(entry?.sha, sha1(new TextEncoder().encode("api.func")))
+    assert.equal(entry && (await contentOf(entry)).toString(), "api.func")
   })
 
   it("calcule SHA-1 et taille", async () => {

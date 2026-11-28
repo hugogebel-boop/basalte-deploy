@@ -1,10 +1,8 @@
 // Un déploiement de bout en bout : réglages et variables, build ouvert dans Déploiements, `vercel build`, fichiers
 // manquants envoyés, création du déploiement, journal suivi jusqu'à l'état final.
 
-import { readFile } from "node:fs/promises"
-
 import { runBuild } from "./build.js"
-import { manifest, outputFiles } from "./files.js"
+import { contentOf, manifest, outputFiles } from "./files.js"
 import { follow, linePusher } from "./logs.js"
 
 /** @typedef {import("./api.js").Client} Client */
@@ -44,7 +42,7 @@ export async function uploadMissing(client, entries, uploads = 6) {
   await pool(missing, uploads, async (sha) => {
     const entry = bySha.get(sha)
     if (!entry) throw new Error(`L'API demande un fichier inconnu : ${sha}`)
-    await client.upload(sha, await readFile(entry.abs))
+    await client.upload(sha, await contentOf(entry))
   })
   return missing.length
 }
