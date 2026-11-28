@@ -243,7 +243,12 @@ describe("journal suivi", () => {
 describe("déploiement complet", () => {
   it("build, envoi, création rattachée au build, journal jusqu'à prêt", async () => {
     const root = await sampleProject()
-    const api = await fakeApi()
+    const ready = { type: "state", id: "dpl_1", url: "https://site.hgdc.cloud", status: "ready", done: true, errorMessage: null }
+    const log = (/** @type {string} */ id, /** @type {string} */ text, stream = "ci") => ({ type: "log", id, text, level: "info", stream })
+    // Le journal du serveur rend d'abord les lignes du build déjà affichées, puis la publication.
+    const api = await fakeApi({ logs: [[log("1", "Building…"), log("2", "••••"), log("3", "Publication", "publish"), ready]] })
+    /** @type {string[]} */
+    const printed = []
     servers.push(api)
     /** @type {string[]} */
     const masked = []
@@ -254,7 +259,7 @@ describe("déploiement complet", () => {
       root,
       production: false,
       meta: { branch: "main", commitSha: "abcdef1", runUrl: "https://github.com/o/r/actions/runs/1" },
-      print: () => {},
+      print: (line) => printed.push(line),
       mask: (value) => masked.push(value),
       build: fakeBuild(0, seenEnv),
     })
@@ -275,6 +280,8 @@ describe("déploiement complet", () => {
     assert.deepEqual(created.meta, { branch: "main", commitSha: "abcdef1" })
     assert.equal(created.files.length, 5)
     assert.ok(!api.calls.some((c) => c.path === "/builds/bld_1/fail"))
+    assert.equal(printed.filter((l) => l === "Building…").length, 1)
+    assert.equal(printed.filter((l) => l === "Publication").length, 1)
   })
 
   it("un build raté ferme le build dans Déploiements, sans créer de déploiement", async () => {

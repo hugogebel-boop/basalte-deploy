@@ -103,7 +103,7 @@ export async function deploy(options) {
 
     const entries = await manifest(options.root, await outputFiles(options.root))
     const sent = await uploadMissing(client, entries, options.uploads)
-    print(`${entries.length} fichiers, ${sent} envoyés.`)
+    print(`${entries.length} fichier(s), ${sent} envoyé(s), les autres déjà connus.`)
     const { runUrl: _run, ...meta } = options.meta
     const deployment = await client.create({
       target,

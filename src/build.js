@@ -89,8 +89,11 @@ export function run(command, cwd, env, onLine) {
   if (!bin) throw new Error("Commande de build vide.")
   return new Promise((resolve, reject) => {
     // Coquille sous Windows pour une commande cherchée dans le PATH seulement : `npx` y est un `.cmd`.
+    // La commande est fixe (aucune entrée de l'utilisateur) : la joindre évite l'avertissement DEP0190 de Node.
     const shell = process.platform === "win32" && !isAbsolute(bin)
-    const child = spawn(bin, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"], shell })
+    /** @type {import("node:child_process").SpawnOptionsWithStdioTuple<"ignore", "pipe", "pipe">} */
+    const options = { cwd, env, stdio: ["ignore", "pipe", "pipe"], shell }
+    const child = shell ? spawn(command.join(" "), options) : spawn(bin, args, options)
     let pending = ""
     /** @param {Buffer} chunk */
     const take = (chunk) => {

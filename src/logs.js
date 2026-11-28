@@ -49,7 +49,7 @@ export function linePusher(client, build, options = {}) {
 
 /**
  * @typedef {{ id: string, url: string, status: string, done: boolean, errorMessage: string | null }} State
- * @typedef {{ type: "log", id: string, text: string, level: string } | ({ type: "state" } & State)} Event
+ * @typedef {{ type: "log", id: string, text: string, level: string, stream?: string | null } | ({ type: "state" } & State)} Event
  */
 
 /**
@@ -91,7 +91,8 @@ export async function follow(client, deployment, options) {
         if (event.type === "state") return event
         if (seen.has(event.id)) continue
         seen.add(event.id)
-        options.print(event.text)
+        // Les lignes du build (`ci`) ont déjà été affichées pendant le build.
+        if (event.stream !== "ci") options.print(event.text)
       }
     } catch (error) {
       // Un refus net (clé révoquée, déploiement introuvable) arrête le suivi ; une coupure le reprend.
