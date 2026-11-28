@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
-      - uses: hugogebel-boop/basalte-deploy@f037f9018632be08993e4d72631495b37b0551f7 # v0.1.1
+      - uses: hugogebel-boop/basalte-deploy@71bb6040e29a456ef45a42a9c9a8b6114246bc9b # v0.1.2
         with:
           token: ${{ secrets.BASALTE_TOKEN }}
           project: mon-site
@@ -52,13 +52,13 @@ Node 22 au moins doit être installé avant l'action (`actions/setup-node`).
 Pour un projet sans dépôt GitHub, la même commande, sans installation :
 
 ```sh
-BASALTE_TOKEN=<clé du projet> npx --yes github:hugogebel-boop/basalte-deploy#v0.1.1 --project mon-site --prod
+BASALTE_TOKEN=<clé du projet> npx --yes github:hugogebel-boop/basalte-deploy#v0.1.2 --project mon-site --prod
 ```
 
 Sous PowerShell :
 
 ```powershell
-$env:BASALTE_TOKEN = "<clé du projet>"; npx --yes github:hugogebel-boop/basalte-deploy#v0.1.1 --project mon-site --prod
+$env:BASALTE_TOKEN = "<clé du projet>"; npx --yes github:hugogebel-boop/basalte-deploy#v0.1.2 --project mon-site --prod
 ```
 
 Options : `--project`, `--prod`, `--branch <branche>`, `--cwd <dossier>`, `--api <adresse>`, `--help`. La clé se lit toujours dans
