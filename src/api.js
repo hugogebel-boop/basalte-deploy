@@ -51,7 +51,7 @@ export class ApiError extends BasalteError {
  *   headers?: Record<string, string>, timeoutMs?: number, retry?: RetryPolicy, raw?: boolean }} RequestOptions
  *
  * @typedef {{ api?: string, token: string, attempts?: number, sleep?: (ms: number) => Promise<void>,
- *   fetch?: typeof fetch, userAgent?: string, timeoutMs?: number }} HttpOptions
+ *   random?: () => number, fetch?: typeof fetch, userAgent?: string, timeoutMs?: number }} HttpOptions
  * @typedef {HttpOptions & { project: string }} ClientOptions
  */
 
@@ -104,6 +104,7 @@ export function createHttp(options) {
   const api = (options.api ?? DEFAULT_API).replace(/\/+$/, "")
   const attempts = options.attempts ?? 4
   const sleep = options.sleep ?? wait
+  const random = options.random ?? Math.random
   const doFetch = options.fetch ?? fetch
   const base = `${api}${options.base}`
 
@@ -139,7 +140,7 @@ export function createHttp(options) {
         const timedOut = error instanceof Error && error.name === "TimeoutError"
         const reason = timedOut ? "délai dépassé" : error instanceof Error ? error.message : String(error)
         if (retry === "always" && !last) {
-          await sleep(backoff(attempt))
+          await sleep(backoff(attempt, random))
           continue
         }
         throw new ApiError(`L'API ne répond pas (${request.method ?? "GET"} ${url.pathname}) : ${reason}.`, {
@@ -154,7 +155,8 @@ export function createHttp(options) {
           ? retry !== "never" && retryAfter <= MAX_RETRY_AFTER_S
           : response.status >= 500 && retry === "always"
       if (!again || last) throw problem
-      await sleep(Math.max(retryAfter * 1000, backoff(attempt)))
+      // `Retry-After` est un minimum : le hasard s'ajoute au-delà, jamais en deçà.
+      await sleep(Math.max(retryAfter * 1000, backoff(attempt, random)))
     }
   }
   return call
@@ -208,5 +210,13 @@ export function createClient(options) {
 
 /** @typedef {ReturnType<typeof createClient>} Client */
 
-/** Attente avant le nouvel essai n : 1 s, 2 s, 4 s… plafonnée à 15 s. */
-export const backoff = (/** @type {number} */ attempt) => Math.min(1000 * 2 ** (attempt - 1), 15_000)
+/** Plafond de l'attente avant le nouvel essai n : 1 s, 2 s, 4 s… 15 s au plus. */
+export const backoffCap = (/** @type {number} */ attempt) => Math.min(1000 * 2 ** (attempt - 1), 15_000)
+
+/**
+ * Attente avant le nouvel essai n, tirée au hasard entre 0 et son plafond (« full jitter ») : des clients coupés
+ * ensemble ne reviennent pas ensemble.
+ * @param {number} attempt
+ * @param {() => number} [random] dans [0, 1)
+ */
+export const backoff = (attempt, random = Math.random) => Math.floor(random() * backoffCap(attempt))

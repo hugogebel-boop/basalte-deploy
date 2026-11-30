@@ -251,7 +251,9 @@ le délai.
 - Un `basalte.json` (contenu d'un `vercel.json`) passe au build sous le nom `vercel.json`, puis reprend son nom. Les
   deux fichiers ensemble : refusé.
 - Chaque appel a un délai. Une lecture, un envoi de fichier ou une erreur 5xx se rejouent, quatre essais au plus ; une
-  création de déploiement ne se réessaie que sur un 429, puisqu'elle a pu avoir lieu.
+  création de déploiement ne se réessaie que sur un 429, puisqu'elle a pu avoir lieu. L'attente avant un nouvel essai
+  est tirée au hasard sous un plafond qui double (1 s, 2 s, 4 s, 15 s au plus), sans jamais passer sous `Retry-After` :
+  des clients coupés ensemble ne reviennent pas ensemble.
 - Un refus de l'API s'affiche avec son statut, son motif et le message de chaque champ refusé.
 - Un build raté ou annulé est marqué comme tel dans la console.
 

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after, describe, it } from "node:test"
 
-import { ApiError, backoff, createClient } from "../src/api.js"
+import { ApiError, backoff, backoffCap, createClient } from "../src/api.js"
 import { buildEnv, projectJson, runBuild } from "../src/build.js"
 import { deploy, pool, uploadMissing } from "../src/deploy.js"
 import { contentOf, manifest, outputFiles, sha1 } from "../src/files.js"
@@ -229,10 +229,12 @@ describe("délai et nouvel essai", () => {
       sleep: async (ms) => {
         waits.push(ms)
       },
+      random: () => 0.5,
     })
     const settings = await client.settings()
     assert.equal(settings.name, "site")
-    assert.deepEqual(waits, [1000, 3000])
+    // 503 : moitié du plafond d'1 s, tirée au hasard. 429 : le Retry-After de 3 s, plus long que le tirage.
+    assert.deepEqual(waits, [500, 3000])
   })
 
   it("s'arrête après le nombre d'essais permis", async () => {
@@ -262,8 +264,11 @@ describe("délai et nouvel essai", () => {
     await assert.rejects(client.state("x"), /délai dépassé/)
   })
 
-  it("double l'attente entre deux essais, 15 s au plus", () => {
-    assert.deepEqual([1, 2, 3, 4, 5, 6].map(backoff), [1000, 2000, 4000, 8000, 15000, 15000])
+  it("double le plafond de l'attente entre deux essais, 15 s au plus ; l'attente est tirée entre 0 et ce plafond", () => {
+    assert.deepEqual([1, 2, 3, 4, 5, 6].map((n) => backoffCap(n)), [1000, 2000, 4000, 8000, 15000, 15000])
+    assert.deepEqual([1, 3, 6].map((n) => backoff(n, () => 0)), [0, 0, 0])
+    assert.deepEqual([1, 3, 6].map((n) => backoff(n, () => 0.5)), [500, 2000, 7500])
+    assert.deepEqual([1, 3, 6].map((n) => backoff(n, () => 0.999999)), [999, 3999, 14999])
   })
 })
 
