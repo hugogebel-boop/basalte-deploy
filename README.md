@@ -92,6 +92,30 @@ $env:BASALTE_TOKEN = "<clé du projet>"; npx basalte deploy --project mon-site -
 
 Avec l'ancien nom : `npx -p basalte basalte-deploy --project mon-site`.
 
+## Lier un dossier à un projet
+
+```sh
+basalte link                       # liste les projets que la clé voit et demande lequel
+basalte link --project mon-site    # sans question, aussi hors terminal
+```
+
+`basalte link` vérifie auprès de l'API que la clé voit le projet, puis écrit `.basalte/project.json` dans le dossier
+courant : l'identifiant du projet, et l'adresse de l'API si ce n'est pas celle par défaut. Le fichier ne porte aucune
+clé. Si le dossier a un `.gitignore` qui n'ignore pas encore `.basalte/`, la commande l'y ajoute et le dit ; elle n'en
+crée jamais. `basalte unlink` retire le lien le plus proche, et dit s'il n'y en avait pas.
+
+Le projet d'une commande se lit dans cet ordre :
+
+1. `--project` ;
+2. `BASALTE_PROJECT` ;
+3. le `.basalte/project.json` le plus proche, en remontant depuis le dossier courant (depuis `--cwd` pour `deploy`),
+   jusqu'à la racine ou au premier dossier qui contient `.git`.
+
+Avec `--debug`, en texte, la CLI dit quand le projet vient du lien. Un lien qui vise une autre API que celle de la
+commande est refusé (code 2) : passe `--api` ou `BASALTE_API` pour la confirmer. La clé ne part ainsi jamais vers une
+adresse lue dans un fichier du dossier, par exemple celui d'un dépôt cloné. L'action GitHub donne toujours le projet,
+le lien n'y change rien.
+
 ## Commandes
 
 | Commande                         | Rôle                                                                                       |
@@ -100,8 +124,11 @@ Avec l'ancien nom : `npx -p basalte basalte-deploy --project mon-site`.
 | `basalte whoami`                 | dit quelle clé est utilisée, masquée, et d'où elle vient                                    |
 | `basalte login`                  | se connecte par l'application et enregistre la clé reçue (`--no-browser`, `--token-stdin`) |
 | `basalte logout`                 | révoque la clé enregistrée et la retire du poste (`--api`)                                 |
+| `basalte link`                   | lie le dossier à un projet, `.basalte/project.json` (`--project`, `--api`)                 |
+| `basalte unlink`                 | retire le lien du dossier                                                                  |
 | `basalte projects list`          | liste les projets que la clé voit                                                          |
 | `basalte deployments list`       | liste les déploiements, « en ligne » marque la production (`--project`, `--target`, `--limit`, `--cursor`) |
+| `basalte deployments get <id>`   | montre un déploiement : état, cible, adresse, branche, commit, date, erreur (`--project`, `--wait`, `--interval`, `--timeout`) |
 | `basalte deployments promote <id>` | met un déploiement prêt en production (`--project`, `--yes`)                        |
 | `basalte deployments rollback`   | remet la version de production précédente, ou celle de `--to` (`--project`, `--yes`) |
 | `basalte logs <id>`              | écrit le journal d'un déploiement ; `--follow` le suit jusqu'à la fin (`--project`)      |
@@ -131,7 +158,8 @@ HTTP : méthode, chemin, statut (ou `réseau`, `délai`), durée et numéro de r
 ni un corps.
 
 `projects`, `deployments`, `logs` et `env` appellent l'API de build de Déploiements (`/api/v1/host/…`), avec la clé de
-`BASALTE_TOKEN` et le projet de `--project` ou de `BASALTE_PROJECT`. Une clé de dépôt (celle que Basalte pose dans
+`BASALTE_TOKEN` et le projet de `--project`, de `BASALTE_PROJECT` ou du lien (voir
+[Lier un dossier à un projet](#lier-un-dossier-à-un-projet)). Une clé de dépôt (celle que Basalte pose dans
 GitHub) ne voit que son projet, et ne pose ni ne retire de variable et ne change pas la production : il faut une clé
 d'organisation avec la portée voulue (`host:env_write`, `host:deploy`). `deployments promote`, `deployments rollback`
 et `env remove` demandent une confirmation dans un terminal et `--yes` ailleurs. La valeur d'`env set` arrive sur
@@ -140,9 +168,17 @@ Variable sensible (`--sensitive`) : jamais relue, ni en développement. Un nom d
 est remplacé. En `--json`, `logs` écrit une ligne NDJSON par ligne du journal, puis l'état final ; il sort en 1 si le
 déploiement a échoué.
 
+`deployments get` lit le déploiement par `GET …/deployments/{id}`. Cette route ne rend ni la branche, ni le commit, ni
+la production : la CLI les cherche dans la liste des déploiements, cinq pages de 100 au plus, et dit quand elle ne les
+trouve pas. Avec `--wait`, elle relit l'état toutes les `--interval` secondes (5 par défaut) jusqu'à prêt ou en échec,
+`--timeout` secondes au plus (900 par défaut). Elle sort alors en 1 si le déploiement a échoué, a été annulé, ou si
+l'attente a dépassé le délai (`wait_timeout` en `--json`). L'identifiant seul est accepté, pas une adresse : l'API ne
+cherche pas un déploiement par son adresse.
+
 ```sh
 doppler secrets get API_KEY --plain | basalte env set API_KEY --project mon-site --target production --sensitive
 basalte deployments rollback --project mon-site --yes
+basalte deployments get dpl_123 --wait --json
 ```
 
 `mail` appelle l'API unique d'E-mails (`/api/v1/mail/…`), `status` l'API par clé de Surveillance
@@ -158,7 +194,7 @@ ta propre clé pour qu'un second lancement de la commande, lui aussi, n'envoie r
 ## Pour un agent (MCP)
 
 `basalte mcp` est un serveur MCP en stdio. Ses outils sont des commandes de la CLI : `whoami`, `projects_list`,
-`deployments_list`, `logs`, `env_list`, `mail_list`, `status_monitors_list` et
+`deployments_list`, `deployments_get`, `logs`, `env_list`, `mail_list`, `status_monitors_list` et
 `status_incidents_list`. Le schéma d'entrée d'un outil reprend les options de sa commande. Un outil rend le JSON de
 `basalte <commande> --json`. En cas d'erreur, il rend `isError: true`, avec le message et le remède.
 
@@ -188,10 +224,13 @@ Restent hors du MCP, et donc dans la CLI :
 - `mail send`, pour la même raison : un texte lu par l'agent ferait partir un e-mail du domaine vérifié du client, vers
   n'importe quel destinataire.
 - `status monitors pause` et `resume`, `mail get`, `login` et `logout`.
+- `link` et `unlink`, qui écrivent sur le poste.
+
+Les outils qui demandent un projet lisent aussi le lien du dossier où le serveur a été lancé.
 
 Le serveur ne donne pas non plus `--api` (la clé partirait vers une autre adresse), `--html-file` (lirait un fichier
-du poste) ni `--follow` (ne finit pas). Chaque outil coûte du contexte à chaque requête de l'agent : les huit
-outils font environ 3 400 caractères, soit 850 à 1 200 jetons.
+du poste) ni `--follow` et `--wait` (ne finissent pas). Chaque outil coûte du contexte à chaque requête de l'agent : les neuf
+outils font environ 4 000 caractères, soit 1 000 à 1 400 jetons.
 
 Le serveur sert MCP 2026-07-28 (version et capacités dans `_meta` de chaque requête, `server/discover`) et les
 révisions 2025-11-25, 2025-06-18 et 2025-03-26 par `initialize`.
@@ -278,7 +317,8 @@ elle figure dans le registre (`src/registry.js`), d'où sortent l'aide et `--hel
 Une commande qui appelle l'API d'un module (`mail`, `status`) hérite d'`ApiCommand` (`src/api-command.js`), qui
 porte l'option `--api`, la clé du module et le client HTTP.
 
-Les versions sont des étiquettes `vX.Y.Z`. Le paquet n'est pas publié sur npm.
+Les versions sont des étiquettes `vX.Y.Z`. Une étiquette `v*` publie le paquet `basalte` sur npm, avec sa
+provenance (`release.yml`, trusted publishing) : `npx basalte` prend la dernière version publiée.
 
 ## Licence
 
