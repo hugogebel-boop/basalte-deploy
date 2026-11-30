@@ -25,12 +25,14 @@ import { McpCommand } from "./commands/mcp.js"
 import { MailCancelCommand, MailGetCommand, MailListCommand, MailRescheduleCommand, MailSendCommand } from "./commands/mail.js"
 import {
   ContactsAddCommand,
+  ContactsFieldsCommand,
   ContactsGetCommand,
   ContactsListCommand,
   contactsRemove,
   ContactsUpdateCommand,
   ListsAddCommand,
   ListsListCommand,
+  listsRemove,
 } from "./commands/mail-audience.js"
 import {
   BroadcastsCancelCommand,
@@ -42,6 +44,7 @@ import {
   TemplatesListCommand,
 } from "./commands/mail-broadcasts.js"
 import { MailDomainsAddCommand, MailDomainsGetCommand, MailDomainsListCommand, MailDomainsRemoveCommand, MailDomainsVerifyCommand } from "./commands/mail-domains.js"
+import { ContactsImportCommand } from "./commands/mail-import.js"
 import {
   WebhooksAddCommand,
   WebhooksGetCommand,
@@ -122,8 +125,11 @@ export const COMMANDS = [
   new ContactsAddCommand(),
   new ContactsUpdateCommand(),
   contactsRemove(),
+  new ContactsImportCommand(),
+  new ContactsFieldsCommand(),
   new ListsListCommand(),
   new ListsAddCommand(),
+  listsRemove(),
   new TemplatesListCommand(),
   new TemplatesGetCommand(),
   new BroadcastsListCommand(),

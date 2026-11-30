@@ -86,6 +86,12 @@ const ROUTES = {
   "GET /api/v1/mail/domains/md_1": () => ok(MAIL_DOMAIN),
   "POST /api/v1/mail/domains/envoi.exemple.ch/verify": () => ok(MAIL_DOMAIN),
   "DELETE /api/v1/mail/domains/envoi.exemple.ch": () => ok({ object: "domain", id: "md_1", deleted: true }),
+  "POST /api/v1/mail/contacts/import": (req) => {
+    const { contacts } = bodyOf(req)
+    return contacts.length > 500 ? invalid({ contacts: "500 contacts au plus." }) : ok({ object: "import", imported: contacts.length, created: contacts.length - 1, skipped: 0 })
+  },
+  "GET /api/v1/mail/contacts/fields": () => ok({ object: "list", has_more: false, data: [{ key: "entreprise" }, { key: "ville" }] }),
+  "DELETE /api/v1/mail/lists/li_1": () => ok({ object: "list", id: "li_1", deleted: true }),
   "GET /api/v1/status/monitors": () => page(MONITOR),
   "POST /api/v1/status/monitors": (req) => {
     const body = bodyOf(req)

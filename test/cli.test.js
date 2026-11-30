@@ -52,8 +52,8 @@ describe("aide", () => {
         "keys list", "keys revoke",
         "mail send", "mail list", "mail get", "mail cancel", "mail reschedule", "mail domains list",
         "mail domains get", "mail domains add", "mail domains verify", "mail domains remove", "mail contacts list",
-        "mail contacts get", "mail contacts add", "mail contacts update", "mail contacts remove", 
-        "mail lists list", "mail lists add", "mail templates list",
+        "mail contacts get", "mail contacts add", "mail contacts update", "mail contacts remove", "mail contacts import",
+        "mail contacts fields", "mail lists list", "mail lists add", "mail lists remove", "mail templates list",
         "mail templates get", "mail broadcasts list", "mail broadcasts get", "mail broadcasts create",
         
         "mail broadcasts send", "mail broadcasts cancel", "mail webhooks list", "mail webhooks get", "mail webhooks add",
