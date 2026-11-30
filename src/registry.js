@@ -57,7 +57,7 @@ export function findCommand(argv) {
 }
 
 const KEY_HELP = [
-  "Clé : BASALTE_TOKEN, BASALTE_TOKEN_FILE, ou le fichier écrit par `basalte login --token-stdin`. Jamais en option.",
+  "Clé : BASALTE_TOKEN, BASALTE_TOKEN_FILE, ou le fichier écrit par `basalte login`. Jamais en option.",
   "Les commandes mail et status lisent d'abord BASALTE_MAIL_TOKEN et BASALTE_STATUS_TOKEN.",
 ].join("\n")
 const WIDTH = Math.max(...COMMANDS.map((command) => command.name.length)) + 2

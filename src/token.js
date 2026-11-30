@@ -49,7 +49,11 @@ export function findToken(env, product) {
   } catch {
     return undefined
   }
-  const token = saved && typeof saved === "object" && "token" in saved ? saved.token : undefined
+  const record = saved && typeof saved === "object" ? /** @type {Record<string, unknown>} */ (saved) : {}
+  const token = record.token
+  // Une clé reçue par `basalte login` dit son module : elle ne sert pas pour un autre.
+  // Sans module demandé, la commande est de Déploiements.
+  if (typeof record.module === "string" && record.module && record.module !== (product ?? "host")) return undefined
   return typeof token === "string" && token ? { token, source: file } : undefined
 }
 
@@ -58,22 +62,35 @@ export function requireToken(env, product) {
   const found = findToken(env, product)
   if (found) return found
   const variable = product ? `BASALTE_${product.toUpperCase()}_TOKEN ou BASALTE_TOKEN` : "BASALTE_TOKEN"
-  throw new BasalteError("auth_missing", "Aucune clé trouvée.", {
-    remedy: `Pose la clé dans ${variable}, ou enregistre-la : \`basalte login --token-stdin\`.`,
+  const other = savedModule(env)
+  const message = other ? `La clé enregistrée est une clé ${other}, pas ${product ?? "host"}.` : "Aucune clé trouvée."
+  throw new BasalteError("auth_missing", message, {
+    remedy: `Pose la clé dans ${variable}, ou connecte-toi : \`basalte login\` (choisis le module ${product ?? "host"}).`,
     exit: EXIT.auth,
   })
 }
 
+/** Module de la clé enregistrée par `basalte login`, s'il est noté. @param {NodeJS.ProcessEnv} env */
+function savedModule(env) {
+  try {
+    const module = JSON.parse(readFileSync(authFile(env), "utf8"))?.module
+    return typeof module === "string" && module ? module : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /**
- * Écrit la clé, lisible par son seul propriétaire (dossier 700, fichier 600). Sous Windows, Node ne règle que la
- * lecture seule : le fichier hérite des droits du dossier de l'utilisateur (README).
+ * Écrit la clé, lisible par son seul propriétaire (dossier 700, fichier 600), avec son module quand on le connaît.
+ * Sous Windows, Node ne règle que la lecture seule : le fichier hérite des droits du dossier de l'utilisateur (README).
  * @param {NodeJS.ProcessEnv} env
  * @param {string} token
+ * @param {string} [module]
  */
-export function saveToken(env, token) {
+export function saveToken(env, token, module) {
   const file = authFile(env)
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
-  writeFileSync(file, `${JSON.stringify({ token })}\n`, { mode: 0o600 })
+  writeFileSync(file, `${JSON.stringify(module ? { token, module } : { token })}\n`, { mode: 0o600 })
   chmodSync(file, 0o600) // un fichier déjà là garde ses droits à l'écriture
   return file
 }

@@ -51,21 +51,46 @@ pas prêt.
 
 Node 22 au moins doit être installé avant l'action (`actions/setup-node`).
 
-## Depuis un poste
+## Installer
 
-Pour un projet sans dépôt GitHub, sans installation :
+Le paquet `basalte` est sur npm, publié depuis ce dépôt par GitHub Actions avec sa provenance (`npm view basalte`).
+Node 22 au moins.
 
 ```sh
-BASALTE_TOKEN=<clé du projet> npx --yes github:hugogebel-boop/basalte-deploy#v0.4.0 deploy --project mon-site --prod
+npx basalte --help        # sans installation
+npm i -g basalte          # la commande basalte, partout
+```
+
+## Se connecter
+
+```sh
+basalte login
+```
+
+La CLI affiche un code et ouvre `https://app.hgdc.ch/appareil` (`--no-browser` pour seulement l'afficher). Dans
+l'application, tu recopies le code, choisis l'organisation, le module (Déploiements, E-mails ou Surveillance), l'accès et
+la durée (30, 90 ou 365 jours), puis tu autorises. La CLI reçoit une clé d'API du module, une seule fois, et l'enregistre
+dans `~/.config/basalte/auth.json` (lisible par toi seul) avec son module. Elle ne reçoit jamais de session. La clé se
+retrouve dans les clés d'API du module, sous le nom « CLI basalte », où elle se révoque.
+
+Hors terminal (CI, agent), `basalte login` refuse : donne la clé par `BASALTE_TOKEN`, ou par l'entrée standard avec
+`basalte login --token-stdin`.
+
+## Depuis un poste
+
+Pour un projet sans dépôt GitHub :
+
+```sh
+BASALTE_TOKEN=<clé du projet> npx basalte deploy --project mon-site --prod
 ```
 
 Sous PowerShell :
 
 ```powershell
-$env:BASALTE_TOKEN = "<clé du projet>"; npx --yes github:hugogebel-boop/basalte-deploy#v0.4.0 deploy --project mon-site --prod
+$env:BASALTE_TOKEN = "<clé du projet>"; npx basalte deploy --project mon-site --prod
 ```
 
-Avec l'ancien nom : `npx --yes -p github:hugogebel-boop/basalte-deploy#v0.4.0 basalte-deploy --project mon-site`.
+Avec l'ancien nom : `npx -p basalte basalte-deploy --project mon-site`.
 
 ## Commandes
 
@@ -73,7 +98,7 @@ Avec l'ancien nom : `npx --yes -p github:hugogebel-boop/basalte-deploy#v0.4.0 ba
 | -------------------------------- | ------------------------------------------------------------------------------------------ |
 | `basalte deploy`                 | construit et déploie (`--project`, `--prod`, `--branch`, `--cwd`, `--api`)                 |
 | `basalte whoami`                 | dit quelle clé est utilisée, masquée, et d'où elle vient                                    |
-| `basalte login --token-stdin`    | enregistre une clé lue sur l'entrée standard                                               |
+| `basalte login`                  | se connecte par l'application et enregistre la clé reçue (`--no-browser`, `--token-stdin`) |
 | `basalte logout`                 | retire la clé enregistrée                                                                  |
 | `basalte projects list`          | liste les projets que la clé voit                                                          |
 | `basalte deployments list`       | liste les déploiements, « en ligne » marque la production (`--project`, `--target`, `--limit`, `--cursor`) |
@@ -130,8 +155,8 @@ La CLI cherche la clé dans cet ordre :
 0. pour `mail` et `status` seulement : `BASALTE_MAIL_TOKEN` ou `BASALTE_STATUS_TOKEN` ;
 1. `BASALTE_TOKEN_FILE` : un fichier, lu puis retiré (c'est la voie de l'action) ;
 2. `BASALTE_TOKEN` ;
-3. le fichier écrit par `basalte login --token-stdin` : `~/.config/basalte/auth.json`, ou
-   `$XDG_CONFIG_HOME/basalte/auth.json`.
+3. le fichier écrit par `basalte login` : `~/.config/basalte/auth.json`, ou
+   `$XDG_CONFIG_HOME/basalte/auth.json`. Il note le module de la clé : une clé d'E-mails n'y sert pas à Déploiements.
 
 Une clé vaut pour un seul module : une clé de Déploiements (`hgdc_host_…`) n'ouvre pas E-mails
 (`hgdc_mail_…`). Qui n'utilise qu'un module pose sa clé dans `BASALTE_TOKEN`. Qui en utilise plusieurs pose chaque clé

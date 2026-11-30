@@ -1,9 +1,22 @@
 {
   "name": "basalte",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "La CLI de Basalte : déploie et gère les projets de Déploiements, envoie des e-mails, pilote Surveillance.",
-  "private": true,
   "license": "MIT",
+  "keywords": [
+    "basalte",
+    "cli",
+    "deploy",
+    "hosting"
+  ],
+  "homepage": "https://github.com/hugogebel-boop/basalte-deploy#readme",
+  "bugs": {
+    "url": "https://github.com/hugogebel-boop/basalte-deploy/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hugogebel-boop/basalte-deploy.git"
+  },
   "type": "module",
   "bin": {
     "basalte": "src/cli.js",
@@ -15,6 +28,10 @@
   ],
   "engines": {
     "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
