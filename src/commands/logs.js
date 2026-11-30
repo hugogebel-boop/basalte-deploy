@@ -10,9 +10,10 @@ export class LogsCommand extends ProjectCommand {
   constructor() {
     super({
       name: "logs",
+      effect: "read",
       summary: "Écrit le journal d'un déploiement ; avec --follow, le suit jusqu'à l'état final. Code 1 si le déploiement a échoué.",
       args: [{ name: "id", description: "identifiant du déploiement (`basalte deployments list`)" }],
-      options: { follow: { type: "boolean", short: "f", description: "suit le journal jusqu'à la fin du build" } },
+      options: { follow: { type: "boolean", short: "f", description: "suit le journal jusqu'à la fin du build", mcp: false } },
       examples: ["basalte logs <id> --project mon-site", "basalte logs <id> --project mon-site --follow --json"],
     })
   }

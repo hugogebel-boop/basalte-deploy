@@ -29,8 +29,10 @@ describe("aide", () => {
     const all = onlyJson(stdout)
     assert.deepEqual(
       all.commands.map((/** @type {{ name: string }} */ command) => command.name),
-      ["deploy", "whoami", "login", "logout", "projects list", "deployments list", "deployments promote", "deployments rollback", "logs", "env list", "env set", "env remove", "mail send", "mail list", "mail get", "status monitors list", "status monitors pause", "status monitors resume", "status incidents list"],
+      ["deploy", "whoami", "login", "logout", "projects list", "deployments list", "deployments promote", "deployments rollback", "logs", "env list", "env set", "env remove", "mail send", "mail list", "mail get", "status monitors list", "status monitors pause", "status monitors resume", "status incidents list", "mcp"],
     )
+    const effect = (/** @type {string} */ name) => all.commands.find((/** @type {{ name: string }} */ command) => command.name === name).effect
+    assert.deepEqual(["projects list", "mail send", "deployments promote", "env set"].map(effect), ["read", "write", "destructive", "destructive"])
     assert.deepEqual(
       all.exitCodes.map((/** @type {{ code: number }} */ exit) => exit.code),
       [0, 1, 2, 3, 4, 5, 6],

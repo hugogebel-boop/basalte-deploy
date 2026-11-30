@@ -27,6 +27,7 @@ export class EnvListCommand extends ProjectCommand {
   constructor() {
     super({
       name: "env list",
+      effect: "read",
       summary: "Liste les variables du projet : nom, environnements, type. Jamais une valeur.",
       examples: ["basalte env list --project mon-site", "basalte env list --project mon-site --json"],
     })
@@ -44,6 +45,7 @@ export class EnvSetCommand extends ProjectCommand {
   constructor() {
     super({
       name: "env set",
+      effect: "destructive",
       summary: "Pose une variable ; la valeur arrive sur l'entrée standard ou par --from-file. Remplace celle du même nom.",
       args: [NAME],
       options: {
@@ -93,6 +95,7 @@ export class EnvRemoveCommand extends ProjectCommand {
   constructor() {
     super({
       name: "env remove",
+      effect: "destructive",
       summary: "Retire une variable, sur tous ses environnements ou sur ceux de --target.",
       args: [NAME],
       options: { target: { ...TARGET, description: "seulement les lignes qui couvrent cet environnement (une ligne part en entier) ; répétable" }, yes: YES },

@@ -13,7 +13,7 @@ export class ApiCommand extends Command {
    * @param {ConstructorParameters<typeof Command>[0]} spec
    */
   constructor(product, spec) {
-    const api = { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "BASALTE_API" }
+    const api = { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "BASALTE_API", mcp: false }
     super({ ...spec, options: { ...spec.options, api: /** @type {import("./command.js").OptionSpec} */ (api) } })
     this.product = product
   }

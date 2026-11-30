@@ -12,6 +12,7 @@ export class LoginCommand extends Command {
   constructor() {
     super({
       name: "login",
+      effect: "write",
       summary:
         "Se connecte : affiche un code à valider dans l'application, puis enregistre la clé d'API reçue dans ~/.config/basalte/auth.json (lisible par toi seul). Hors terminal : --token-stdin.",
       options: {

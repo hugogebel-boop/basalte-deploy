@@ -14,6 +14,7 @@ export class MonitorsListCommand extends ApiCommand {
   constructor() {
     super("status", {
       name: "status monitors list",
+      effect: "read",
       summary: "Liste les moniteurs et leur état (GET /api/v1/status/monitors).",
       options: PAGING,
       examples: ["basalte status monitors list", "basalte status monitors list --json"],
@@ -37,6 +38,7 @@ export class MonitorActionCommand extends ApiCommand {
   constructor(verb, summary) {
     super("status", {
       name: `status monitors ${verb}`,
+      effect: "write",
       summary: `${summary} (POST /api/v1/status/monitors/{id}/${verb}).`,
       args: [{ name: "id", description: "identifiant du moniteur (`basalte status monitors list`)" }],
       examples: [`basalte status monitors ${verb} <id>`],
@@ -60,6 +62,7 @@ export class IncidentsListCommand extends ApiCommand {
   constructor() {
     super("status", {
       name: "status incidents list",
+      effect: "read",
       summary: "Liste les incidents des pages de statut (GET /api/v1/status/incidents).",
       options: { state: { type: "string", description: "open (en cours, défaut) ou closed (clos)" }, ...PAGING },
       examples: ["basalte status incidents list", "basalte status incidents list --state closed --json"],

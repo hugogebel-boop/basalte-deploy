@@ -16,6 +16,7 @@ export class ProjectsListCommand extends ApiCommand {
   constructor() {
     super("host", {
       name: "projects list",
+      effect: "read",
       summary: "Liste les projets de Déploiements que la clé voit (GET /api/v1/host/projects).",
       examples: ["basalte projects list", "basalte projects list --json"],
     })
@@ -35,6 +36,7 @@ export class DeploymentsListCommand extends ProjectCommand {
   constructor() {
     super({
       name: "deployments list",
+      effect: "read",
       summary: "Liste les déploiements du projet, du plus récent au plus ancien ; « en ligne » marque la production.",
       options: {
         target: { type: "string", description: "production ou preview" },
@@ -61,6 +63,7 @@ export class PromoteCommand extends ProjectCommand {
   constructor() {
     super({
       name: "deployments promote",
+      effect: "destructive",
       summary: "Met un déploiement prêt en production, sans le reconstruire.",
       args: [{ name: "id", description: "identifiant du déploiement (`basalte deployments list`)" }],
       options: { yes: YES },
@@ -83,6 +86,7 @@ export class RollbackCommand extends ProjectCommand {
   constructor() {
     super({
       name: "deployments rollback",
+      effect: "destructive",
       summary: "Remet en production la version de production précédente, ou celle de --to.",
       options: { to: { type: "string", description: "identifiant d'une version de production prête" }, yes: YES },
       examples: ["basalte deployments rollback --project mon-site", "basalte deployments rollback --project mon-site --to <id> --yes"],
