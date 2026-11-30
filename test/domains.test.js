@@ -14,7 +14,7 @@ const json = (/** @type {Partial<Record<string, unknown>>} */ expected) => (/** 
 
 commandCases([
   { args: ["domains", "list", ...PROJECT], path: "/domains", text: /^exemple\.ch +pending +site +certificat pas encore\nwww\.exemple\.ch +pending +redirection → exemple\.ch \(308\) +certificat pas encore\n$/, json: (/** @type {any} */ result) => assert.deepEqual(result.data[0], DOMAIN), usage: ["domains", "list", "x"] },
-  { args: ["domains", "get", "exemple.ch", ...PROJECT], path: "/domains/exemple.ch", text: /^Domaine +: exemple\.ch\n[\s\S]*État +: pending\nSert +: site\nCertificat +: pas encore\n\nÉTAT +TYPE +NOM +VALEUR ATTENDUE\nabsent +TXT +_hgdc\.exemple\.ch +hgdc-verification=abc123\nfaux +A +exemple\.ch +62\.83\.79\.79\n/, json: json({ id: "dom_1", status: "pending" }), usage: ["domains", "get", ...PROJECT] },
+  { args: ["domains", "get", "exemple.ch", ...PROJECT], path: "/domains/exemple.ch", text: /^Domaine +: exemple\.ch\n[\s\S]*État +: pending\nSert +: site\nCertificat +: pas encore\n\nÉTAT +TYPE +NOM +VALEUR ATTENDUE\nabsent +TXT +_agenthost\.exemple\.ch +hgdc-verification=abc123\nfaux +A +exemple\.ch +62\.83\.79\.79\n/, json: json({ id: "dom_1", status: "pending" }), usage: ["domains", "get", ...PROJECT] },
   { args: ["domains", "set", "exemple.ch", "--branch", "develop", ...PROJECT], path: "/domains/exemple.ch", text: /^$/, json: json({ gitBranch: "develop" }), usage: ["domains", "set", "exemple.ch", ...PROJECT] },
   { args: ["domains", "remove", "exemple.ch", "--yes", ...PROJECT], path: "/domains/exemple.ch", text: /^$/, json: json({ id: "dom_1", deleted: true }), usage: ["domains", "remove", "--yes", ...PROJECT] },
 ])
@@ -41,7 +41,7 @@ describe("domains add", () => {
     const { server, env } = await setup()
     const out = await runCli(["domains", "add", "exemple.ch", "--www"], { env })
     assert.equal(out.code, 0, out.stderr)
-    assert.match(out.stdout, /^ÉTAT +TYPE +NOM +VALEUR ATTENDUE\nabsent +TXT +_hgdc\.exemple\.ch +hgdc-verification=abc123\nfaux +A +exemple\.ch +62\.83\.79\.79\nfacultatif +AAAA +exemple\.ch +2a03:4000::1\nabsent +CNAME +www\.exemple\.ch +edge\.host\.hgdc\.ch\nÀ retirer : A exemple\.ch 192\.0\.2\.10 \(pointe ailleurs\)\n$/)
+    assert.match(out.stdout, /^ÉTAT +TYPE +NOM +VALEUR ATTENDUE\nabsent +TXT +_agenthost\.exemple\.ch +hgdc-verification=abc123\nfaux +A +exemple\.ch +62\.83\.79\.79\nfacultatif +AAAA +exemple\.ch +2a03:4000::1\nabsent +CNAME +www\.exemple\.ch +edge\.host\.hgdc\.ch\nÀ retirer : A exemple\.ch 192\.0\.2\.10 \(pointe ailleurs\)\n$/)
     // Les colonnes tombent au même endroit sur chaque ligne du tableau.
     const table = out.stdout.split("\n").slice(0, 5)
     assert.equal(new Set(table.map((line) => line.search(/(TYPE|TXT|A|AAAA|CNAME) /))).size, 1)

@@ -18,7 +18,7 @@ export const DOMAIN = {
   apex: true,
   foreign: [{ type: "A", value: "192.0.2.10" }],
   records: [
-    { type: "TXT", name: "_hgdc.exemple.ch", value: "hgdc-verification=abc123", ok: false, state: "missing" },
+    { type: "TXT", name: "_agenthost.exemple.ch", value: "hgdc-verification=abc123", ok: false, state: "missing" },
     { type: "A", name: "exemple.ch", value: "62.83.79.79", ok: false, state: "wrong" },
     { type: "AAAA", name: "exemple.ch", value: "2a03:4000::1", ok: false, state: "optional" },
   ],
