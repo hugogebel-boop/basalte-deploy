@@ -41,20 +41,31 @@ export function findToken(env, product) {
   const fromEnv = tokenOf(env)
   if (fromEnv) return { token: fromEnv, source: env.BASALTE_TOKEN_FILE ? "BASALTE_TOKEN_FILE" : "BASALTE_TOKEN" }
   if (env.BASALTE_TOKEN_FILE) return undefined // l'action a donné un fichier vide : ne pas chercher ailleurs
-  const file = authFile(env)
+  const saved = savedKey(env)
+  // Une clé reçue par `basalte login` dit son module : elle ne sert pas pour un autre.
+  // Sans module demandé, la commande est de Déploiements.
+  if (!saved?.token || (saved.module && saved.module !== (product ?? "host"))) return undefined
+  return { token: saved.token, source: authFile(env) }
+}
+
+/**
+ * Ce que `basalte login` a enregistré : la clé et son module, chacun s'il est lisible. `undefined` sans fichier.
+ * @param {NodeJS.ProcessEnv} env
+ * @returns {{ token?: string, module?: string } | undefined}
+ */
+export function savedKey(env) {
   /** @type {unknown} */
   let saved
   try {
-    saved = JSON.parse(readFileSync(file, "utf8"))
+    saved = JSON.parse(readFileSync(authFile(env), "utf8"))
   } catch {
     return undefined
   }
   const record = saved && typeof saved === "object" ? /** @type {Record<string, unknown>} */ (saved) : {}
-  const token = record.token
-  // Une clé reçue par `basalte login` dit son module : elle ne sert pas pour un autre.
-  // Sans module demandé, la commande est de Déploiements.
-  if (typeof record.module === "string" && record.module && record.module !== (product ?? "host")) return undefined
-  return typeof token === "string" && token ? { token, source: file } : undefined
+  const text = (/** @type {unknown} */ value) => (typeof value === "string" && value ? value : undefined)
+  const token = text(record.token)
+  const module = text(record.module)
+  return { ...(token ? { token } : {}), ...(module ? { module } : {}) }
 }
 
 /** La clé, ou une erreur d'authentification (code 3). @param {NodeJS.ProcessEnv} env @param {string} [product] */
@@ -62,22 +73,12 @@ export function requireToken(env, product) {
   const found = findToken(env, product)
   if (found) return found
   const variable = product ? `BASALTE_${product.toUpperCase()}_TOKEN ou BASALTE_TOKEN` : "BASALTE_TOKEN"
-  const other = savedModule(env)
+  const other = savedKey(env)?.module
   const message = other ? `La clé enregistrée est une clé ${other}, pas ${product ?? "host"}.` : "Aucune clé trouvée."
   throw new BasalteError("auth_missing", message, {
     remedy: `Pose la clé dans ${variable}, ou connecte-toi : \`basalte login\` (choisis le module ${product ?? "host"}).`,
     exit: EXIT.auth,
   })
-}
-
-/** Module de la clé enregistrée par `basalte login`, s'il est noté. @param {NodeJS.ProcessEnv} env */
-function savedModule(env) {
-  try {
-    const module = JSON.parse(readFileSync(authFile(env), "utf8"))?.module
-    return typeof module === "string" && module ? module : undefined
-  } catch {
-    return undefined
-  }
 }
 
 /**

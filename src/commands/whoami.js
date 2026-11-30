@@ -29,7 +29,7 @@ export class WhoamiCommand extends Command {
       output.result({ key, source, verified: false }, `Clé ${key}, lue dans ${source}, non éprouvée (donne --project).`)
       return 0
     }
-    const client = createClient({ api: /** @type {string | undefined} */ (values.api) ?? env.BASALTE_API ?? DEFAULT_API, token, project })
+    const client = createClient({ api: /** @type {string | undefined} */ (values.api) ?? env.BASALTE_API ?? DEFAULT_API, token, project, trace: output.trace })
     const settings = /** @type {{ id: string, name: string, slug: string }} */ (await client.settings())
     output.result(
       { key, source, verified: true, route: ROUTE, project: { id: settings.id, name: settings.name, slug: settings.slug } },

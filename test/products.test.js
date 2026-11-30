@@ -118,6 +118,24 @@ describe("mail send : contenu et idempotence", () => {
     assert.equal((await runCli(base, { env })).code, 2, "sans contenu")
     assert.equal((await runCli([...base, "--html-file", `${file}.absent`], { env })).code, 2)
   })
+
+  it("sans --idempotency-key : une clé tirée, la même à chaque essai, donc un 503 se rejoue ; rien de plus affiché", async () => {
+    let posts = 0
+    const server = await api({
+      override: (req) => (req.method === "POST" && ++posts === 1 ? { status: 503, json: { status: 503, title: "Indisponible" } } : undefined),
+    })
+    const env = await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api })
+    const sent = await runCli(SEND, { env })
+    assert.equal(sent.code, 0, sent.stderr)
+    assert.equal(sent.stdout, "em_1\n")
+    assert.equal(sent.stderr, "")
+    const keys = server.calls.map((call) => call.idempotency)
+    assert.equal(keys.length, 2)
+    assert.match(String(keys[0]), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    assert.equal(keys[1], keys[0])
+    await runCli(SEND, { env })
+    assert.notEqual(server.calls[2]?.idempotency, keys[0], "une clé par envoi")
+  })
 })
 
 describe("clé et limites", () => {

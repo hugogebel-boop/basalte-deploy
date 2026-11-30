@@ -51,11 +51,23 @@ export class ApiError extends BasalteError {
  *   headers?: Record<string, string>, timeoutMs?: number, retry?: RetryPolicy, raw?: boolean }} RequestOptions
  *
  * @typedef {{ api?: string, token: string, attempts?: number, sleep?: (ms: number) => Promise<void>,
- *   fetch?: typeof fetch, userAgent?: string, timeoutMs?: number }} HttpOptions
+ *   random?: () => number, fetch?: typeof fetch, userAgent?: string, timeoutMs?: number,
+ *   trace?: (line: string) => void }} HttpOptions `trace` : reçoit une ligne par appel (`--debug`)
  * @typedef {HttpOptions & { project: string }} ClientOptions
  */
 
 const wait = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * La ligne de `--debug` d'un appel. Le chemin seul : ni hôte, ni requête, ni en-tête, ni corps, donc jamais une clé.
+ * @param {string} method
+ * @param {URL} url
+ * @param {number | string} status le statut HTTP, ou ce qui l'a remplacé (`réseau`, `délai`)
+ * @param {number} startedAt
+ * @param {number} [retries] nouveaux essais avant celui-ci
+ */
+export const traceLine = (method, url, status, startedAt, retries = 0) =>
+  `${method} ${url.pathname} ${status} ${Date.now() - startedAt} ms${retries ? `, reprise ${retries}` : ""}`
 
 /**
  * Lit un refus : problem+json si possible, sinon le statut seul. Jamais le corps brut en entier.
@@ -104,6 +116,7 @@ export function createHttp(options) {
   const api = (options.api ?? DEFAULT_API).replace(/\/+$/, "")
   const attempts = options.attempts ?? 4
   const sleep = options.sleep ?? wait
+  const random = options.random ?? Math.random
   const doFetch = options.fetch ?? fetch
   const base = `${api}${options.base}`
 
@@ -124,25 +137,29 @@ export function createHttp(options) {
       body = JSON.stringify(request.json)
     } else if (body !== undefined) headers["content-type"] = "application/octet-stream"
 
+    const method = request.method ?? "GET"
     for (let attempt = 1; ; attempt++) {
       const last = attempt >= attempts
+      const startedAt = Date.now()
       /** @type {Response} */
       let response
       try {
         response = await doFetch(url, {
-          method: request.method ?? "GET",
+          method,
           headers,
           ...(body === undefined ? {} : { body }),
           signal: AbortSignal.timeout(options.timeoutMs ?? request.timeoutMs ?? 60_000),
         })
+        options.trace?.(traceLine(method, url, response.status, startedAt, attempt - 1))
       } catch (error) {
         const timedOut = error instanceof Error && error.name === "TimeoutError"
+        options.trace?.(traceLine(method, url, timedOut ? "délai" : "réseau", startedAt, attempt - 1))
         const reason = timedOut ? "délai dépassé" : error instanceof Error ? error.message : String(error)
         if (retry === "always" && !last) {
-          await sleep(backoff(attempt))
+          await sleep(backoff(attempt, random))
           continue
         }
-        throw new ApiError(`L'API ne répond pas (${request.method ?? "GET"} ${url.pathname}) : ${reason}.`, {
+        throw new ApiError(`L'API ne répond pas (${method} ${url.pathname}) : ${reason}.`, {
           retryable: true,
         })
       }
@@ -154,7 +171,8 @@ export function createHttp(options) {
           ? retry !== "never" && retryAfter <= MAX_RETRY_AFTER_S
           : response.status >= 500 && retry === "always"
       if (!again || last) throw problem
-      await sleep(Math.max(retryAfter * 1000, backoff(attempt)))
+      // `Retry-After` est un minimum : le hasard s'ajoute au-delà, jamais en deçà.
+      await sleep(Math.max(retryAfter * 1000, backoff(attempt, random)))
     }
   }
   return call
@@ -208,5 +226,13 @@ export function createClient(options) {
 
 /** @typedef {ReturnType<typeof createClient>} Client */
 
-/** Attente avant le nouvel essai n : 1 s, 2 s, 4 s… plafonnée à 15 s. */
-export const backoff = (/** @type {number} */ attempt) => Math.min(1000 * 2 ** (attempt - 1), 15_000)
+/** Plafond de l'attente avant le nouvel essai n : 1 s, 2 s, 4 s… 15 s au plus. */
+export const backoffCap = (/** @type {number} */ attempt) => Math.min(1000 * 2 ** (attempt - 1), 15_000)
+
+/**
+ * Attente avant le nouvel essai n, tirée au hasard entre 0 et son plafond (« full jitter ») : des clients coupés
+ * ensemble ne reviennent pas ensemble.
+ * @param {number} attempt
+ * @param {() => number} [random] dans [0, 1)
+ */
+export const backoff = (attempt, random = Math.random) => Math.floor(random() * backoffCap(attempt))

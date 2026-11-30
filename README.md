@@ -99,7 +99,7 @@ Avec l'ancien nom : `npx -p basalte basalte-deploy --project mon-site`.
 | `basalte deploy`                 | construit et déploie (`--project`, `--prod`, `--branch`, `--cwd`, `--api`)                 |
 | `basalte whoami`                 | dit quelle clé est utilisée, masquée, et d'où elle vient                                    |
 | `basalte login`                  | se connecte par l'application et enregistre la clé reçue (`--no-browser`, `--token-stdin`) |
-| `basalte logout`                 | retire la clé enregistrée                                                                  |
+| `basalte logout`                 | révoque la clé enregistrée et la retire du poste (`--api`)                                 |
 | `basalte projects list`          | liste les projets que la clé voit                                                          |
 | `basalte deployments list`       | liste les déploiements, « en ligne » marque la production (`--project`, `--target`, `--limit`, `--cursor`) |
 | `basalte deployments promote <id>` | met un déploiement prêt en production (`--project`, `--yes`)                        |
@@ -117,13 +117,18 @@ Avec l'ancien nom : `npx -p basalte basalte-deploy --project mon-site`.
 | `basalte status incidents list`  | liste les incidents (`--state open` ou `closed`, `--limit`, `--cursor`)                   |
 | `basalte mcp`                    | serveur MCP en stdio pour un agent (voir [Pour un agent](#pour-un-agent-mcp))               |
 
-Toutes acceptent `--help` et `--json`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
+Toutes acceptent `--help`, `--json` et `--debug`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
 tout ce que la CLI accepte (commandes, options, codes de sortie) pour un programme ou un agent.
 
 Les messages et le journal vont sur stderr. Sur stdout : en texte, la donnée utile seule (l'adresse du déploiement) ;
 en `--json`, un seul objet, `{"ok": true, …}` ou `{"ok": false, "error": {"code", "message", "remedy", "exit"}}`.
 Dans GitHub Actions, stdout porte aussi les lignes `::add-mask::` qui masquent la clé dans le journal. Couleurs
 seulement dans un terminal, et jamais avec `NO_COLOR`. Aucune question n'est posée hors d'un terminal.
+
+`--debug` (ou `BASALTE_DEBUG=1`, qui vaut aussi pour les outils de `basalte mcp`) écrit sur stderr une ligne par appel
+HTTP : méthode, chemin, statut (ou `réseau`, `délai`), durée et numéro de reprise, par exemple
+`[debug] POST /api/v1/mail/emails 200 84 ms, reprise 1`. Jamais l'hôte, la requête, un en-tête, une clé, un cookie
+ni un corps.
 
 `projects`, `deployments`, `logs` et `env` appellent l'API de build de Déploiements (`/api/v1/host/…`), avec la clé de
 `BASALTE_TOKEN` et le projet de `--project` ou de `BASALTE_PROJECT`. Une clé de dépôt (celle que Basalte pose dans
@@ -143,8 +148,9 @@ basalte deployments rollback --project mon-site --yes
 `mail` appelle l'API unique d'E-mails (`/api/v1/mail/…`), `status` l'API par clé de Surveillance
 (`/api/v1/status/…`). Avec `--json`, la CLI rend l'objet de l'API tel quel, précédé de `"ok": true`. En texte, `mail send`
 écrit l'identifiant de l'e-mail sur stdout, une liste écrit une ligne par élément, et l'option de la page suivante va
-sur stderr. Sans `--idempotency-key`, `mail send` ne réessaie qu'après un 429 : rien n'a été envoyé. Avec la clé, il
-réessaie aussi après une panne réseau, et l'API n'envoie jamais deux fois.
+sur stderr. `mail send` envoie toujours une clé d'idempotence : celle de `--idempotency-key`, sinon une clé tirée pour
+cet envoi. Il réessaie donc aussi après une panne réseau ou une erreur 5xx, et l'API n'envoie jamais deux fois. Donne
+ta propre clé pour qu'un second lancement de la commande, lui aussi, n'envoie rien.
 
 `whoami` sans `--project` ne fait aucun appel réseau. Une clé de Déploiements est liée à un projet : avec
 `--project`, `whoami` l'éprouve par `GET /api/v1/host/projects/{project}` et donne le nom du projet.
@@ -152,7 +158,7 @@ réessaie aussi après une panne réseau, et l'API n'envoie jamais deux fois.
 ## Pour un agent (MCP)
 
 `basalte mcp` est un serveur MCP en stdio. Ses outils sont des commandes de la CLI : `whoami`, `projects_list`,
-`deployments_list`, `logs`, `env_list`, `mail_send`, `mail_list`, `status_monitors_list` et
+`deployments_list`, `logs`, `env_list`, `mail_list`, `status_monitors_list` et
 `status_incidents_list`. Le schéma d'entrée d'un outil reprend les options de sa commande. Un outil rend le JSON de
 `basalte <commande> --json`. En cas d'erreur, il rend `isError: true`, avec le message et le remède.
 
@@ -162,15 +168,15 @@ La clé suit la même voie que la CLI : `basalte login` une fois, ou `BASALTE_TO
 Dans Claude Code :
 
 ```sh
-claude mcp add basalte -- npx -y basalte@0.6.0 mcp
+claude mcp add basalte -- npx -y basalte@0.6.1 mcp
 ```
 
-Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.6.0 mcp`.
+Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.6.1 mcp`.
 
 Dans Cursor, fichier `.cursor/mcp.json` du projet (ou `~/.cursor/mcp.json`) :
 
 ```json
-{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.6.0", "mcp"] } } }
+{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.6.1", "mcp"] } } }
 ```
 
 Restent hors du MCP, et donc dans la CLI :
@@ -179,11 +185,13 @@ Restent hors du MCP, et donc dans la CLI :
 - `env set` : la valeur passerait par le modèle.
 - `deployments promote`, `deployments rollback` et `env remove` changent la production ou effacent une valeur. Un
   agent pourrait les lancer sur la foi d'un texte lu (un e-mail, une ligne de journal). La CLI les garde, avec `--yes`.
+- `mail send`, pour la même raison : un texte lu par l'agent ferait partir un e-mail du domaine vérifié du client, vers
+  n'importe quel destinataire.
 - `status monitors pause` et `resume`, `mail get`, `login` et `logout`.
 
 Le serveur ne donne pas non plus `--api` (la clé partirait vers une autre adresse), `--html-file` (lirait un fichier
-du poste) ni `--follow` (ne finit pas). Chaque outil coûte du contexte à chaque requête de l'agent : les neuf
-outils font environ 4 000 caractères, soit 1 000 à 1 400 jetons.
+du poste) ni `--follow` (ne finit pas). Chaque outil coûte du contexte à chaque requête de l'agent : les huit
+outils font environ 3 400 caractères, soit 850 à 1 200 jetons.
 
 Le serveur sert MCP 2026-07-28 (version et capacités dans `_meta` de chaque requête, `server/discover`) et les
 révisions 2025-11-25, 2025-06-18 et 2025-03-26 par `initialize`.
@@ -209,6 +217,11 @@ sortie ne montre jamais la clé, seulement son préfixe et ses quatre derniers c
 ```sh
 doppler secrets get BASALTE_TOKEN --plain | basalte login --token-stdin
 ```
+
+`basalte logout` révoque la clé enregistrée (`POST /api/v1/device/revoke`), puis retire le fichier. Une clé de
+`BASALTE_TOKEN` n'est jamais révoquée. Si l'API ne répond pas ou ne connaît pas encore cette route, le fichier part
+quand même, la commande sort en 0 et dit que la clé reste active (`"revoked": false` en `--json`) : révoque-la dans
+l'application, page « Clés d'API » du module.
 
 Le fichier est créé en mode `600` dans un dossier `700`. Sous Windows, ce mode n'a pas d'effet : Node n'y règle que
 la lecture seule. Le fichier hérite des droits de `%USERPROFILE%`, que seuls l'utilisateur, les administrateurs et
@@ -244,7 +257,9 @@ le délai.
 - Un `basalte.json` (contenu d'un `vercel.json`) passe au build sous le nom `vercel.json`, puis reprend son nom. Les
   deux fichiers ensemble : refusé.
 - Chaque appel a un délai. Une lecture, un envoi de fichier ou une erreur 5xx se rejouent, quatre essais au plus ; une
-  création de déploiement ne se réessaie que sur un 429, puisqu'elle a pu avoir lieu.
+  création de déploiement ne se réessaie que sur un 429, puisqu'elle a pu avoir lieu. L'attente avant un nouvel essai
+  est tirée au hasard sous un plafond qui double (1 s, 2 s, 4 s, 15 s au plus), sans jamais passer sous `Retry-After` :
+  des clients coupés ensemble ne reviennent pas ensemble.
 - Un refus de l'API s'affiche avec son statut, son motif et le message de chaque champ refusé.
 - Un build raté ou annulé est marqué comme tel dans la console.
 

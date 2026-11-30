@@ -75,6 +75,11 @@ export async function fakeApi(options = {}) {
       }
       if (forced) return send(forced.status ?? 200, forced.json ?? {}, forced.headers)
       if (seen.auth !== "Bearer test-key") return send(401, { type: "https://hgdc.ch/problems/authentication_required", title: "Clé refusée", status: 401, detail: "Clé inconnue." })
+      if (path === "/api/v1/device/revoke" && seen.method === "POST") {
+        res.writeHead(204)
+        res.end()
+        return
+      }
       const state = { id: "dpl_1", url: "https://site.hgdc.cloud", target: "preview", status: "ready", done: true, createdAt: 1, readyAt: 2, errorMessage: null }
       if (path === "" && seen.method === "GET")
         return send(200, { id: "prj_1", name: "site", slug: "site", framework: null, rootDirectory: null, installCommand: null, buildCommand: null, outputDirectory: null, nodeVersion: "24.x", productionBranch: "main" })

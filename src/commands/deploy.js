@@ -39,7 +39,7 @@ export class DeployCommand extends Command {
     const root = resolve(ctx.cwd, /** @type {string | undefined} */ (values.cwd) ?? ".")
     const branch = /** @type {string | undefined} */ (values.branch)
     const result = await deploy({
-      client: createClient({ api: /** @type {string | undefined} */ (values.api) ?? env.BASALTE_API ?? DEFAULT_API, token, project }),
+      client: createClient({ api: /** @type {string | undefined} */ (values.api) ?? env.BASALTE_API ?? DEFAULT_API, token, project, trace: output.trace }),
       root,
       production: values.prod === true,
       meta: metaOf(branch ? { ...env, BASALTE_BRANCH: branch } : env, root),

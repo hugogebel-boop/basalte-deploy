@@ -21,6 +21,11 @@ import { usageError } from "./errors.js"
 export const COMMON = /** @type {Record<string, OptionSpec>} */ ({
   json: { type: "boolean", description: "résultat en JSON sur stdout, un objet par commande" },
   help: { type: "boolean", short: "h", description: "affiche cette aide" },
+  debug: {
+    type: "boolean",
+    description: "écrit chaque appel HTTP sur stderr (méthode, chemin, statut, durée), sans clé ni corps",
+    env: "BASALTE_DEBUG",
+  },
 })
 
 /** Messages de `parseArgs`, en français ; l'argument fautif est repris de son message. */

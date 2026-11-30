@@ -26,7 +26,7 @@ export class ApiCommand extends Command {
    */
   access(ctx, values) {
     const { token } = requireToken(ctx.env, this.product === "host" ? undefined : this.product)
-    return { token, api: stringOf(values.api) ?? ctx.env.BASALTE_API ?? DEFAULT_API, userAgent: "basalte" }
+    return { token, api: stringOf(values.api) ?? ctx.env.BASALTE_API ?? DEFAULT_API, userAgent: "basalte", trace: ctx.output.trace }
   }
 
   /** Le client du module. @param {import("./command.js").Context} ctx @param {import("./command.js").Values} values */

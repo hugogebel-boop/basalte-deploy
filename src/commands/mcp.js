@@ -11,7 +11,7 @@ export class McpCommand extends Command {
   constructor(tools, version) {
     super({
       name: "mcp",
-      summary: "Serveur MCP en stdio pour un agent (Claude Code, Cursor) : les lectures, `mail send` et `whoami` en outils.",
+      summary: "Serveur MCP en stdio pour un agent (Claude Code, Cursor) : les lectures et `whoami` en outils.",
       examples: ["claude mcp add basalte -- npx -y basalte mcp", "BASALTE_TOKEN=… basalte mcp"],
     })
     this.tools = tools

@@ -1,9 +1,9 @@
 import { DEFAULT_API } from "../api.js"
 import { Command, stringOf } from "../command.js"
-import { deviceLogin, openBrowser } from "../device.js"
+import { deviceLogin, openBrowser, revokeKey } from "../device.js"
 import { usageError } from "../errors.js"
 import { readStdin } from "../stdin.js"
-import { maskToken, removeToken, saveToken } from "../token.js"
+import { maskToken, removeToken, savedKey, saveToken } from "../token.js"
 
 /** Taille au-delà de laquelle l'entrée n'est pas une clé : on s'arrête de lire. */
 const MAX_TOKEN_BYTES = 4096
@@ -51,6 +51,7 @@ export class LoginCommand extends Command {
     const api = stringOf(values.api) ?? env.BASALTE_API ?? DEFAULT_API
     const grant = await deviceLogin({
       api,
+      trace: output.trace,
       onCode: (start) => {
         const page = start.verification_uri_complete ?? start.verification_uri
         output.info(`Ouvre ${start.verification_uri} et saisis le code ${output.paint("1", start.user_code)}.`)
@@ -72,16 +73,48 @@ export class LoginCommand extends Command {
   }
 }
 
+/** Nom affiché du module d'une clé, pour dire où la révoquer. */
+const MODULE_NAMES = /** @type {Record<string, string>} */ ({ host: "Déploiements", mail: "E-mails", status: "Surveillance" })
+
 export class LogoutCommand extends Command {
   constructor() {
-    super({ name: "logout", summary: "Retire la clé enregistrée par `basalte login`.", examples: ["basalte logout"] })
+    super({
+      name: "logout",
+      summary:
+        "Révoque la clé enregistrée par `basalte login` et la retire de ce poste. Une clé de BASALTE_TOKEN n'est jamais révoquée.",
+      options: { api: { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "BASALTE_API" } },
+      examples: ["basalte logout"],
+    })
   }
 
-  /** @param {import("../command.js").Context} ctx */
-  async run(ctx) {
-    const removed = removeToken(ctx.env)
-    const still = ctx.env.BASALTE_TOKEN ? " BASALTE_TOKEN reste posée dans l'environnement." : ""
-    ctx.output.done({ removed },`${removed ? "Clé retirée." : "Aucune clé enregistrée."}${still}`)
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const { output, env } = ctx
+    const saved = savedKey(env)
+    // La clé est révoquée avant d'être retirée : une fois le fichier parti, plus rien ne la désigne.
+    const outcome = saved?.token
+      ? await revokeKey({ api: stringOf(values.api) ?? env.BASALTE_API ?? DEFAULT_API, token: saved.token, trace: output.trace })
+      : undefined
+    const removed = removeToken(env)
+    const revoked = outcome === "revoked" || outcome === "invalid"
+    const still = env.BASALTE_TOKEN ? " BASALTE_TOKEN reste posée dans l'environnement." : ""
+    const data = { removed, revoked }
+    if (outcome === "unknown") {
+      const where = `app.hgdc.ch, page « Clés d'API » du module ${MODULE_NAMES[saved?.module ?? ""] ?? "de la clé"}`
+      const message = `Clé retirée de ce poste, mais toujours active : l'API n'a pas pu la révoquer. Révoque-la dans l'application (${where}).${still}`
+      if (output.json) output.result(data)
+      else output.info(output.paint("33", message))
+      return 0
+    }
+    const message =
+      outcome === "revoked"
+        ? "Clé révoquée et retirée de ce poste."
+        : outcome === "invalid"
+          ? "La clé n'était déjà plus valable. Retirée de ce poste."
+          : removed
+            ? "Fichier de clé retiré, sans clé lisible."
+            : "Aucune clé enregistrée."
+    output.done(data, `${message}${still}`)
     return 0
   }
 }

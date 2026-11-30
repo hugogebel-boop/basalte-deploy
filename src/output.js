@@ -7,7 +7,7 @@ import { BasalteError, EXIT } from "./errors.js"
 
 export class Output {
   /**
-   * @param {{ json: boolean, stdout: Stream, stderr: Stream, env: NodeJS.ProcessEnv }} options
+   * @param {{ json: boolean, debug?: boolean, stdout: Stream, stderr: Stream, env: NodeJS.ProcessEnv }} options
    */
   constructor(options) {
     this.json = options.json
@@ -15,6 +15,16 @@ export class Output {
     this.stderr = options.stderr
     // https://no-color.org : une valeur non vide coupe les couleurs.
     this.color = Boolean(options.stderr.isTTY) && !options.env.NO_COLOR
+    // BASALTE_DEBUG=1 (toute valeur sauf vide et 0) vaut --debug, aussi pour les outils de `basalte mcp`.
+    this.debug = Boolean(options.debug) || Boolean(options.env.BASALTE_DEBUG && options.env.BASALTE_DEBUG !== "0")
+    /**
+     * Une ligne de `--debug` sur stderr, rien sans `--debug`. Une fonction fléchée : elle se passe telle quelle à un
+     * client HTTP. L'appelant n'y met ni clé ni corps (`traceLine` d'api.js).
+     * @param {string} line
+     */
+    this.trace = (line) => {
+      if (this.debug) this.stderr.write(`[debug] ${line}\n`)
+    }
   }
 
   /** @param {string} code @param {string} text */

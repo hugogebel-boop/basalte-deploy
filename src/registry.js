@@ -45,10 +45,11 @@ export const COMMANDS = [
  * Les outils de `basalte mcp` : peu, parce que chacun coûte du contexte à chaque requête de l'agent. Hors du MCP :
  * `deploy` (envoie un dossier du poste et dure des minutes : l'agent a un terminal pour `npx basalte deploy`),
  * `env set` (la valeur passerait par le modèle), `promote`, `rollback`, `env remove` (production changée ou valeur
- * effacée sur la foi d'un texte que l'agent a lu ; la CLI les garde, avec `--yes`), `pause` et `resume`,
+ * effacée sur la foi d'un texte que l'agent a lu ; la CLI les garde, avec `--yes`), `mail send` (même risque : un
+ * texte lu ferait partir un e-mail, du domaine vérifié du client, vers n'importe qui), `pause` et `resume`,
  * `mail get`, `login`, `logout`. Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
-const MCP_TOOLS = ["whoami", "projects list", "deployments list", "logs", "env list", "mail send", "mail list", "status monitors list", "status incidents list"]
+const MCP_TOOLS = ["whoami", "projects list", "deployments list", "logs", "env list", "mail list", "status monitors list", "status incidents list"]
 COMMANDS.push(
   new McpCommand(
     MCP_TOOLS.map((name) => {
@@ -92,7 +93,7 @@ export function helpText() {
     ...COMMANDS.map((command) => `  ${command.name.padEnd(WIDTH)} ${command.summary}`),
     "",
     "Options de toutes les commandes :",
-    ...Object.entries(COMMON).map(([name, spec]) => `  --${name.padEnd(8)} ${spec.description}`),
+    ...Object.entries(COMMON).map(([name, spec]) => `  --${name.padEnd(8)} ${spec.description}${spec.env ? ` (ou ${spec.env})` : ""}`),
     "  --version  affiche la version",
     "",
     KEY_HELP,
@@ -111,6 +112,6 @@ export function describeAll() {
     version: VERSION,
     commands: COMMANDS.map((command) => command.describe()),
     exitCodes: EXIT_HELP.map(([code, meaning]) => ({ code, meaning })),
-    env: ["BASALTE_TOKEN", "BASALTE_TOKEN_FILE", "BASALTE_MAIL_TOKEN", "BASALTE_STATUS_TOKEN", "BASALTE_PROJECT", "BASALTE_API", "BASALTE_BRANCH", "XDG_CONFIG_HOME", "NO_COLOR"],
+    env: ["BASALTE_TOKEN", "BASALTE_TOKEN_FILE", "BASALTE_MAIL_TOKEN", "BASALTE_STATUS_TOKEN", "BASALTE_PROJECT", "BASALTE_API", "BASALTE_BRANCH", "BASALTE_DEBUG", "XDG_CONFIG_HOME", "NO_COLOR"],
   }
 }
