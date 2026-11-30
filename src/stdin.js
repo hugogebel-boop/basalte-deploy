@@ -1,5 +1,5 @@
-// L'entrée standard : une clé (`login`), une valeur de variable (`env set`), une confirmation. Hors terminal, aucune
-// question : une action qui change la production ou efface demande `--yes`.
+// L'entrée standard : une clé (`login`), une valeur de variable (`env set`), une confirmation, le choix d'un projet
+// (`link`). Hors terminal, aucune question : une action qui change la production ou efface demande `--yes`.
 
 import { createInterface } from "node:readline/promises"
 
@@ -40,14 +40,26 @@ export const YES = /** @type {import("./command.js").OptionSpec} */ ({
  */
 export async function confirm(ctx, values, question, name) {
   if (values.yes === true) return
-  if (!ctx.stdin.isTTY || ctx.output.json)
+  if (!canAsk(ctx))
     throw usageError(`${question} Confirme avec --yes : hors terminal, la CLI ne pose pas de question.`, `basalte ${name} … --yes`)
+  const answer = await ask(ctx, `${question} [o/N] `)
+  if (!/^(o|oui|y|yes)$/i.test(answer)) throw usageError("Abandon : rien n'a changé.", "Relance avec --yes pour confirmer.")
+}
+
+/** Une question est possible : terminal, et pas de JSON. @param {import("./command.js").Context} ctx */
+export const canAsk = (ctx) => Boolean(ctx.stdin.isTTY) && !ctx.output.json
+
+/**
+ * Pose une question sur stderr et rend la réponse, sans les espaces autour. À n'appeler qu'après `canAsk`.
+ * @param {import("./command.js").Context} ctx
+ * @param {string} question
+ */
+export async function ask(ctx, question) {
   // La sortie de la CLI est process.stderr (`main.js`) : un flux en écriture.
   const output = /** @type {NodeJS.WritableStream} */ (/** @type {unknown} */ (ctx.output.stderr))
   const prompt = createInterface({ input: ctx.stdin, output })
   try {
-    const answer = await prompt.question(`${question} [o/N] `)
-    if (!/^(o|oui|y|yes)$/i.test(answer.trim())) throw usageError("Abandon : rien n'a changé.", "Relance avec --yes pour confirmer.")
+    return (await prompt.question(question)).trim()
   } finally {
     prompt.close()
   }
