@@ -152,7 +152,7 @@ réessaie aussi après une panne réseau, et l'API n'envoie jamais deux fois.
 ## Pour un agent (MCP)
 
 `basalte mcp` est un serveur MCP en stdio. Ses outils sont des commandes de la CLI : `whoami`, `projects_list`,
-`deployments_list`, `logs`, `env_list`, `mail_send`, `mail_list`, `status_monitors_list` et
+`deployments_list`, `logs`, `env_list`, `mail_list`, `status_monitors_list` et
 `status_incidents_list`. Le schéma d'entrée d'un outil reprend les options de sa commande. Un outil rend le JSON de
 `basalte <commande> --json`. En cas d'erreur, il rend `isError: true`, avec le message et le remède.
 
@@ -179,11 +179,13 @@ Restent hors du MCP, et donc dans la CLI :
 - `env set` : la valeur passerait par le modèle.
 - `deployments promote`, `deployments rollback` et `env remove` changent la production ou effacent une valeur. Un
   agent pourrait les lancer sur la foi d'un texte lu (un e-mail, une ligne de journal). La CLI les garde, avec `--yes`.
+- `mail send`, pour la même raison : un texte lu par l'agent ferait partir un e-mail du domaine vérifié du client, vers
+  n'importe quel destinataire.
 - `status monitors pause` et `resume`, `mail get`, `login` et `logout`.
 
 Le serveur ne donne pas non plus `--api` (la clé partirait vers une autre adresse), `--html-file` (lirait un fichier
-du poste) ni `--follow` (ne finit pas). Chaque outil coûte du contexte à chaque requête de l'agent : les neuf
-outils font environ 4 000 caractères, soit 1 000 à 1 400 jetons.
+du poste) ni `--follow` (ne finit pas). Chaque outil coûte du contexte à chaque requête de l'agent : les huit
+outils font environ 3 400 caractères, soit 850 à 1 200 jetons.
 
 Le serveur sert MCP 2026-07-28 (version et capacités dans `_meta` de chaque requête, `server/discover`) et les
 révisions 2025-11-25, 2025-06-18 et 2025-03-26 par `initialize`.

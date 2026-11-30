@@ -7,6 +7,8 @@ import { spawn } from "node:child_process"
 import { tmpdir } from "node:os"
 import { describe, it } from "node:test"
 
+import { MailSendCommand } from "../src/commands/mail.js"
+import { toolOf } from "../src/mcp.js"
 import { api, cleanEnv, CLI, KEY } from "./helpers.js"
 
 /**
@@ -95,7 +97,7 @@ describe("basalte mcp", () => {
     assert.deepEqual(discover.supportedVersions, ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"])
     assert.equal(discover._meta["io.modelcontextprotocol/serverInfo"].name, "basalte")
     assert.equal(discover.cacheScope, "public")
-    assert.equal(byId(responses, 2).result.tools.length, 9)
+    assert.equal(byId(responses, 2).result.tools.length, 8)
     assert.ok(byId(responses, 2).result.ttlMs > 0)
     assert.equal(byId(responses, 3).error.code, -32022)
     assert.equal(byId(responses, 3).error.data.requested, "2099-01-01")
@@ -107,7 +109,7 @@ describe("basalte mcp", () => {
     const { responses } = /** @type {any} */ (await session([request(1, "tools/list")], env))
     const tools = byId(responses, 1).result.tools
     const names = tools.map((/** @type {any} */ tool) => tool.name)
-    assert.deepEqual(names, ["whoami", "projects_list", "deployments_list", "logs", "env_list", "mail_send", "mail_list", "status_monitors_list", "status_incidents_list"])
+    assert.deepEqual(names, ["whoami", "projects_list", "deployments_list", "logs", "env_list", "mail_list", "status_monitors_list", "status_incidents_list"])
     for (const tool of tools) {
       assert.match(tool.name, /^[a-z_]{1,64}$/)
       assert.ok(tool.description.length > 10, tool.name)
@@ -118,10 +120,10 @@ describe("basalte mcp", () => {
     }
     const tool = (/** @type {string} */ name) => tools.find((/** @type {any} */ candidate) => candidate.name === name)
     assert.deepEqual(tool("projects_list").annotations, { readOnlyHint: true })
-    assert.deepEqual(tool("mail_send").annotations, { readOnlyHint: false, destructiveHint: false })
     assert.deepEqual(tool("logs").inputSchema.required, ["id"])
-    assert.deepEqual(tool("mail_send").inputSchema.properties.to.items, { type: "string" })
-    assert.equal(tool("mail_send").inputSchema.properties.to.type, "array")
+    // Une option répétable devient un tableau (aucun outil servi n'en a plus : schéma vérifié sur la commande).
+    const to = /** @type {any} */ (toolOf(new MailSendCommand()).inputSchema.properties.to)
+    assert.deepEqual(to, { type: "array", items: { type: "string" }, description: to.description })
     assert.match(tool("deployments_list").inputSchema.properties.project.description, /sinon BASALTE_PROJECT/)
   })
 
@@ -134,21 +136,18 @@ describe("basalte mcp", () => {
           call(1, "projects_list"),
           call(2, "deployments_list", { project: "site", target: "production", limit: "1" }),
           call(3, "logs", { id: "dpl_1", project: "site" }),
-          call(4, "mail_send", { from: "a@exemple.ch", to: ["b@exemple.ch", "c@exemple.ch"], subject: "S", text: "T" }),
           call(5, "whoami"),
         ],
         env,
       )
     )
-    for (const id of [1, 2, 3, 4, 5]) assert.equal(byId(responses, id).result.isError, undefined, `appel ${id}`)
+    for (const id of [1, 2, 3, 5]) assert.equal(byId(responses, id).result.isError, undefined, `appel ${id}`)
     assert.equal(toolJson(byId(responses, 1)).data[0].slug, "site")
     const query = server.calls.find((seen) => seen.path === "/deployments")?.query
     assert.equal(query?.get("target"), "production")
     assert.equal(query?.get("limit"), "1")
     const logs = byId(responses, 3).result.content[0].text.split("\n").map((/** @type {string} */ line) => JSON.parse(line))
     assert.equal(logs.at(-1).type, "state")
-    const sent = server.calls.find((seen) => seen.method === "POST" && seen.path === "/api/v1/mail/emails")
-    assert.deepEqual(JSON.parse(String(sent?.body)).to, ["b@exemple.ch", "c@exemple.ch"])
     assert.equal(toolJson(byId(responses, 5)).verified, false)
     assert.ok(!stdout.includes(KEY), "la clé est sortie dans une réponse")
   })
@@ -176,6 +175,16 @@ describe("basalte mcp", () => {
     assert.match(toolJson(byId(responses, 3)).error.message, /Type faux pour limit\./)
     assert.match(toolJson(byId(responses, 4)).error.message, /Arguments attendus/)
     for (const id of [2, 3, 4]) assert.equal(byId(responses, id).result.isError, true)
+    assert.equal(server.calls.length, 0)
+  })
+
+  it("mail_send n'est pas un outil : un texte lu par l'agent ne fait partir aucun e-mail", async () => {
+    const server = await api()
+    const env = await envOf(server.api)
+    const { responses } = /** @type {any} */ (
+      await session([call(1, "mail_send", { from: "a@exemple.ch", to: ["b@exemple.ch"], subject: "S", text: "T" })], env)
+    )
+    assert.equal(byId(responses, 1).error.code, -32602)
     assert.equal(server.calls.length, 0)
   })
 
