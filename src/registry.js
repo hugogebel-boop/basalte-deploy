@@ -7,6 +7,7 @@ import { DeployCommand } from "./commands/deploy.js"
 import {
   DeploymentsGetCommand,
   DeploymentsListCommand,
+  ProjectsGetCommand,
   ProjectsListCommand,
   PromoteCommand,
   RollbackCommand,
@@ -69,6 +70,7 @@ export const COMMANDS = [
   new LinkCommand(),
   new UnlinkCommand(),
   new ProjectsListCommand(),
+  new ProjectsGetCommand(),
   new DeploymentsListCommand(),
   new DeploymentsGetCommand(),
   new PromoteCommand(),
