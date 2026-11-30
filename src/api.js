@@ -1,19 +1,28 @@
-// Client de l'API de build de Déploiements : /api/v1/host/projects/:project/…
-// Chaque appel a un délai ; un appel sans effet de bord (ou rejouable sans risque) est réessayé un nombre borné de fois.
+// Client HTTP des API par clé de Basalte (`createHttp`), et celui de l'API de build de Déploiements
+// (`/api/v1/host/projects/:project/…`) qui s'en sert. Chaque appel a un délai ; un appel sans effet de bord (ou rejouable sans risque) est réessayé un nombre borné de fois.
 
 import { BasalteError, EXIT } from "./errors.js"
 
 export const DEFAULT_API = "https://actions.account.hgdc.ch"
 
+/** Attente la plus longue qu'un `Retry-After` obtient avant un nouvel essai ; au-delà, la CLI rend la main. */
+const MAX_RETRY_AFTER_S = 60
+
 /**
  * Code de sortie d'un refus d'après son statut HTTP ; sans statut, l'API n'a pas répondu.
  * @param {number | undefined} status
+ * @param {number} [retryAfter] secondes, d'après `Retry-After`
  */
-function exitOf(status) {
+function exitOf(status, retryAfter) {
+  if (status === 429)
+    return { exit: EXIT.network, remedy: `Limite de débit atteinte : réessaie dans ${retryAfter ?? "quelques"} s (Retry-After).` }
   if (status === undefined || status >= 500) return { exit: EXIT.network, remedy: "Réessaie dans un moment." }
   if (status === 401 || status === 403)
-    return { exit: EXIT.auth, remedy: "Vérifie la clé : BASALTE_TOKEN, ou `basalte login --token-stdin`." }
-  if (status === 404) return { exit: EXIT.notFound, remedy: "Vérifie le nom du projet ou du déploiement." }
+    return {
+      exit: EXIT.auth,
+      remedy: "Vérifie la clé et ses portées : BASALTE_TOKEN (BASALTE_MAIL_TOKEN, BASALTE_STATUS_TOKEN pour mail et status), ou `basalte login --token-stdin`.",
+    }
+  if (status === 404) return { exit: EXIT.notFound, remedy: "Vérifie l'identifiant demandé (projet, déploiement, e-mail, moniteur)." }
   return { exit: EXIT.refused, remedy: "Corrige la demande d'après le motif ci-dessus." }
 }
 
@@ -21,10 +30,11 @@ function exitOf(status) {
 export class ApiError extends BasalteError {
   /**
    * @param {string} message
-   * @param {{ status?: number, code?: string, errors?: Record<string, string>, retryable?: boolean }} [more]
+   * @param {{ status?: number, code?: string, errors?: Record<string, string>, retryable?: boolean,
+   *   retryAfter?: number }} [more]
    */
   constructor(message, more = {}) {
-    super(more.code ?? (more.status ? `http_${more.status}` : "network"), message, exitOf(more.status))
+    super(more.code ?? (more.status ? `http_${more.status}` : "network"), message, exitOf(more.status, more.retryAfter))
     this.name = "ApiError"
     this.status = more.status
     this.errors = more.errors
@@ -37,11 +47,12 @@ export class ApiError extends BasalteError {
  * never : aucun nouvel essai. refused : seulement quand l'API dit qu'elle n'a rien fait (429).
  * always : aussi sur une panne réseau, un délai dépassé ou une erreur 5xx (appel rejouable sans risque).
  *
- * @typedef {{ method?: string, body?: BodyInit, json?: unknown, query?: Record<string, string>,
- *   timeoutMs?: number, retry?: RetryPolicy, raw?: boolean }} RequestOptions
+ * @typedef {{ method?: string, body?: BodyInit, json?: unknown, query?: Record<string, string | undefined>,
+ *   headers?: Record<string, string>, timeoutMs?: number, retry?: RetryPolicy, raw?: boolean }} RequestOptions
  *
- * @typedef {{ api?: string, token: string, project: string, attempts?: number,
- *   sleep?: (ms: number) => Promise<void>, fetch?: typeof fetch, userAgent?: string, timeoutMs?: number }} ClientOptions
+ * @typedef {{ api?: string, token: string, attempts?: number, sleep?: (ms: number) => Promise<void>,
+ *   fetch?: typeof fetch, userAgent?: string, timeoutMs?: number }} HttpOptions
+ * @typedef {HttpOptions & { project: string }} ClientOptions
  */
 
 const wait = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -69,27 +80,32 @@ export async function problemOf(response) {
   }
   const lines = [`Refus de l'API (${response.status}${code ? `, ${code}` : ""}) : ${detail || response.statusText || "sans détail"}`]
   for (const [field, message] of Object.entries(errors ?? {})) lines.push(`  - ${field} : ${message}`)
+  const retryAfter = retryAfterOf(response)
   return new ApiError(lines.join("\n"), {
     status: response.status,
+    ...(retryAfter ? { retryAfter } : {}),
     ...(code ? { code } : {}),
     ...(errors ? { errors } : {}),
     retryable: response.status === 429 || response.status >= 500,
   })
 }
 
-/** @param {Response} response */
-function retryAfterMs(response) {
+/** Secondes de `Retry-After` (forme en secondes seulement), ou 0. @param {Response} response */
+function retryAfterOf(response) {
   const seconds = Number(response.headers.get("retry-after"))
-  return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 60) * 1000 : 0
+  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 0
 }
 
-/** @param {ClientOptions} options */
-export function createClient(options) {
+/**
+ * Un appel authentifié sous `base` (`/api/v1/mail`), avec délai et reprises bornées. Une réponse 2xx rend son JSON.
+ * @param {HttpOptions & { base: string }} options
+ */
+export function createHttp(options) {
   const api = (options.api ?? DEFAULT_API).replace(/\/+$/, "")
   const attempts = options.attempts ?? 4
   const sleep = options.sleep ?? wait
   const doFetch = options.fetch ?? fetch
-  const base = `${api}/api/v1/host/projects/${encodeURIComponent(options.project)}`
+  const base = `${api}${options.base}`
 
   /**
    * @param {string} path
@@ -99,9 +115,9 @@ export function createClient(options) {
   async function call(path, request = {}) {
     const retry = request.retry ?? "always"
     const url = new URL(base + path)
-    for (const [key, value] of Object.entries(request.query ?? {})) url.searchParams.set(key, value)
+    for (const [key, value] of Object.entries(request.query ?? {})) if (value !== undefined) url.searchParams.set(key, value)
     /** @type {Record<string, string>} */
-    const headers = { authorization: `Bearer ${options.token}`, "user-agent": options.userAgent ?? "basalte-deploy" }
+    const headers = { ...request.headers, authorization: `Bearer ${options.token}`, "user-agent": options.userAgent ?? "basalte-deploy" }
     let body = request.body
     if (request.json !== undefined) {
       headers["content-type"] = "application/json"
@@ -132,12 +148,21 @@ export function createClient(options) {
       }
       if (response.ok) return request.raw ? response : await response.json()
       const problem = await problemOf(response)
-      const again = response.status === 429 ? retry !== "never" : response.status >= 500 && retry === "always"
+      const retryAfter = retryAfterOf(response)
+      const again =
+        response.status === 429
+          ? retry !== "never" && retryAfter <= MAX_RETRY_AFTER_S
+          : response.status >= 500 && retry === "always"
       if (!again || last) throw problem
-      await sleep(Math.max(retryAfterMs(response), backoff(attempt)))
+      await sleep(Math.max(retryAfter * 1000, backoff(attempt)))
     }
   }
+  return call
+}
 
+/** @param {ClientOptions} options */
+export function createClient(options) {
+  const call = createHttp({ ...options, base: `/api/v1/host/projects/${encodeURIComponent(options.project)}` })
   return {
     settings: () => call(""),
     /** @param {string} target */

@@ -29,11 +29,15 @@ export function tokenOf(env) {
 export const authFile = (env) => join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "basalte", "auth.json")
 
 /**
- * La clé et d'où elle vient, ou `undefined`.
+ * La clé et d'où elle vient, ou `undefined`. Avec un module (`mail`), sa variable propre passe avant les autres
+ * sources : une clé d'E-mails ne vaut pas pour Déploiements.
  * @param {NodeJS.ProcessEnv} env
+ * @param {string} [product]
  * @returns {{ token: string, source: string } | undefined}
  */
-export function findToken(env) {
+export function findToken(env, product) {
+  const own = product ? `BASALTE_${product.toUpperCase()}_TOKEN` : undefined
+  if (own && env[own]) return { token: /** @type {string} */ (env[own]), source: own }
   const fromEnv = tokenOf(env)
   if (fromEnv) return { token: fromEnv, source: env.BASALTE_TOKEN_FILE ? "BASALTE_TOKEN_FILE" : "BASALTE_TOKEN" }
   if (env.BASALTE_TOKEN_FILE) return undefined // l'action a donné un fichier vide : ne pas chercher ailleurs
@@ -49,12 +53,13 @@ export function findToken(env) {
   return typeof token === "string" && token ? { token, source: file } : undefined
 }
 
-/** La clé, ou une erreur d'authentification (code 3). @param {NodeJS.ProcessEnv} env */
-export function requireToken(env) {
-  const found = findToken(env)
+/** La clé, ou une erreur d'authentification (code 3). @param {NodeJS.ProcessEnv} env @param {string} [product] */
+export function requireToken(env, product) {
+  const found = findToken(env, product)
   if (found) return found
+  const variable = product ? `BASALTE_${product.toUpperCase()}_TOKEN ou BASALTE_TOKEN` : "BASALTE_TOKEN"
   throw new BasalteError("auth_missing", "Aucune clé trouvée.", {
-    remedy: "Pose la clé dans BASALTE_TOKEN, ou enregistre-la : `basalte login --token-stdin`.",
+    remedy: `Pose la clé dans ${variable}, ou enregistre-la : \`basalte login --token-stdin\`.`,
     exit: EXIT.auth,
   })
 }

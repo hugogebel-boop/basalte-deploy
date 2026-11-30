@@ -5,22 +5,51 @@ import { readFileSync } from "node:fs"
 
 import { DeployCommand } from "./commands/deploy.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
+import { MailGetCommand, MailListCommand, MailSendCommand } from "./commands/mail.js"
+import { IncidentsListCommand, MonitorActionCommand, MonitorsListCommand } from "./commands/status.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
-import { EXIT_HELP } from "./errors.js"
+import { EXIT_HELP, usageError } from "./errors.js"
 
-export const COMMANDS = [new DeployCommand(), new WhoamiCommand(), new LoginCommand(), new LogoutCommand()]
+export const COMMANDS = [
+  new DeployCommand(),
+  new WhoamiCommand(),
+  new LoginCommand(),
+  new LogoutCommand(),
+  new MailSendCommand(),
+  new MailListCommand(),
+  new MailGetCommand(),
+  new MonitorsListCommand(),
+  new MonitorActionCommand("pause", "Met un moniteur en pause : plus de contrôle ni d'alerte"),
+  new MonitorActionCommand("resume", "Reprend la surveillance d'un moniteur en pause"),
+  new IncidentsListCommand(),
+]
 
 export const VERSION = /** @type {{ version: string }} */ (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
 ).version
 
-/** @param {string} name */
-export function findCommand(name) {
-  return COMMANDS.find((command) => command.name === name)
+const MAX_WORDS = Math.max(...COMMANDS.map((command) => command.name.split(" ").length))
+
+/**
+ * La commande au nom le plus long qui ouvre la ligne (`status monitors pause` avant `status`), et le reste.
+ * @param {string[]} argv
+ */
+export function findCommand(argv) {
+  for (let size = MAX_WORDS; size >= 1; size--) {
+    const command = COMMANDS.find((candidate) => candidate.name === argv.slice(0, size).join(" "))
+    if (command) return { command, rest: argv.slice(size) }
+  }
+  const words = argv.slice(0, MAX_WORDS).filter((word) => !word.startsWith("-"))
+  const family = COMMANDS.filter((command) => command.name.startsWith(`${argv[0]} `)).map((command) => command.name)
+  throw usageError(`Commande inconnue : ${words.join(" ")}.`, family.length ? `Commandes proches : ${family.join(", ")}.` : undefined)
 }
 
-const KEY_HELP = "Clé : BASALTE_TOKEN, BASALTE_TOKEN_FILE, ou le fichier écrit par `basalte login --token-stdin`. Jamais en option."
+const KEY_HELP = [
+  "Clé : BASALTE_TOKEN, BASALTE_TOKEN_FILE, ou le fichier écrit par `basalte login --token-stdin`. Jamais en option.",
+  "Les commandes mail et status lisent d'abord BASALTE_MAIL_TOKEN et BASALTE_STATUS_TOKEN.",
+].join("\n")
+const WIDTH = Math.max(...COMMANDS.map((command) => command.name.length)) + 2
 
 export function helpText() {
   return [
@@ -29,7 +58,7 @@ export function helpText() {
     "Utilisation : basalte <commande> [options]",
     "",
     "Commandes :",
-    ...COMMANDS.map((command) => `  ${command.name.padEnd(10)} ${command.summary}`),
+    ...COMMANDS.map((command) => `  ${command.name.padEnd(WIDTH)} ${command.summary}`),
     "",
     "Options de toutes les commandes :",
     ...Object.entries(COMMON).map(([name, spec]) => `  --${name.padEnd(8)} ${spec.description}`),
@@ -51,6 +80,6 @@ export function describeAll() {
     version: VERSION,
     commands: COMMANDS.map((command) => command.describe()),
     exitCodes: EXIT_HELP.map(([code, meaning]) => ({ code, meaning })),
-    env: ["BASALTE_TOKEN", "BASALTE_TOKEN_FILE", "BASALTE_PROJECT", "BASALTE_API", "BASALTE_BRANCH", "XDG_CONFIG_HOME", "NO_COLOR"],
+    env: ["BASALTE_TOKEN", "BASALTE_TOKEN_FILE", "BASALTE_MAIL_TOKEN", "BASALTE_STATUS_TOKEN", "BASALTE_PROJECT", "BASALTE_API", "BASALTE_BRANCH", "XDG_CONFIG_HOME", "NO_COLOR"],
   }
 }

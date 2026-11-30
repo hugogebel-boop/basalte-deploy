@@ -1,15 +1,16 @@
-// La mère des commandes : elle porte le nom, le résumé, les options et les exemples, analyse et valide les
-// arguments, et écrit l'aide. Une fille ne définit que `run`.
+// La mère des commandes : elle porte le nom, le résumé, les arguments, les options et les exemples, analyse et valide
+// la ligne de commande, et écrit l'aide. Une fille ne définit que `run`.
 
 import { parseArgs } from "node:util"
 
 import { usageError } from "./errors.js"
 
 /**
- * @typedef {{ type: "string" | "boolean", description: string, short?: string, env?: string }} OptionSpec
+ * @typedef {{ type: "string" | "boolean", description: string, short?: string, env?: string, multiple?: boolean }} OptionSpec
+ * @typedef {{ name: string, description: string }} ArgSpec
  * @typedef {{ env: NodeJS.ProcessEnv, cwd: string, stdin: NodeJS.ReadableStream & { isTTY?: boolean },
  *   output: import("./output.js").Output }} Context
- * @typedef {Record<string, string | boolean | undefined>} Values
+ * @typedef {Record<string, string | string[] | boolean | undefined>} Values
  */
 
 /** Options de toutes les commandes. */
@@ -30,12 +31,13 @@ const PARSE_ERRORS = /** @type {Record<string, string>} */ ({
  * @param {string[]} args
  * @param {import("node:util").ParseArgsOptionsConfig} options
  * @param {string} [remedy]
- * @returns {Values}
+ * @param {boolean} [allowPositionals]
+ * @returns {{ values: Values, positionals: string[] }}
  */
-export function parseStrict(args, options, remedy) {
+export function parseStrict(args, options, remedy, allowPositionals = false) {
   try {
-    // Aucune option n'est `multiple` : jamais de tableau.
-    return /** @type {Values} */ (parseArgs({ args, options, strict: true, allowPositionals: false }).values)
+    const { values, positionals } = parseArgs({ args, options, strict: true, allowPositionals })
+    return { values: /** @type {Values} */ (values), positionals }
   } catch (error) {
     const code = error instanceof Error && "code" in error ? String(error.code) : ""
     const label = PARSE_ERRORS[code]
@@ -44,19 +46,25 @@ export function parseStrict(args, options, remedy) {
   }
 }
 
+/** Une option texte, ou `undefined`. @param {Values[string]} value */
+export const stringOf = (value) => (typeof value === "string" ? value : undefined)
+
 export class Command {
   /**
-   * @param {{ name: string, summary: string, options?: Record<string, OptionSpec>, examples?: string[] }} spec
+   * @param {{ name: string, summary: string, args?: ArgSpec[], options?: Record<string, OptionSpec>,
+   *   examples?: string[] }} spec
    */
   constructor(spec) {
     this.name = spec.name
     this.summary = spec.summary
+    this.args = spec.args ?? []
     this.options = { ...spec.options, ...COMMON }
     this.examples = spec.examples ?? []
   }
 
   /**
-   * Analyse les arguments. Une option inconnue, un argument en trop ou une valeur manquante : erreur d'usage.
+   * Analyse les arguments. Une option inconnue, un argument en trop ou manquant, une valeur manquante : erreur
+   * d'usage. Les arguments positionnels arrivent dans les valeurs sous leur nom (`id`).
    * @param {string[]} argv
    * @returns {Values}
    */
@@ -64,8 +72,14 @@ export class Command {
     /** @type {import("node:util").ParseArgsOptionsConfig} */
     const options = {}
     for (const [name, spec] of Object.entries(this.options))
-      options[name] = { type: spec.type, ...(spec.short ? { short: spec.short } : {}) }
-    return parseStrict(argv, options, `Lance \`basalte ${this.name} --help\`.`)
+      options[name] = { type: spec.type, ...(spec.short ? { short: spec.short } : {}), ...(spec.multiple ? { multiple: true } : {}) }
+    const remedy = `Lance \`basalte ${this.name} --help\`.`
+    const { values, positionals } = parseStrict(argv, options, remedy, this.args.length > 0)
+    if (values.help) return values
+    if (positionals.length !== this.args.length)
+      throw usageError(`Arguments attendus : ${this.usageArgs().trim()} (reçus : ${positionals.length}).`, remedy)
+    this.args.forEach((arg, index) => (values[arg.name] = positionals[index]))
+    return values
   }
 
   /**
@@ -77,20 +91,50 @@ export class Command {
     throw new Error(`Commande ${this.name} sans run.`)
   }
 
+  /**
+   * La valeur d'une option obligatoire, ou une erreur d'usage (code 2).
+   * @param {Values} values
+   * @param {string} name
+   */
+  need(values, name) {
+    return this.needAll(values, name)[0] ?? ""
+  }
+
+  /**
+   * Les valeurs d'une option obligatoire, répétable ou non, ou une erreur d'usage (code 2).
+   * @param {Values} values
+   * @param {string} name
+   * @returns {string[]}
+   */
+  needAll(values, name) {
+    const value = values[name]
+    const all = (Array.isArray(value) ? value : [value]).filter((item) => typeof item === "string" && item !== "")
+    if (all.length) return /** @type {string[]} */ (all)
+    throw usageError(`Option manquante : --${name}.`, `Lance \`basalte ${this.name} --help\`.`)
+  }
+
+  usageArgs() {
+    return this.args.map((arg) => ` <${arg.name}>`).join("")
+  }
+
   /** Description lisible par une machine (`--help --json`). */
   describe() {
     return {
       name: this.name,
       summary: this.summary,
+      args: this.args,
       options: Object.entries(this.options).map(([name, spec]) => ({ name, ...spec })),
       examples: this.examples,
     }
   }
 
   helpText() {
-    const lines = [`Utilisation : basalte ${this.name} [options]`, "", this.summary, "", "Options :"]
+    const lines = [`Utilisation : basalte ${this.name}${this.usageArgs()} [options]`, "", this.summary, ""]
+    if (this.args.length) lines.push("Arguments :", ...this.args.map((arg) => `  ${`<${arg.name}>`.padEnd(24)} ${arg.description}`), "")
+    lines.push("Options :")
     for (const [name, spec] of Object.entries(this.options)) {
-      const flag = `${spec.short ? `-${spec.short}, ` : ""}--${name}${spec.type === "string" ? " <valeur>" : ""}`
+      const value = spec.type === "string" ? ` <valeur>${spec.multiple ? "…" : ""}` : ""
+      const flag = `${spec.short ? `-${spec.short}, ` : ""}--${name}${value}`
       lines.push(`  ${flag.padEnd(24)} ${spec.description}${spec.env ? ` (ou ${spec.env})` : ""}`)
     }
     if (this.examples.length) lines.push("", "Exemples :", ...this.examples.map((example) => `  ${example}`))
