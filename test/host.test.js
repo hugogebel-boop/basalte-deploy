@@ -160,6 +160,22 @@ describe("variables", () => {
   })
 })
 
+describe("env audit", () => {
+  it("une ligne par changement : date, geste, nom, auteur ; --json rend la réponse ; jamais une valeur demandée", async () => {
+    const server = await api()
+    const env = await envOf(server.api)
+    const text = await runCli(["env", "audit", ...PROJECT], { env })
+    assert.equal(text.code, 0, text.stderr)
+    assert.match(text.stdout, /^2026-11-30 10:00 +update +API_KEY +anne@exemple\.ch +production\n2026-11-29 08:00 +create +SITE_URL +CLI basalte\n$/)
+    const json = onlyJson((await runCli(["env", "audit", ...PROJECT, "--json"], { env })).stdout)
+    assert.equal(json.data[0].key, "API_KEY")
+    assert.deepEqual([...new Set(server.calls.map((call) => call.path))], ["/env/audit"])
+    assert.equal((await runCli(["env", "audit", "API_KEY", ...PROJECT], { env })).code, 2)
+    const missing = await api({ override: (req) => (req.path === "/env/audit" ? { status: 404, json: { title: "Introuvable", status: 404 } } : undefined) })
+    assert.equal((await runCli(["env", "audit", ...PROJECT], { env: await envOf(missing.api) })).code, 4)
+  })
+})
+
 describe("logs", () => {
   const LINES = [
     { type: "log", id: "l1", text: "npm run build", level: "info", stream: "ci" },

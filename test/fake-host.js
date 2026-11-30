@@ -90,6 +90,7 @@ const ROUTES = [
     },
   ],
   [/^$/, "PATCH", (req) => ok({ ...SETTINGS, ...bodyOf(req) })],
+  [/^\/env\/audit$/, "GET", () => ok({ data: [{ id: "aud_1", at: Date.UTC(2026, 10, 30, 10), action: "update", key: "API_KEY", detail: "production", actor: "anne@exemple.ch" }, { id: "aud_2", at: Date.UTC(2026, 10, 29, 8), action: "create", key: "SITE_URL", detail: null, actor: "CLI basalte" }] })],
   [/^\/rollback-targets$/, "GET", () => ok({ data: [{ ...STATE, id: "dpl_1", production: true }, { ...STATE, id: "dpl_0", createdAt: 0 }, { ...STATE, id: "dpl_00", createdAt: 0 }] })],
   [/^\/deployments\/dpl_1\/cancel$/, "POST", () => ok({ ...STATE, id: "dpl_1", target: "preview", status: "canceled" })],
   [/^\/deployments\/dpl_1\/redeploy$/, "POST", () => ok({ kind: "deployment", deployment: { ...STATE, id: "dpl_2", url: "https://site-2.hgdc.cloud", target: "preview", status: "queued", done: false, readyAt: null } })],

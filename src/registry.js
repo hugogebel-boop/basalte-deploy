@@ -16,7 +16,7 @@ import {
 } from "./commands/deployments.js"
 import { DomainsAddCommand, DomainsCheckCommand, DomainsGetCommand, DomainsListCommand, DomainsRemoveCommand, DomainsSetCommand } from "./commands/domains.js"
 import { ProjectsCreateCommand, ProjectsDeleteCommand, ProjectsGetCommand, ProjectsListCommand, ProjectsUpdateCommand } from "./commands/projects.js"
-import { EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
+import { EnvAuditCommand, EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
 import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
@@ -96,6 +96,7 @@ export const COMMANDS = [
   new EnvListCommand(),
   new EnvSetCommand(),
   new EnvRemoveCommand(),
+  new EnvAuditCommand(),
   new MailSendCommand(),
   new MailListCommand(),
   new MailGetCommand(),
