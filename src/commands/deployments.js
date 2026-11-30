@@ -1,7 +1,7 @@
-// Familles `projects` et `deployments` : l'API de build de Déploiements, `/api/v1/host/projects/…`
-// (contrat : `shared/host/build.openapi.json` du module).
+// Famille `deployments` : les déploiements d'un projet, `/api/v1/host/projects/:project/deployments…` et `/rollback…`
+// (contrat : `shared/host/build.openapi.json` du module `id`). Projets : `projects.js`.
 
-import { ApiCommand, ProjectCommand } from "../api-command.js"
+import { ProjectCommand } from "../api-command.js"
 import { stringOf } from "../command.js"
 import { EXIT } from "../errors.js"
 import { confirm, YES } from "../stdin.js"
@@ -15,55 +15,6 @@ import { pollUntil, waitOptions, waitPlan } from "../wait.js"
  */
 
 const day = (/** @type {number} */ ms) => new Date(ms).toISOString().slice(0, 16).replace("T", " ")
-
-export class ProjectsListCommand extends ApiCommand {
-  constructor() {
-    super("host", {
-      name: "projects list",
-      effect: "read",
-      summary: "Liste les projets de Déploiements que la clé voit (GET /api/v1/host/projects).",
-      examples: ["basalte projects list", "basalte projects list --json"],
-    })
-  }
-
-  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
-  async run(ctx, values) {
-    const page = /** @type {{ data: { id: string, slug: string, name: string, productionDeploymentId: string | null }[] }} */ (
-      await this.http(ctx, values)("/projects")
-    )
-    ctx.output.list(page, page.data.map((p) => [p.slug, p.id, p.name, p.productionDeploymentId ?? "pas en ligne"]), "")
-    return 0
-  }
-}
-
-export class ProjectsGetCommand extends ProjectCommand {
-  constructor() {
-    super({
-      name: "projects get",
-      effect: "read",
-      summary: "Montre les réglages de build d'un projet : framework, dossiers, commandes, Node, branche de production (GET /api/v1/host/projects/{projet}).",
-      examples: ["basalte projects get --project mon-site", "basalte projects get --json"],
-    })
-  }
-
-  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
-  async run(ctx, values) {
-    const p = /** @type {Record<string, string | null>} */ (await this.client(ctx, values).settings())
-    ctx.output.fields(p, [
-      ["Identifiant", p.id],
-      ["Slug", p.slug],
-      ["Nom", p.name],
-      ["Framework", p.framework],
-      ["Dossier racine", p.rootDirectory],
-      ["Installation", p.installCommand],
-      ["Build", p.buildCommand],
-      ["Dossier publié", p.outputDirectory],
-      ["Node", p.nodeVersion],
-      ["Branche de production", p.productionBranch],
-    ])
-    return 0
-  }
-}
 
 export class DeploymentsListCommand extends ProjectCommand {
   constructor() {

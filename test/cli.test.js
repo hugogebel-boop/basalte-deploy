@@ -44,7 +44,8 @@ describe("aide", () => {
     assert.deepEqual(
       all.commands.map((/** @type {{ name: string }} */ command) => command.name),
       [
-        "deploy", "whoami", "login", "logout", "link", "unlink", "projects list", "projects get", "deployments list",
+        "deploy", "whoami", "login", "logout", "link", "unlink", "projects list", "projects get", "projects create",
+        "projects update", "projects delete", "deployments list",
         "deployments get", "deployments promote", "deployments rollback", "domains list", "domains get", "domains add",
         "domains check", "domains set", "domains remove", "logs", "env list", "env set", "env remove",
         "mail send", "mail list", "mail get", "mail cancel", "mail reschedule", "mail contacts list",

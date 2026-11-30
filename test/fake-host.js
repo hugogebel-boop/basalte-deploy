@@ -46,6 +46,9 @@ const WWW = {
   records: [{ type: "CNAME", name: "www.exemple.ch", value: "edge.host.hgdc.ch", ok: false, state: "missing" }],
 }
 
+/** Les réglages d'un projet, comme les rend `GET /api/v1/host/projects/{project}`. */
+export const SETTINGS = { id: "prj_1", name: "site", slug: "site", framework: null, rootDirectory: null, installCommand: null, buildCommand: null, outputDirectory: null, nodeVersion: "24.x", productionBranch: "main" }
+
 const bodyOf = (/** @type {Request} */ req) => JSON.parse(req.body.toString() || "{}")
 const ok = (/** @type {unknown} */ json) => ({ json })
 const isDomain = (/** @type {string} */ ref) => ref === "exemple.ch" || ref === "dom_1"
@@ -74,6 +77,24 @@ const ROUTES = [
   ],
   [/^\/domains\/([^/]+)$/, "DELETE", (_, [, ref = ""]) => (isDomain(decodeURIComponent(ref)) ? ok({ id: "dom_1", deleted: true }) : undefined)],
   [/^\/domains\/([^/]+)\/check$/, "POST", (_, [, ref = ""]) => (isDomain(decodeURIComponent(ref)) ? ok(DOMAIN) : undefined)],
+  [
+    /^\/api\/v1\/host\/projects$/,
+    "POST",
+    (req) => {
+      const body = bodyOf(req)
+      const slug = String(body.name).toLowerCase().replace(/[^a-z0-9]+/g, "-")
+      return ok({ ...SETTINGS, ...body, id: "prj_2", slug, productionBranch: null })
+    },
+  ],
+  [/^$/, "PATCH", (req) => ok({ ...SETTINGS, ...bodyOf(req) })],
+  [
+    /^$/,
+    "DELETE",
+    (req) =>
+      req.query.get("confirm") === "site"
+        ? ok({ id: "prj_1", deleted: true })
+        : { status: 422, json: { type: "https://hgdc.ch/problems/validation_failed", title: "Invalide", status: 422, detail: "Corps de la requête refusé.", errors: { confirm: "Recopie le slug du projet." } } },
+  ],
 ]
 
 /** La réponse d'une route de gestion de Déploiements, ou `undefined`. @param {Request} req */

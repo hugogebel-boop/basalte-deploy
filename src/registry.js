@@ -7,12 +7,11 @@ import { DeployCommand } from "./commands/deploy.js"
 import {
   DeploymentsGetCommand,
   DeploymentsListCommand,
-  ProjectsGetCommand,
-  ProjectsListCommand,
   PromoteCommand,
   RollbackCommand,
 } from "./commands/deployments.js"
 import { DomainsAddCommand, DomainsCheckCommand, DomainsGetCommand, DomainsListCommand, DomainsRemoveCommand, DomainsSetCommand } from "./commands/domains.js"
+import { ProjectsCreateCommand, ProjectsDeleteCommand, ProjectsGetCommand, ProjectsListCommand, ProjectsUpdateCommand } from "./commands/projects.js"
 import { EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
 import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
@@ -72,6 +71,9 @@ export const COMMANDS = [
   new UnlinkCommand(),
   new ProjectsListCommand(),
   new ProjectsGetCommand(),
+  new ProjectsCreateCommand(),
+  new ProjectsUpdateCommand(),
+  new ProjectsDeleteCommand(),
   new DeploymentsListCommand(),
   new DeploymentsGetCommand(),
   new PromoteCommand(),
@@ -192,7 +194,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
     "Déploiements",
     [
       ["deploy", "construit et déploie"],
-      ["projects", "projets que la clé voit, réglages de build"],
+      ["projects", "projets : création, réglages de build, suppression"],
       ["deployments", "déploiements, mise en production, retour arrière"],
       ["domains", "noms de domaine et enregistrements DNS"],
       ["logs", "journal d'un déploiement"],
