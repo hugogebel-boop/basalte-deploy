@@ -16,7 +16,7 @@ import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
 import { McpCommand } from "./commands/mcp.js"
-import { MailGetCommand, MailListCommand, MailSendCommand } from "./commands/mail.js"
+import { MailCancelCommand, MailGetCommand, MailListCommand, MailRescheduleCommand, MailSendCommand } from "./commands/mail.js"
 import { IncidentsListCommand, MonitorActionCommand, MonitorsListCommand } from "./commands/status.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
@@ -45,6 +45,8 @@ export const COMMANDS = [
   new MailSendCommand(),
   new MailListCommand(),
   new MailGetCommand(),
+  new MailCancelCommand(),
+  new MailRescheduleCommand(),
   new MonitorsListCommand(),
   new MonitorActionCommand("pause", "Met un moniteur en pause : plus de contrôle ni d'alerte"),
   new MonitorActionCommand("resume", "Reprend la surveillance d'un moniteur en pause"),
