@@ -1,4 +1,6 @@
-import { Command } from "../command.js"
+import { DEFAULT_API } from "../api.js"
+import { Command, stringOf } from "../command.js"
+import { deviceLogin, openBrowser } from "../device.js"
 import { usageError } from "../errors.js"
 import { readStdin } from "../stdin.js"
 import { maskToken, removeToken, saveToken } from "../token.js"
@@ -10,21 +12,61 @@ export class LoginCommand extends Command {
   constructor() {
     super({
       name: "login",
-      summary: "Enregistre une clé, lue sur l'entrée standard, dans ~/.config/basalte/auth.json (lisible par toi seul).",
-      options: { "token-stdin": { type: "boolean", description: "lit la clé sur l'entrée standard (seule voie pour l'instant)" } },
-      examples: ["basalte login --token-stdin < cle.txt", "doppler secrets get BASALTE_TOKEN --plain | basalte login --token-stdin"],
+      summary:
+        "Se connecte : affiche un code à valider dans l'application, puis enregistre la clé d'API reçue dans ~/.config/basalte/auth.json (lisible par toi seul). Hors terminal : --token-stdin.",
+      options: {
+        "token-stdin": { type: "boolean", description: "lit une clé existante sur l'entrée standard, au lieu de la validation dans l'application" },
+        "no-browser": { type: "boolean", description: "n'ouvre pas le navigateur, affiche seulement l'adresse et le code" },
+        api: { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "BASALTE_API" },
+      },
+      examples: ["basalte login", "basalte login --no-browser", "doppler secrets get BASALTE_TOKEN --plain | basalte login --token-stdin"],
     })
   }
 
   /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
   async run(ctx, values) {
-    if (!values["token-stdin"]) throw usageError("Passe la clé par l'entrée standard : `basalte login --token-stdin`.")
+    if (!values["token-stdin"]) return await this.device(ctx, values)
     if (ctx.stdin.isTTY && !ctx.output.json) ctx.output.info("Colle la clé, puis Entrée et Ctrl-D (Ctrl-Z sous Windows).")
     const token = (await readStdin(ctx.stdin, MAX_TOKEN_BYTES, "L'entrée est trop longue pour une clé.")).trim()
     if (!token || /\s/.test(token)) throw usageError("Aucune clé valable sur l'entrée standard.")
     const file = saveToken(ctx.env, token)
     const key = maskToken(token)
     ctx.output.done({ key, file }, `Clé ${key} enregistrée dans ${file}.`)
+    return 0
+  }
+
+  /**
+   * Connexion par appareil. Seulement dans un terminal : sans personne pour lire le code, la CLI attendrait dix
+   * minutes pour rien.
+   * @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values
+   */
+  async device(ctx, values) {
+    const { output, env } = ctx
+    if (!ctx.stdin.isTTY || !output.stderr.isTTY)
+      throw usageError(
+        "Hors terminal, la connexion par l'application est impossible.",
+        "Passe une clé par l'entrée standard (`basalte login --token-stdin`) ou par BASALTE_TOKEN.",
+      )
+    const api = stringOf(values.api) ?? env.BASALTE_API ?? DEFAULT_API
+    const grant = await deviceLogin({
+      api,
+      onCode: (start) => {
+        const page = start.verification_uri_complete ?? start.verification_uri
+        output.info(`Ouvre ${start.verification_uri} et saisis le code ${output.paint("1", start.user_code)}.`)
+        output.info(`Le code vaut ${Math.round(start.expires_in / 60)} minutes. Ne valide que si tu viens de lancer cette commande.`)
+        if (!values["no-browser"] && openBrowser(page)) output.info("Navigateur ouvert. En attente de la validation…")
+        else output.info("En attente de la validation…")
+      },
+    })
+    const file = saveToken(env, grant.token, grant.module || undefined)
+    const key = maskToken(grant.token)
+    const module = grant.module ? ` ${grant.module}` : ""
+    // L'organisation est dite : une clé validée dans une autre organisation que prévu se voit tout de suite.
+    const where = grant.organizationName ? ` de l'organisation ${grant.organizationName}` : ""
+    output.done(
+      { key, file, module: grant.module || null, organization: grant.organizationName ?? null },
+      `Connecté. Clé${module} ${key}${where} enregistrée dans ${file}.`,
+    )
     return 0
   }
 }
