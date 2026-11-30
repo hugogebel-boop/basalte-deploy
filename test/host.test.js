@@ -78,7 +78,7 @@ describe("deployments get", () => {
     })
   }
 
-  it("montre l'état, la branche et le commit (lus dans la liste) ; --json ; inconnu : code 4", async () => {
+  it("montre l'état, la branche et le commit, en un seul appel ; --json ; inconnu : code 4", async () => {
     const server = await api()
     const env = await envOf(server.api)
     const text = await runCli(["deployments", "get", "dpl_1", ...PROJECT], { env })
@@ -88,21 +88,12 @@ describe("deployments get", () => {
     assert.match(text.stdout, /^cible +preview, en ligne$/m)
     assert.match(text.stdout, /^adresse +https:\/\/site\.hgdc\.cloud$/m)
     assert.equal(callsTo(server, "GET", "/deployments/dpl_1").length, 1)
+    assert.equal(callsTo(server, "GET", "/deployments").length, 0)
     const json = onlyJson((await runCli(["deployments", "get", "dpl_1", ...PROJECT, "--json"], { env })).stdout)
     assert.equal(json.status, "ready")
     assert.equal(json.branch, "main")
     assert.equal(json.production, true)
     assert.equal((await runCli(["deployments", "get", "dpl_404", ...PROJECT], { env })).code, 4)
-  })
-
-  it("absent de la liste : 5 pages lues au plus, et le dit", async () => {
-    const server = await rounds(["ready"])
-    const text = await runCli(["deployments", "get", "dpl_9", ...PROJECT], { env: await envOf(server.api) })
-    assert.equal(text.code, 0, text.stderr)
-    assert.match(text.stdout, /^branche +inconnue$/m)
-    assert.match(text.stderr, /pas parmi les 500 derniers/)
-    assert.equal(callsTo(server, "GET", "/deployments").length, 5)
-    assert.equal(callsTo(server, "GET", "/deployments")[1]?.query.get("cursor"), "c2")
   })
 
   it("--wait suit l'état jusqu'à l'échec : code 1, message d'erreur", async () => {
