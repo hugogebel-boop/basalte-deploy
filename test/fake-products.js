@@ -38,6 +38,17 @@ export const MAIL_DOMAIN = {
   verified_at: null,
 }
 export const MAIL_VERIFIED = { ...MAIL_DOMAIN, status: "verified", records: MAIL_DOMAIN.records.map((r) => ({ ...r, status: "verified" })), verified_at: "2026-11-30T10:10:00.000Z" }
+const DELIVERY = { object: "webhook_delivery", id: "wd_1", event: "email.bounced", status: "failed", attempts: 3, response_status: 500, error: "Réponse 500", last_attempt_at: "2026-11-30T10:00:00.000Z", next_attempt_at: null, created_at: "2026-11-30T09:00:00.000Z" }
+const ACCOUNT = {
+  object: "account",
+  brand_name: "Exemple",
+  review: "approved",
+  quota: { daily_limit: 1000, used_today: 120, max_daily_limit: 50000 },
+  paused: { transactional: false, marketing: true },
+  quota_request: { status: "pending", requested: 5000, granted: null, note: null, created_at: "2026-11-29T10:00:00.000Z" },
+  retention: { body_days: 30, response_days: null, auto_delete: false, auto_delete_from: null },
+}
+const MAIL_KEY = { object: "api_key", id: "mk_1", name: "Site", preview: "hgdc_mail_…abcd", permission: "sending_access", domain_id: "md_1", domain_name: "envoi.exemple.ch", created_by: "Anne", created_at: "2026-11-01T10:00:00.000Z", last_used_at: "2026-11-30T10:00:00.000Z", expires_at: null }
 
 /** Le secret de signature et l'adresse de ping, rendus une fois : les tests vérifient qu'ils ne sortent qu'au bon endroit. */
 export const SIGNING_SECRET = "whsec_fauxsecretdesignature"
@@ -80,6 +91,7 @@ const ROUTES = {
   "GET /api/v1/mail/webhooks/wh_1": () => ok(WEBHOOK),
   "PATCH /api/v1/mail/webhooks/wh_1": () => ok({ object: "webhook", id: "wh_1" }),
   "DELETE /api/v1/mail/webhooks/wh_1": () => ok({ object: "webhook", id: "wh_1", deleted: true }),
+  "GET /api/v1/mail/webhooks/wh_1/deliveries": () => page(DELIVERY, true),
   "GET /api/v1/mail/domains": () => ok({ object: "list", has_more: false, data: [MAIL_DOMAIN] }),
   "POST /api/v1/mail/domains": (req) => ok({ ...MAIL_DOMAIN, name: bodyOf(req).name }),
   "GET /api/v1/mail/domains/envoi.exemple.ch": () => ok(MAIL_DOMAIN),
@@ -96,6 +108,8 @@ const ROUTES = {
   "DELETE /api/v1/mail/broadcasts/bc_1": () => ok({ object: "broadcast", id: "bc_1", deleted: true }),
   "POST /api/v1/mail/broadcasts/bc_1/duplicate": () => ok({ ...BROADCAST, id: "bc_2", name: "Lettre (copie)" }),
   "POST /api/v1/mail/broadcasts/bc_1/test": () => ok({ object: "broadcast_test", id: "bc_1", sent: 1 }),
+  "GET /api/v1/mail/account": () => ok(ACCOUNT),
+  "GET /api/v1/mail/keys": () => ok({ object: "list", has_more: false, data: [MAIL_KEY] }),
   "GET /api/v1/status/monitors": () => page(MONITOR),
   "POST /api/v1/status/monitors": (req) => {
     const body = bodyOf(req)

@@ -23,6 +23,7 @@ import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
 import { McpCommand } from "./commands/mcp.js"
 import { MailCancelCommand, MailGetCommand, MailListCommand, MailRescheduleCommand, MailSendCommand } from "./commands/mail.js"
+import { MailAccountCommand, MailKeysListCommand } from "./commands/mail-account.js"
 import {
   ContactsAddCommand,
   ContactsFieldsCommand,
@@ -51,6 +52,7 @@ import { MailDomainsAddCommand, MailDomainsGetCommand, MailDomainsListCommand, M
 import { ContactsImportCommand } from "./commands/mail-import.js"
 import {
   WebhooksAddCommand,
+  WebhooksDeliveriesCommand,
   WebhooksGetCommand,
   WebhooksListCommand,
   webhooksRemove,
@@ -119,6 +121,7 @@ export const COMMANDS = [
   new MailGetCommand(),
   new MailCancelCommand(),
   new MailRescheduleCommand(),
+  new MailAccountCommand(),
   new MailDomainsListCommand(),
   new MailDomainsGetCommand(),
   new MailDomainsAddCommand(),
@@ -150,6 +153,8 @@ export const COMMANDS = [
   new WebhooksAddCommand(),
   new WebhooksUpdateCommand(),
   webhooksRemove(),
+  new WebhooksDeliveriesCommand(),
+  new MailKeysListCommand(),
   new MonitorsListCommand(),
   new MonitorsGetCommand(),
   new MonitorsCreateCommand(),
@@ -248,13 +253,14 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
   [
     "E-mails",
     [
-      ["mail", "e-mails envoyés ou programmés"],
+      ["mail", "e-mails envoyés ou programmés, compte du jour"],
       ["mail domains", "domaines d'envoi et enregistrements DNS"],
       ["mail contacts", "contacts"],
       ["mail lists", "listes de contacts"],
       ["mail templates", "modèles, en lecture"],
       ["mail broadcasts", "campagnes"],
-      ["mail webhooks", "webhooks"],
+      ["mail webhooks", "webhooks et leurs livraisons"],
+      ["mail keys", "clés d'API d'E-mails, en lecture"],
     ],
   ],
   [

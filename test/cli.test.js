@@ -26,7 +26,7 @@ describe("aide", () => {
   it("aide par famille : les commandes groupées, et `basalte mail contacts --help` liste la famille", async () => {
     const env = await cleanEnv()
     const top = await runCli(["--help"], { env })
-    assert.match(top.stdout, /E-mails :\n {2}mail +e-mails envoyés ou programmés \(send, list, get, cancel, reschedule\)\n {2}mail domains +domaines d'envoi et enregistrements DNS \(list, get, add, verify, remove\)\n/)
+    assert.match(top.stdout, /E-mails :\n {2}mail +e-mails envoyés ou programmés, compte du jour \(send, list, get, cancel, reschedule, account\)\n {2}mail domains +domaines d'envoi et enregistrements DNS \(list, get, add, verify, remove\)\n/)
     assert.match(top.stdout, /status monitors +moniteurs \(list, get, create, update, delete, pause, resume\)/)
     const family = await runCli(["mail", "contacts", "--help"], { env })
     assert.equal(family.code, 0)
@@ -50,14 +50,14 @@ describe("aide", () => {
         "deployments cancel", "deployments redeploy", "deployments delete", "domains list", "domains get", "domains add",
         "domains check", "domains set", "domains remove", "logs", "env list", "env set", "env remove", "env audit",
         "keys list", "keys revoke",
-        "mail send", "mail list", "mail get", "mail cancel", "mail reschedule", "mail domains list",
+        "mail send", "mail list", "mail get", "mail cancel", "mail reschedule", "mail account", "mail domains list",
         "mail domains get", "mail domains add", "mail domains verify", "mail domains remove", "mail contacts list",
         "mail contacts get", "mail contacts add", "mail contacts update", "mail contacts remove", "mail contacts import",
         "mail contacts fields", "mail lists list", "mail lists add", "mail lists remove", "mail templates list",
         "mail templates get", "mail broadcasts list", "mail broadcasts get", "mail broadcasts create",
         "mail broadcasts update", "mail broadcasts remove", "mail broadcasts duplicate", "mail broadcasts test",
         "mail broadcasts send", "mail broadcasts cancel", "mail webhooks list", "mail webhooks get", "mail webhooks add",
-        "mail webhooks update", "mail webhooks remove",
+        "mail webhooks update", "mail webhooks remove", "mail webhooks deliveries", "mail keys list",
         "status monitors list", "status monitors get", "status monitors create", "status monitors update",
         "status monitors delete", "status monitors pause", "status monitors resume", "status incidents list",
         "status incidents get", "status incidents create", "status incidents update", "status incidents resolve",
