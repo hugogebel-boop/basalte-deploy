@@ -357,6 +357,10 @@ describe("build", () => {
     assert.deepEqual(env, { PATH: "/bin", A: "1" })
   })
 
+  it("ne transmet pas le paquet de `npx -p` : le `npx vercel` du build installerait sinon le mauvais paquet", () => {
+    assert.deepEqual(buildEnv({ PATH: "/bin", npm_config_package: "github:x/y" }, {}), { PATH: "/bin" })
+  })
+
   it("lance la commande, passe les variables et remet l'ancien project.json", async () => {
     const root = await mkdtemp(join(tmpdir(), "basalte-deploy-"))
     await mkdir(join(root, ".vercel"))
