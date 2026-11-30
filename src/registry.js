@@ -17,6 +17,15 @@ import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
 import { McpCommand } from "./commands/mcp.js"
 import { MailCancelCommand, MailGetCommand, MailListCommand, MailRescheduleCommand, MailSendCommand } from "./commands/mail.js"
+import {
+  ContactsAddCommand,
+  ContactsGetCommand,
+  ContactsListCommand,
+  contactsRemove,
+  ContactsUpdateCommand,
+  ListsAddCommand,
+  ListsListCommand,
+} from "./commands/mail-audience.js"
 import { IncidentsListCommand, MonitorActionCommand, MonitorsListCommand } from "./commands/status.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
@@ -47,6 +56,13 @@ export const COMMANDS = [
   new MailGetCommand(),
   new MailCancelCommand(),
   new MailRescheduleCommand(),
+  new ContactsListCommand(),
+  new ContactsGetCommand(),
+  new ContactsAddCommand(),
+  new ContactsUpdateCommand(),
+  contactsRemove(),
+  new ListsListCommand(),
+  new ListsAddCommand(),
   new MonitorsListCommand(),
   new MonitorActionCommand("pause", "Met un moniteur en pause : plus de contrôle ni d'alerte"),
   new MonitorActionCommand("resume", "Reprend la surveillance d'un moniteur en pause"),
