@@ -46,7 +46,7 @@ export const COMMANDS = [
  * `deploy` (envoie un dossier du poste et dure des minutes : l'agent a un terminal pour `npx basalte deploy`),
  * `env set` (la valeur passerait par le modèle), `promote`, `rollback`, `env remove` (production changée ou valeur
  * effacée sur la foi d'un texte que l'agent a lu ; la CLI les garde, avec `--yes`), `pause` et `resume`,
- * `mail get`, `login`, `logout`. Raisons et mesure : section 11 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
+ * `mail get`, `login`, `logout`. Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
 const MCP_TOOLS = ["whoami", "projects list", "deployments list", "logs", "env list", "mail send", "mail list", "status monitors list", "status incidents list"]
 COMMANDS.push(
