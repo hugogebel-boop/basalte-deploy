@@ -151,7 +151,10 @@ export const COMMANDS = [
  * `unlink` (écrivent sur le poste), et les lectures sans besoin d'agent constaté (`mail get`, modèles, listes, pages,
  * maintenances, webhooks). `deployments get` y entre, sans --wait : l'état d'un déploiement après un `npx basalte
  * deploy`. Depuis la 0.8.0, quatre lectures de plus, demandées pour suivre l'audience, une campagne, un moniteur et un
- * incident : `mail contacts list`, `mail broadcasts list`, `status monitors get`, `status incidents get`.
+ * incident : `mail contacts list`, `mail broadcasts list`, `status monitors get`, `status incidents get`. Depuis la
+ * 0.9.0, `domains list` et `domains get` : l'état d'un domaine et les enregistrements DNS qui manquent. Les gestes de la
+ * 0.9.0 (domaines, projets, annulation, redéploiement, suppression, révocation) restent dehors : ce sont des écritures.
+ * Ses autres lectures aussi, sans besoin d'agent constaté : `deployments rollback-targets`, `env audit`, `keys list`.
  * Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
 const MCP_TOOLS = [
@@ -159,6 +162,8 @@ const MCP_TOOLS = [
   "projects list",
   "deployments list",
   "deployments get",
+  "domains list",
+  "domains get",
   "logs",
   "env list",
   "mail list",
