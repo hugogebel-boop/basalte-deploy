@@ -168,15 +168,15 @@ La clé suit la même voie que la CLI : `basalte login` une fois, ou `BASALTE_TO
 Dans Claude Code :
 
 ```sh
-claude mcp add basalte -- npx -y basalte@0.6.0 mcp
+claude mcp add basalte -- npx -y basalte@0.6.1 mcp
 ```
 
-Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.6.0 mcp`.
+Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.6.1 mcp`.
 
 Dans Cursor, fichier `.cursor/mcp.json` du projet (ou `~/.cursor/mcp.json`) :
 
 ```json
-{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.6.0", "mcp"] } } }
+{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.6.1", "mcp"] } } }
 ```
 
 Restent hors du MCP, et donc dans la CLI :
