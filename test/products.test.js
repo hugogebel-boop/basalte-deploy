@@ -5,15 +5,11 @@ import assert from "node:assert/strict"
 import { writeFile } from "node:fs/promises"
 import { describe, it } from "node:test"
 
-import { api, cleanEnv, KEY, onlyJson, runCli } from "./helpers.js"
+import { api, cleanEnv, commandCases, KEY, onlyJson, runCli } from "./helpers.js"
 
 const SEND = ["mail", "send", "--from", "bonjour@exemple.ch", "--to", "client@exemple.ch", "--subject", "Devis", "--text", "Bonjour"]
 
-/**
- * Une commande : ses arguments, le chemin qu'elle appelle, ce que montre sa sortie texte, ce que rend son JSON, et
- * une ligne de commande fautive (option manquante, argument absent ou valeur sans option).
- * @type {Array<{ args: string[], path: string, text: RegExp, json: (result: any) => void, usage: string[] }>}
- */
+/** @type {import("./helpers.js").Case[]} */
 const CASES = [
   {
     args: SEND,
@@ -66,41 +62,7 @@ const CASES = [
   },
 ]
 
-const REFUSAL = { status: 422, json: { type: "https://hgdc.ch/problems/validation_failed", title: "Invalide", status: 422, detail: "Refusé par la fausse API." } }
-
-for (const { args, path, text, json, usage } of CASES) {
-  describe(`basalte ${args.slice(0, args[0] === "mail" ? 2 : 3).join(" ")}`, () => {
-    it("texte et --json, sans jamais montrer la clé", async () => {
-      const server = await api()
-      const env = await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api })
-      const human = await runCli(args, { env })
-      assert.equal(human.code, 0, human.stderr)
-      assert.match(human.stdout, text)
-      const machine = await runCli([...args, "--json"], { env })
-      assert.equal(machine.code, 0, machine.stderr)
-      json(onlyJson(machine.stdout))
-      assert.deepEqual([...new Set(server.calls.map((call) => call.path))], [path])
-      for (const output of [human, machine]) assert.ok(!output.stdout.includes(KEY) && !output.stderr.includes(KEY))
-    })
-
-    it("ligne fautive : usage (2), sans appel à l'API", async () => {
-      const server = await api()
-      const { code, stdout } = await runCli([...usage, "--json"], { env: await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api }) })
-      assert.equal(code, 2)
-      assert.equal(onlyJson(stdout).error.code, "usage")
-      assert.equal(server.calls.length, 0)
-    })
-
-    it("refus de l'API : 5, avec son motif", async () => {
-      const server = await api({ override: (req) => (req.path === path ? REFUSAL : undefined) })
-      const { code, stdout } = await runCli([...args, "--json"], { env: await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api }) })
-      assert.equal(code, 5)
-      const error = onlyJson(stdout).error
-      assert.equal(error.code, "validation_failed")
-      assert.match(error.message, /Refusé par la fausse API/)
-    })
-  })
-}
+commandCases(CASES)
 
 describe("mail send : contenu et idempotence", () => {
   it("lit --html-file, répète --to, transmet Idempotency-Key ; refuse --html avec --html-file (2)", async () => {
@@ -160,6 +122,6 @@ describe("clé et limites", () => {
   it("famille incomplète : usage (2), avec les commandes proches", async () => {
     const { code, stderr } = await runCli(["status", "monitors"], { env: await cleanEnv() })
     assert.equal(code, 2)
-    assert.match(stderr, /status monitors list, status monitors pause, status monitors resume/)
+    assert.match(stderr, /status monitors list, status monitors get, status monitors create, status monitors update, status monitors delete, status monitors pause, status monitors resume/)
   })
 })

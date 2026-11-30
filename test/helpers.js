@@ -6,7 +6,7 @@ import { spawn } from "node:child_process"
 import { chmod, mkdtemp, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { delimiter, join } from "node:path"
-import { after } from "node:test"
+import { after, describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
 
 import { fakeApi } from "./fake-api.js"
@@ -82,4 +82,61 @@ export async function api(options) {
   const server = await fakeApi(options)
   servers.push(server)
   return server
+}
+
+/**
+ * Une commande : ses arguments, le ou les chemins qu'elle appelle (le dernier est celui qui écrit), ce que montre sa
+ * sortie texte, ce que rend son JSON, et une ligne de commande fautive (option manquante, argument absent ou valeur
+ * sans option).
+ * @typedef {{ args: string[], path: string | string[], text: RegExp, json: (result: any) => void, usage: string[] }} Case
+ */
+
+/** Le nom de la commande : les mots avant la première option ou le premier identifiant. @param {string[]} args */
+const nameOf = (args) => {
+  const end = args.findIndex((arg) => /^-|_\d|@/.test(arg))
+  return (end === -1 ? args : args.slice(0, end)).join(" ")
+}
+
+const REFUSAL = { status: 422, json: { type: "https://hgdc.ch/problems/validation_failed", title: "Invalide", status: 422, detail: "Refusé par la fausse API." } }
+
+/**
+ * Chaque commande d'une table, sur l'exécutable : texte et --json, ligne fautive, refus de l'API.
+ * @param {Case[]} cases
+ */
+export function commandCases(cases) {
+  for (const { args, path, text, json, usage } of cases) {
+    const paths = [path].flat()
+    const target = paths.at(-1)
+    describe(`basalte ${nameOf(args)}`, () => {
+      it("texte et --json, sans jamais montrer la clé", async () => {
+        const server = await api()
+        const env = await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api })
+        const human = await runCli(args, { env })
+        assert.equal(human.code, 0, human.stderr)
+        assert.match(human.stdout, text)
+        const machine = await runCli([...args, "--json"], { env })
+        assert.equal(machine.code, 0, machine.stderr)
+        json(onlyJson(machine.stdout))
+        assert.deepEqual([...new Set(server.calls.map((call) => call.path))], paths)
+        for (const output of [human, machine]) assert.ok(!output.stdout.includes(KEY) && !output.stderr.includes(KEY))
+      })
+
+      it("ligne fautive : usage (2), sans appel à l'API", async () => {
+        const server = await api()
+        const { code, stdout } = await runCli([...usage, "--json"], { env: await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api }) })
+        assert.equal(code, 2)
+        assert.equal(onlyJson(stdout).error.code, "usage")
+        assert.equal(server.calls.length, 0)
+      })
+
+      it("refus de l'API : 5, avec son motif", async () => {
+        const server = await api({ override: (req) => (req.path === target ? REFUSAL : undefined) })
+        const { code, stdout } = await runCli([...args, "--json"], { env: await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api }) })
+        assert.equal(code, 5)
+        const error = onlyJson(stdout).error
+        assert.equal(error.code, "validation_failed")
+        assert.match(error.message, /Refusé par la fausse API/)
+      })
+    })
+  }
 }

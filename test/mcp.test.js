@@ -97,7 +97,7 @@ describe("basalte mcp", () => {
     assert.deepEqual(discover.supportedVersions, ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"])
     assert.equal(discover._meta["io.modelcontextprotocol/serverInfo"].name, "basalte")
     assert.equal(discover.cacheScope, "public")
-    assert.equal(byId(responses, 2).result.tools.length, 9)
+    assert.equal(byId(responses, 2).result.tools.length, 13)
     assert.ok(byId(responses, 2).result.ttlMs > 0)
     assert.equal(byId(responses, 3).error.code, -32022)
     assert.equal(byId(responses, 3).error.data.requested, "2099-01-01")
@@ -109,7 +109,14 @@ describe("basalte mcp", () => {
     const { responses } = /** @type {any} */ (await session([request(1, "tools/list")], env))
     const tools = byId(responses, 1).result.tools
     const names = tools.map((/** @type {any} */ tool) => tool.name)
-    assert.deepEqual(names, ["whoami", "projects_list", "deployments_list", "deployments_get", "logs", "env_list", "mail_list", "status_monitors_list", "status_incidents_list"])
+    assert.deepEqual(names, [
+      "whoami", "projects_list", "deployments_list", "deployments_get", "logs", "env_list", "mail_list", "mail_contacts_list",
+      "mail_broadcasts_list", "status_monitors_list", "status_monitors_get", "status_incidents_list", "status_incidents_get",
+    ])
+    // Seulement des lectures : un texte lu par l'agent ne change rien.
+    for (const tool of tools) assert.deepEqual(tool.annotations, { readOnlyHint: true }, tool.name)
+    // Coût en contexte de la liste, payé à chaque requête de l'agent (README, « Pour un agent »).
+    assert.ok(JSON.stringify(tools).length < 7000, String(JSON.stringify(tools).length))
     for (const tool of tools) {
       assert.match(tool.name, /^[a-z_]{1,64}$/)
       assert.ok(tool.description.length > 10, tool.name)

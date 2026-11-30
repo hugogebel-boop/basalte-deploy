@@ -23,16 +23,51 @@ describe("aide", () => {
     assert.equal(bare.stdout, "")
   })
 
+  it("aide par famille : les commandes groupées, et `basalte mail contacts --help` liste la famille", async () => {
+    const env = await cleanEnv()
+    const top = await runCli(["--help"], { env })
+    assert.match(top.stdout, /E-mails :\n {2}mail +e-mails envoyés ou programmés \(send, list, get, cancel, reschedule\)\n/)
+    assert.match(top.stdout, /status monitors +moniteurs \(list, get, create, update, delete, pause, resume\)/)
+    const family = await runCli(["mail", "contacts", "--help"], { env })
+    assert.equal(family.code, 0)
+    assert.match(family.stdout, /mail contacts remove <id> +Supprime le contact/)
+    assert.doesNotMatch(family.stdout, /mail webhooks/)
+    const json = await runCli(["status", "--help", "--json"], { env })
+    assert.equal(onlyJson(json.stdout).commands.length, 15)
+    assert.equal((await runCli(["nope", "--help"], { env })).code, 2, "famille inconnue")
+  })
+
   it("--help --json décrit tout ce que la CLI accepte", async () => {
     const { code, stdout } = await runCli(["--help", "--json"], { env: await cleanEnv() })
     assert.equal(code, 0)
     const all = onlyJson(stdout)
     assert.deepEqual(
       all.commands.map((/** @type {{ name: string }} */ command) => command.name),
-      ["deploy", "whoami", "login", "logout", "link", "unlink", "projects list", "deployments list", "deployments get", "deployments promote", "deployments rollback", "logs", "env list", "env set", "env remove", "mail send", "mail list", "mail get", "status monitors list", "status monitors pause", "status monitors resume", "status incidents list", "mcp"],
+      [
+        "deploy", "whoami", "login", "logout", "link", "unlink", "projects list", "projects get", "deployments list",
+        "deployments get", "deployments promote", "deployments rollback", "logs", "env list", "env set", "env remove",
+        "mail send", "mail list", "mail get", "mail cancel", "mail reschedule", "mail contacts list",
+        "mail contacts get", "mail contacts add", "mail contacts update", "mail contacts remove", "mail lists list",
+        "mail lists add", "mail templates list", "mail templates get", "mail broadcasts list", "mail broadcasts get",
+        "mail broadcasts create", "mail broadcasts send", "mail broadcasts cancel", "mail webhooks list",
+        "mail webhooks get", "mail webhooks add", "mail webhooks update", "mail webhooks remove",
+        "status monitors list", "status monitors get", "status monitors create", "status monitors update",
+        "status monitors delete", "status monitors pause", "status monitors resume", "status incidents list",
+        "status incidents get", "status incidents create", "status incidents update", "status incidents resolve",
+        "status maintenances list", "status maintenances create", "status pages list", "mcp",
+      ],
     )
     const effect = (/** @type {string} */ name) => all.commands.find((/** @type {{ name: string }} */ command) => command.name === name).effect
     assert.deepEqual(["projects list", "mail send", "deployments promote", "env set"].map(effect), ["read", "write", "destructive", "destructive"])
+    const destructive = ["mail contacts remove", "mail webhooks remove", "mail broadcasts send", "status monitors delete"]
+    assert.deepEqual(destructive.map(effect), ["destructive", "destructive", "destructive", "destructive"])
+    for (const command of all.commands) {
+      assert.ok(command.summary.length > 20, `${command.name} : résumé`)
+      assert.ok(command.examples.length >= 1, `${command.name} : au moins un exemple`)
+      for (const option of command.options) assert.ok(option.description, `${command.name} --${option.name} : description`)
+      // Une suppression ou un envoi à une liste demande --yes hors terminal.
+      if (destructive.includes(command.name)) assert.ok(command.options.some((/** @type {{ name: string }} */ o) => o.name === "yes"), command.name)
+    }
     assert.deepEqual(
       all.exitCodes.map((/** @type {{ code: number }} */ exit) => exit.code),
       [0, 1, 2, 3, 4, 5, 6],

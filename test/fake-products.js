@@ -1,0 +1,83 @@
+// Les réponses de la fausse API pour E-mails, Surveillance et la liste des projets de Déploiements, chemins entiers
+// (`/api/v1/mail/…`, `/api/v1/status/…`). Formes reprises des schémas du serveur : `shared/mail/key.openapi.json` et
+// `shared/status/apiSchemas.ts` du module `id` de basalte.
+
+/** @typedef {{ method: string, path: string, body: Buffer }} Request */
+
+export const EMAIL = { object: "email", id: "em_1", from: "Agence <bonjour@exemple.ch>", to: ["client@exemple.ch"], subject: "Devis", created_at: "2026-11-30T10:00:00.000Z", last_event: "delivered", scheduled_at: null }
+const MONITOR = { id: "mon_1", name: "Site", kind: "http", url: "https://exemple.ch", status: "up", since: "2026-11-01T00:00:00.000Z", last_check_at: "2026-11-30T10:00:00.000Z", last_ping_at: null, last_latency_ms: 120, last_error: null, interval_seconds: 60, uptime_30d: 0.9995, tls_expires_at: null, domain_expires_at: null, channel_ids: [], external_id: null }
+const MONITOR_DETAIL = { ...MONITOR, period_seconds: null, grace_seconds: null, cron: null, timezone: null, next_expected_at: null, failure_threshold: 2, recovery_threshold: 2, http: { method: "GET", expected_status: ["2xx"], keyword: null, keyword_absent: false, timeout_ms: 10000, follow_redirects: true, verify_tls: true }, domain: "exemple.ch", uptime_90d: 0.999, outages_90d: 1, recent_outages: [] }
+const INCIDENT = { id: "inc_1", kind: "incident", title: "Lenteurs", status: "investigating", open: true, severity: "minor", test: false, automatic: false, page_id: "pg_1", page_name: "Statut", affected: [], hidden_affected: 0, excerpt: "Nous regardons.", created_at: "2026-11-30T09:00:00.000Z", updated_at: null, resolved_at: null, scheduled_for: null, scheduled_until: null }
+const INCIDENT_DETAIL = { id: "inc_1", kind: "incident", title: "Lenteurs", status: "investigating", open: true, severity: "minor", test: false, automatic: false, merged_into: null, created_at: "2026-11-30T09:00:00.000Z", resolved_at: null, scheduled_for: null, scheduled_until: null, page: { id: "pg_1", name: "Statut", published: true }, affected: [{ component_id: "cmp_1", name: "Site", status: "degraded_performance" }], hidden_affected: 0, updates: [{ created_at: "2026-11-30T09:00:00.000Z", status: "investigating", body: "Nous regardons.", emailed: false }] }
+const PAGE = { id: "pg_1", name: "Statut", url: "https://status.hgdc.ch/exemple", published: true, subscriptions_enabled: true, hidden_components: 0, components: [{ id: "cmp_1", name: "Site", group: null }] }
+const CONTACT = { object: "contact", id: "ct_1", email: "anne@exemple.ch", first_name: "Anne", last_name: "Martin", unsubscribed: false, status: "subscribed", properties: { entreprise: "Exemple" }, created_at: "2026-11-30T10:00:00.000Z" }
+const LIST = { object: "list", id: "li_1", name: "Clients", contacts_count: 120, created_at: "2026-11-01T10:00:00.000Z" }
+const TEMPLATE = { object: "template", id: "tp_1", name: "Bienvenue", subject: "Bienvenue {{prenom}}", preview_text: null, from: null, reply_to: null, variables: [{ key: "prenom", type: "string", fallback_value: "toi" }], created_at: "2026-11-01T10:00:00.000Z", updated_at: "2026-11-02T10:00:00.000Z" }
+const BROADCAST = { object: "broadcast", id: "bc_1", name: "Lettre", from: "bonjour@exemple.ch", subject: "Nouveautés", preview_text: null, reply_to: null, list_id: "li_1", status: "draft", recipients: null, unsubscribes: 0, created_at: "2026-11-30T10:00:00.000Z", scheduled_at: null, error: null, sent_at: null }
+const WEBHOOK = { object: "webhook", id: "wh_1", created_at: "2026-11-30T10:00:00.000Z", status: "enabled", endpoint: "https://exemple.ch/hooks", events: ["email.bounced", "email.complained"], description: null, form_ids: [], signing_secret_last4: "c0de" }
+
+/** Le secret de signature et l'adresse de ping, rendus une fois : les tests vérifient qu'ils ne sortent qu'au bon endroit. */
+export const SIGNING_SECRET = "whsec_fauxsecretdesignature"
+export const PING_URL = "https://actions.status.hgdc.ch/ping/jetonsecretdeping"
+
+/** Un refus de corps comme le rend le socle : 422, un message par champ (`fieldErrors` de `shared/core/errors.ts`). */
+const invalid = (/** @type {Record<string, string>} */ errors) => ({ status: 422, json: { type: "https://hgdc.ch/problems/validation_failed", title: "Invalide", status: 422, detail: "Corps de la requête refusé.", errors } })
+const page = (/** @type {unknown} */ item, list = false) => ({ json: { ...(list ? { object: "list" } : {}), data: [item], has_more: true, next_cursor: "c2" } })
+const ok = (/** @type {unknown} */ json) => ({ json })
+const bodyOf = (/** @type {Request} */ req) => JSON.parse(req.body.toString() || "{}")
+
+/** @type {Record<string, (req: Request) => { status?: number, json: unknown }>} */
+const ROUTES = {
+  "POST /api/v1/mail/emails": (req) => {
+    const body = bodyOf(req)
+    const good = body.from && body.to?.length && body.subject && (body.text || body.html)
+    return good ? ok({ id: "em_1" }) : { status: 422, json: { title: "Invalide", status: 422, detail: "Corps incomplet." } }
+  },
+  "GET /api/v1/mail/emails": () => page(EMAIL, true),
+  "GET /api/v1/mail/emails/em_1": () => ok({ ...EMAIL, html: "<p>Bonjour</p>", text: "Bonjour" }),
+  "POST /api/v1/mail/emails/batch": (req) => ok({ data: bodyOf(req).emails.map((/** @type {unknown} */ _, /** @type {number} */ i) => ({ id: `em_${i + 1}` })) }),
+  "PATCH /api/v1/mail/emails/em_1": () => ok({ object: "email", id: "em_1" }),
+  "POST /api/v1/mail/emails/em_1/cancel": () => ok({ object: "email", id: "em_1" }),
+  "GET /api/v1/mail/contacts": () => page(CONTACT, true),
+  "POST /api/v1/mail/contacts": (req) => (bodyOf(req).email ? ok({ object: "contact", id: "ct_1" }) : invalid({ email: "Adresse e-mail obligatoire." })),
+  "GET /api/v1/mail/contacts/ct_1": () => ok(CONTACT),
+  "PATCH /api/v1/mail/contacts/ct_1": () => ok({ object: "contact", id: "ct_1" }),
+  "DELETE /api/v1/mail/contacts/ct_1": () => ok({ object: "contact", id: "ct_1", deleted: true }),
+  "GET /api/v1/mail/lists": () => page(LIST, true),
+  "POST /api/v1/mail/lists": (req) => ok({ object: "list", id: "li_2", name: bodyOf(req).name }),
+  "GET /api/v1/mail/templates": () => page(TEMPLATE, true),
+  "GET /api/v1/mail/templates/tp_1": () => ok({ ...TEMPLATE, html: "<p>Bonjour</p>", text: "Bonjour {{prenom}}" }),
+  "GET /api/v1/mail/broadcasts": () => page(BROADCAST, true),
+  "POST /api/v1/mail/broadcasts": () => ok({ object: "broadcast", id: "bc_1" }),
+  "GET /api/v1/mail/broadcasts/bc_1": () => ok(BROADCAST),
+  "POST /api/v1/mail/broadcasts/bc_1/send": () => ok({ object: "broadcast", id: "bc_1" }),
+  "POST /api/v1/mail/broadcasts/bc_1/cancel": () => ok({ object: "broadcast", id: "bc_1" }),
+  "GET /api/v1/mail/webhooks": () => ok({ object: "list", has_more: false, data: [WEBHOOK] }),
+  "POST /api/v1/mail/webhooks": (req) => (bodyOf(req).events?.length ? ok({ object: "webhook", id: "wh_1", signing_secret: SIGNING_SECRET }) : invalid({ events: "Au moins un événement." })),
+  "GET /api/v1/mail/webhooks/wh_1": () => ok(WEBHOOK),
+  "PATCH /api/v1/mail/webhooks/wh_1": () => ok({ object: "webhook", id: "wh_1" }),
+  "DELETE /api/v1/mail/webhooks/wh_1": () => ok({ object: "webhook", id: "wh_1", deleted: true }),
+  "GET /api/v1/status/monitors": () => page(MONITOR),
+  "POST /api/v1/status/monitors": (req) => {
+    const body = bodyOf(req)
+    if (Boolean(body.url) === Boolean(body.heartbeat)) return invalid({ "": "Donner soit `url` (HTTP), soit `heartbeat`.", name: "Too small: expected string to have >=1 characters" })
+    return ok({ id: "mon_2", message: "Moniteur créé.", ...(body.heartbeat ? { ping_url: PING_URL } : {}) })
+  },
+  "GET /api/v1/status/monitors/mon_1": () => ok(MONITOR_DETAIL),
+  "PATCH /api/v1/status/monitors/mon_1": () => ok({ id: "mon_1", message: "Moniteur mis à jour." }),
+  "DELETE /api/v1/status/monitors/mon_1": () => ok({ id: "mon_1", message: "Moniteur supprimé." }),
+  "POST /api/v1/status/monitors/mon_1/pause": () => ok({ id: "mon_1", message: "Moniteur en pause." }),
+  "POST /api/v1/status/monitors/mon_1/resume": () => ok({ id: "mon_1", message: "Surveillance reprise." }),
+  "GET /api/v1/status/pages": () => ok({ data: [PAGE] }),
+  "GET /api/v1/status/incidents": () => page(INCIDENT),
+  "GET /api/v1/status/incidents/inc_1": () => ok(INCIDENT_DETAIL),
+  "POST /api/v1/status/incidents": () => ok({ id: "inc_2", message: "Incident déclaré." }),
+  "POST /api/v1/status/incidents/inc_1/updates": () => ok({ id: "inc_1", message: "Mise à jour publiée." }),
+  "POST /api/v1/status/incidents/inc_1/resolve": () => ok({ id: "inc_1", message: "Incident résolu." }),
+  "GET /api/v1/status/maintenances": () => page({ ...INCIDENT, id: "inc_3", kind: "maintenance", status: "scheduled", severity: null, title: "Migration" }),
+  "POST /api/v1/status/maintenances": () => ok({ id: "inc_3", message: "Maintenance annoncée." }),
+  "GET /api/v1/host/projects": () => ok({ data: [{ id: "prj_1", name: "Site", slug: "site", productionDeploymentId: "dpl_1", createdAt: 1 }] }),
+}
+
+/** La réponse d'une route d'E-mails ou de Surveillance, ou `undefined` (404). @param {Request} req */
+export const productAnswer = (req) => ROUTES[`${req.method} ${req.path}`]?.(req)
