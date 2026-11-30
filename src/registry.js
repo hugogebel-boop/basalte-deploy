@@ -26,6 +26,15 @@ import {
   ListsAddCommand,
   ListsListCommand,
 } from "./commands/mail-audience.js"
+import {
+  BroadcastsCancelCommand,
+  BroadcastsCreateCommand,
+  BroadcastsGetCommand,
+  BroadcastsListCommand,
+  BroadcastsSendCommand,
+  TemplatesGetCommand,
+  TemplatesListCommand,
+} from "./commands/mail-broadcasts.js"
 import { IncidentsListCommand, MonitorActionCommand, MonitorsListCommand } from "./commands/status.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
@@ -63,6 +72,13 @@ export const COMMANDS = [
   contactsRemove(),
   new ListsListCommand(),
   new ListsAddCommand(),
+  new TemplatesListCommand(),
+  new TemplatesGetCommand(),
+  new BroadcastsListCommand(),
+  new BroadcastsGetCommand(),
+  new BroadcastsCreateCommand(),
+  new BroadcastsSendCommand(),
+  new BroadcastsCancelCommand(),
   new MonitorsListCommand(),
   new MonitorActionCommand("pause", "Met un moniteur en pause : plus de contrôle ni d'alerte"),
   new MonitorActionCommand("resume", "Reprend la surveillance d'un moniteur en pause"),
