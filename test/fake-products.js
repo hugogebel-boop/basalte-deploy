@@ -92,6 +92,10 @@ const ROUTES = {
   },
   "GET /api/v1/mail/contacts/fields": () => ok({ object: "list", has_more: false, data: [{ key: "entreprise" }, { key: "ville" }] }),
   "DELETE /api/v1/mail/lists/li_1": () => ok({ object: "list", id: "li_1", deleted: true }),
+  "PATCH /api/v1/mail/broadcasts/bc_1": (req) => ok({ ...BROADCAST, ...bodyOf(req) }),
+  "DELETE /api/v1/mail/broadcasts/bc_1": () => ok({ object: "broadcast", id: "bc_1", deleted: true }),
+  "POST /api/v1/mail/broadcasts/bc_1/duplicate": () => ok({ ...BROADCAST, id: "bc_2", name: "Lettre (copie)" }),
+  "POST /api/v1/mail/broadcasts/bc_1/test": () => ok({ object: "broadcast_test", id: "bc_1", sent: 1 }),
   "GET /api/v1/status/monitors": () => page(MONITOR),
   "POST /api/v1/status/monitors": (req) => {
     const body = bodyOf(req)
