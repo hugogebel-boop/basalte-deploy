@@ -17,6 +17,7 @@ import {
 import { DomainsAddCommand, DomainsCheckCommand, DomainsGetCommand, DomainsListCommand, DomainsRemoveCommand, DomainsSetCommand } from "./commands/domains.js"
 import { ProjectsCreateCommand, ProjectsDeleteCommand, ProjectsGetCommand, ProjectsListCommand, ProjectsUpdateCommand } from "./commands/projects.js"
 import { EnvAuditCommand, EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
+import { KeysListCommand, KeysRevokeCommand } from "./commands/keys.js"
 import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
@@ -97,6 +98,8 @@ export const COMMANDS = [
   new EnvSetCommand(),
   new EnvRemoveCommand(),
   new EnvAuditCommand(),
+  new KeysListCommand(),
+  new KeysRevokeCommand(),
   new MailSendCommand(),
   new MailListCommand(),
   new MailGetCommand(),
@@ -208,6 +211,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["domains", "noms de domaine et enregistrements DNS"],
       ["logs", "journal d'un déploiement"],
       ["env", "variables d'environnement"],
+      ["keys", "clés d'API de l'organisation"],
     ],
   ],
   [

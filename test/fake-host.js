@@ -52,6 +52,15 @@ export const SETTINGS = { id: "prj_1", name: "site", slug: "site", framework: nu
 /** Une version de production prête, comme un élément de `GET …/rollback-targets`. */
 const STATE = { id: "dpl_1", url: "https://site.hgdc.cloud", target: "production", status: "ready", done: true, createdAt: 1, readyAt: 2, errorMessage: null, production: false, branch: "main", commitSha: null }
 
+/**
+ * Les clés de l'organisation : celle des tests (`test-key`, aperçu `test-…-key` des anciennes clés), et une clé de dépôt.
+ * Une clé du kit a pour aperçu `hgdc_host_…` et ses quatre derniers caractères.
+ */
+const KEYS = [
+  { id: "key_cli", createdAt: 1, name: "CLI basalte", prefix: "test-…-key", createdBy: "anne@exemple.ch", lastUsedAt: Date.UTC(2026, 11, 1), scopes: ["host:write"], expiresAt: null, projectSlug: null, legacy: true, status: "active" },
+  { id: "key_repo", createdAt: 1, name: "GitHub site", prefix: "hgdc_host_…9Qa1", createdBy: "anne@exemple.ch", lastUsedAt: null, scopes: ["host:deploy", "host:env_read"], expiresAt: null, projectSlug: "site", legacy: false, status: "active" },
+]
+
 const bodyOf = (/** @type {Request} */ req) => JSON.parse(req.body.toString() || "{}")
 const ok = (/** @type {unknown} */ json) => ({ json })
 const isDomain = (/** @type {string} */ ref) => ref === "exemple.ch" || ref === "dom_1"
@@ -90,6 +99,8 @@ const ROUTES = [
     },
   ],
   [/^$/, "PATCH", (req) => ok({ ...SETTINGS, ...bodyOf(req) })],
+  [/^\/api\/v1\/host\/keys$/, "GET", () => ok({ data: KEYS })],
+  [/^\/api\/v1\/host\/keys\/(key_\w+)$/, "DELETE", (_, [, id = ""]) => (KEYS.some((k) => k.id === id) ? ok({ id, revoked: true }) : undefined)],
   [/^\/env\/audit$/, "GET", () => ok({ data: [{ id: "aud_1", at: Date.UTC(2026, 10, 30, 10), action: "update", key: "API_KEY", detail: "production", actor: "anne@exemple.ch" }, { id: "aud_2", at: Date.UTC(2026, 10, 29, 8), action: "create", key: "SITE_URL", detail: null, actor: "CLI basalte" }] })],
   [/^\/rollback-targets$/, "GET", () => ok({ data: [{ ...STATE, id: "dpl_1", production: true }, { ...STATE, id: "dpl_0", createdAt: 0 }, { ...STATE, id: "dpl_00", createdAt: 0 }] })],
   [/^\/deployments\/dpl_1\/cancel$/, "POST", () => ok({ ...STATE, id: "dpl_1", target: "preview", status: "canceled" })],

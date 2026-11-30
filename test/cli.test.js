@@ -49,6 +49,7 @@ describe("aide", () => {
         "deployments get", "deployments promote", "deployments rollback", "deployments rollback-targets",
         "deployments cancel", "deployments redeploy", "deployments delete", "domains list", "domains get", "domains add",
         "domains check", "domains set", "domains remove", "logs", "env list", "env set", "env remove", "env audit",
+        "keys list", "keys revoke",
         "mail send", "mail list", "mail get", "mail cancel", "mail reschedule", "mail contacts list",
         "mail contacts get", "mail contacts add", "mail contacts update", "mail contacts remove", "mail lists list",
         "mail lists add", "mail templates list", "mail templates get", "mail broadcasts list", "mail broadcasts get",
