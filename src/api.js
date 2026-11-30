@@ -51,11 +51,23 @@ export class ApiError extends BasalteError {
  *   headers?: Record<string, string>, timeoutMs?: number, retry?: RetryPolicy, raw?: boolean }} RequestOptions
  *
  * @typedef {{ api?: string, token: string, attempts?: number, sleep?: (ms: number) => Promise<void>,
- *   random?: () => number, fetch?: typeof fetch, userAgent?: string, timeoutMs?: number }} HttpOptions
+ *   random?: () => number, fetch?: typeof fetch, userAgent?: string, timeoutMs?: number,
+ *   trace?: (line: string) => void }} HttpOptions `trace` : reçoit une ligne par appel (`--debug`)
  * @typedef {HttpOptions & { project: string }} ClientOptions
  */
 
 const wait = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * La ligne de `--debug` d'un appel. Le chemin seul : ni hôte, ni requête, ni en-tête, ni corps, donc jamais une clé.
+ * @param {string} method
+ * @param {URL} url
+ * @param {number | string} status le statut HTTP, ou ce qui l'a remplacé (`réseau`, `délai`)
+ * @param {number} startedAt
+ * @param {number} [retries] nouveaux essais avant celui-ci
+ */
+export const traceLine = (method, url, status, startedAt, retries = 0) =>
+  `${method} ${url.pathname} ${status} ${Date.now() - startedAt} ms${retries ? `, reprise ${retries}` : ""}`
 
 /**
  * Lit un refus : problem+json si possible, sinon le statut seul. Jamais le corps brut en entier.
@@ -125,25 +137,29 @@ export function createHttp(options) {
       body = JSON.stringify(request.json)
     } else if (body !== undefined) headers["content-type"] = "application/octet-stream"
 
+    const method = request.method ?? "GET"
     for (let attempt = 1; ; attempt++) {
       const last = attempt >= attempts
+      const startedAt = Date.now()
       /** @type {Response} */
       let response
       try {
         response = await doFetch(url, {
-          method: request.method ?? "GET",
+          method,
           headers,
           ...(body === undefined ? {} : { body }),
           signal: AbortSignal.timeout(options.timeoutMs ?? request.timeoutMs ?? 60_000),
         })
+        options.trace?.(traceLine(method, url, response.status, startedAt, attempt - 1))
       } catch (error) {
         const timedOut = error instanceof Error && error.name === "TimeoutError"
+        options.trace?.(traceLine(method, url, timedOut ? "délai" : "réseau", startedAt, attempt - 1))
         const reason = timedOut ? "délai dépassé" : error instanceof Error ? error.message : String(error)
         if (retry === "always" && !last) {
           await sleep(backoff(attempt, random))
           continue
         }
-        throw new ApiError(`L'API ne répond pas (${request.method ?? "GET"} ${url.pathname}) : ${reason}.`, {
+        throw new ApiError(`L'API ne répond pas (${method} ${url.pathname}) : ${reason}.`, {
           retryable: true,
         })
       }

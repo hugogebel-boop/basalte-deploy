@@ -113,6 +113,40 @@ describe("deploy", () => {
   })
 })
 
+describe("--debug", () => {
+  it("une ligne par appel sur stderr (méthode, chemin, statut, durée, reprise), jamais une clé ni un corps", async () => {
+    let failures = 0
+    const server = await api({
+      override: (req) => (req.path === "/api/v1/mail/emails" && req.method === "POST" && ++failures === 1 ? { status: 503, json: { status: 503 } } : undefined),
+    })
+    const deployed = await runCli(["deploy", "--project", "site", "--api", server.api, "--debug", "--json"], {
+      env: await deployEnv({ BASALTE_TOKEN: KEY }),
+      cwd: await mkdtemp(join(tmpdir(), "basalte-site-")),
+    })
+    assert.equal(deployed.code, 0, deployed.stderr)
+    assert.match(deployed.stderr, /^\[debug\] GET \/api\/v1\/host\/projects\/site 200 \d+ ms$/m)
+    assert.match(deployed.stderr, /^\[debug\] POST \/api\/v1\/host\/projects\/site\/builds 200 \d+ ms$/m)
+    onlyJson(deployed.stdout)
+
+    const env = await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api, BASALTE_DEBUG: "1" })
+    const sent = await runCli([...["mail", "send", "--from", "a@exemple.ch", "--to", "b@exemple.ch", "--subject", "Objet-S"], "--text", "Corps-T"], { env })
+    assert.equal(sent.code, 0, sent.stderr)
+    assert.equal(sent.stdout, "em_1\n")
+    assert.match(sent.stderr, /^\[debug\] POST \/api\/v1\/mail\/emails 503 \d+ ms$/m)
+    assert.match(sent.stderr, /^\[debug\] POST \/api\/v1\/mail\/emails 200 \d+ ms, reprise 1$/m)
+
+    const idempotency = String(server.calls.find((call) => call.idempotency)?.idempotency)
+    for (const output of [deployed.stderr, sent.stderr]) {
+      for (const secret of [KEY, "Bearer", "authorization", "secret-value", "Objet-S", "Corps-T", "Bonjour", idempotency, "127.0.0.1"])
+        assert.ok(!output.toLowerCase().includes(secret.toLowerCase()), `--debug montre ${secret}`)
+    }
+
+    const quiet = await runCli(["mail", "list"], { env: await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api }) })
+    assert.equal(quiet.code, 0)
+    assert.ok(!quiet.stderr.includes("[debug]"))
+  })
+})
+
 describe("login, whoami, logout", () => {
   it("enregistre la clé (600), la montre masquée, l'éprouve sur un projet, puis la retire", async () => {
     const server = await api()

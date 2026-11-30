@@ -3,6 +3,7 @@
 
 import { spawn } from "node:child_process"
 
+import { traceLine } from "./api.js"
 import { BasalteError, EXIT } from "./errors.js"
 
 const GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code"
@@ -17,7 +18,7 @@ const REQUEST_TIMEOUT_MS = 30_000
  *   expires_in: number, interval?: number }} DeviceStart
  * @typedef {{ token: string, module: string, organizationId?: string, organizationName?: string }} DeviceGrant
  * @typedef {{ api: string, fetch?: typeof fetch, sleep?: (ms: number) => Promise<void>, now?: () => number,
- *   onCode: (start: DeviceStart) => void, userAgent?: string }} DeviceOptions
+ *   onCode: (start: DeviceStart) => void, userAgent?: string, trace?: (line: string) => void }} DeviceOptions
  */
 
 const wait = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -27,12 +28,22 @@ const wait = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(r
  * @param {DeviceOptions} options @param {string} path @param {Record<string, string>} body
  */
 async function post(options, path, body) {
-  const response = await (options.fetch ?? fetch)(`${options.api.replace(/\/+$/, "")}${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "user-agent": options.userAgent ?? "basalte" },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  })
+  const url = new URL(`${options.api.replace(/\/+$/, "")}${path}`)
+  const startedAt = Date.now()
+  /** @type {Response} */
+  let response
+  try {
+    response = await (options.fetch ?? fetch)(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", "user-agent": options.userAgent ?? "basalte" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
+  } catch (error) {
+    options.trace?.(traceLine("POST", url, "réseau", startedAt))
+    throw error
+  }
+  options.trace?.(traceLine("POST", url, response.status, startedAt))
   /** @type {any} */
   let json
   try {
@@ -116,19 +127,23 @@ export async function deviceLogin(options) {
 /**
  * Révoque la clé qui appelle (`POST /api/v1/device/revoke`). Rend `revoked` (204), `invalid` (401 : déjà révoquée ou
  * inconnue), ou `unknown` : route absente, autre statut ou panne réseau, la clé reste peut-être active.
- * @param {{ api: string, token: string, fetch?: typeof fetch, userAgent?: string }} options
+ * @param {{ api: string, token: string, fetch?: typeof fetch, userAgent?: string, trace?: (line: string) => void }} options
  * @returns {Promise<"revoked" | "invalid" | "unknown">}
  */
 export async function revokeKey(options) {
+  const url = new URL(`${options.api.replace(/\/+$/, "")}/api/v1/device/revoke`)
+  const startedAt = Date.now()
   try {
-    const response = await (options.fetch ?? fetch)(`${options.api.replace(/\/+$/, "")}/api/v1/device/revoke`, {
+    const response = await (options.fetch ?? fetch)(url, {
       method: "POST",
       headers: { authorization: `Bearer ${options.token}`, "user-agent": options.userAgent ?? "basalte" },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
+    options.trace?.(traceLine("POST", url, response.status, startedAt))
     await response.body?.cancel()
     return response.status === 204 ? "revoked" : response.status === 401 ? "invalid" : "unknown"
   } catch {
+    options.trace?.(traceLine("POST", url, "réseau", startedAt))
     return "unknown"
   }
 }

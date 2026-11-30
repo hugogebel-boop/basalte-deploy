@@ -51,6 +51,7 @@ export class LoginCommand extends Command {
     const api = stringOf(values.api) ?? env.BASALTE_API ?? DEFAULT_API
     const grant = await deviceLogin({
       api,
+      trace: output.trace,
       onCode: (start) => {
         const page = start.verification_uri_complete ?? start.verification_uri
         output.info(`Ouvre ${start.verification_uri} et saisis le code ${output.paint("1", start.user_code)}.`)
@@ -92,7 +93,7 @@ export class LogoutCommand extends Command {
     const saved = savedKey(env)
     // La clé est révoquée avant d'être retirée : une fois le fichier parti, plus rien ne la désigne.
     const outcome = saved?.token
-      ? await revokeKey({ api: stringOf(values.api) ?? env.BASALTE_API ?? DEFAULT_API, token: saved.token })
+      ? await revokeKey({ api: stringOf(values.api) ?? env.BASALTE_API ?? DEFAULT_API, token: saved.token, trace: output.trace })
       : undefined
     const removed = removeToken(env)
     const revoked = outcome === "revoked" || outcome === "invalid"

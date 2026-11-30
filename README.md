@@ -117,13 +117,18 @@ Avec l'ancien nom : `npx -p basalte basalte-deploy --project mon-site`.
 | `basalte status incidents list`  | liste les incidents (`--state open` ou `closed`, `--limit`, `--cursor`)                   |
 | `basalte mcp`                    | serveur MCP en stdio pour un agent (voir [Pour un agent](#pour-un-agent-mcp))               |
 
-Toutes acceptent `--help` et `--json`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
+Toutes acceptent `--help`, `--json` et `--debug`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
 tout ce que la CLI accepte (commandes, options, codes de sortie) pour un programme ou un agent.
 
 Les messages et le journal vont sur stderr. Sur stdout : en texte, la donnée utile seule (l'adresse du déploiement) ;
 en `--json`, un seul objet, `{"ok": true, …}` ou `{"ok": false, "error": {"code", "message", "remedy", "exit"}}`.
 Dans GitHub Actions, stdout porte aussi les lignes `::add-mask::` qui masquent la clé dans le journal. Couleurs
 seulement dans un terminal, et jamais avec `NO_COLOR`. Aucune question n'est posée hors d'un terminal.
+
+`--debug` (ou `BASALTE_DEBUG=1`, qui vaut aussi pour les outils de `basalte mcp`) écrit sur stderr une ligne par appel
+HTTP : méthode, chemin, statut (ou `réseau`, `délai`), durée et numéro de reprise, par exemple
+`[debug] POST /api/v1/mail/emails 200 84 ms, reprise 1`. Jamais l'hôte, la requête, un en-tête, une clé, un cookie
+ni un corps.
 
 `projects`, `deployments`, `logs` et `env` appellent l'API de build de Déploiements (`/api/v1/host/…`), avec la clé de
 `BASALTE_TOKEN` et le projet de `--project` ou de `BASALTE_PROJECT`. Une clé de dépôt (celle que Basalte pose dans

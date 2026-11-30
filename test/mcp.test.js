@@ -115,7 +115,7 @@ describe("basalte mcp", () => {
       assert.ok(tool.description.length > 10, tool.name)
       assert.equal(tool.inputSchema.type, "object")
       assert.equal(tool.inputSchema.additionalProperties, false)
-      for (const hidden of ["api", "json", "help", "follow", "html-file", "yes", "from-file"])
+      for (const hidden of ["api", "json", "help", "debug", "follow", "html-file", "yes", "from-file"])
         assert.ok(!(hidden in tool.inputSchema.properties), `${tool.name} expose ${hidden}`)
     }
     const tool = (/** @type {string} */ name) => tools.find((/** @type {any} */ candidate) => candidate.name === name)

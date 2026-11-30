@@ -93,7 +93,7 @@ export function helpText() {
     ...COMMANDS.map((command) => `  ${command.name.padEnd(WIDTH)} ${command.summary}`),
     "",
     "Options de toutes les commandes :",
-    ...Object.entries(COMMON).map(([name, spec]) => `  --${name.padEnd(8)} ${spec.description}`),
+    ...Object.entries(COMMON).map(([name, spec]) => `  --${name.padEnd(8)} ${spec.description}${spec.env ? ` (ou ${spec.env})` : ""}`),
     "  --version  affiche la version",
     "",
     KEY_HELP,
@@ -112,6 +112,6 @@ export function describeAll() {
     version: VERSION,
     commands: COMMANDS.map((command) => command.describe()),
     exitCodes: EXIT_HELP.map(([code, meaning]) => ({ code, meaning })),
-    env: ["BASALTE_TOKEN", "BASALTE_TOKEN_FILE", "BASALTE_MAIL_TOKEN", "BASALTE_STATUS_TOKEN", "BASALTE_PROJECT", "BASALTE_API", "BASALTE_BRANCH", "XDG_CONFIG_HOME", "NO_COLOR"],
+    env: ["BASALTE_TOKEN", "BASALTE_TOKEN_FILE", "BASALTE_MAIL_TOKEN", "BASALTE_STATUS_TOKEN", "BASALTE_PROJECT", "BASALTE_API", "BASALTE_BRANCH", "BASALTE_DEBUG", "XDG_CONFIG_HOME", "NO_COLOR"],
   }
 }
