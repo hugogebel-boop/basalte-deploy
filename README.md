@@ -115,6 +115,7 @@ Avec l'ancien nom : `npx -p basalte basalte-deploy --project mon-site`.
 | `basalte status monitors pause <id>` | met un moniteur en pause                                                             |
 | `basalte status monitors resume <id>` | reprend la surveillance d'un moniteur                                               |
 | `basalte status incidents list`  | liste les incidents (`--state open` ou `closed`, `--limit`, `--cursor`)                   |
+| `basalte mcp`                    | serveur MCP en stdio pour un agent (voir [Pour un agent](#pour-un-agent-mcp))               |
 
 Toutes acceptent `--help` et `--json`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
 tout ce que la CLI accepte (commandes, options, codes de sortie) pour un programme ou un agent.
@@ -147,6 +148,45 @@ réessaie aussi après une panne réseau, et l'API n'envoie jamais deux fois.
 
 `whoami` sans `--project` ne fait aucun appel réseau. Une clé de Déploiements est liée à un projet : avec
 `--project`, `whoami` l'éprouve par `GET /api/v1/host/projects/{project}` et donne le nom du projet.
+
+## Pour un agent (MCP)
+
+`basalte mcp` est un serveur MCP en stdio. Ses outils sont des commandes de la CLI : `whoami`, `projects_list`,
+`deployments_list`, `logs`, `env_list`, `mail_send`, `mail_list`, `status_monitors_list` et
+`status_incidents_list`. Le schéma d'entrée d'un outil reprend les options de sa commande. Un outil rend le JSON de
+`basalte <commande> --json`. En cas d'erreur, il rend `isError: true`, avec le message et le remède.
+
+La clé suit la même voie que la CLI : `basalte login` une fois, ou `BASALTE_TOKEN` (et `BASALTE_MAIL_TOKEN`,
+`BASALTE_STATUS_TOKEN`) dans l'environnement du serveur. Elle ne passe jamais par un outil et aucun outil ne la rend.
+
+Dans Claude Code :
+
+```sh
+claude mcp add basalte -- npx -y basalte@0.6.0 mcp
+```
+
+Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.6.0 mcp`.
+
+Dans Cursor, fichier `.cursor/mcp.json` du projet (ou `~/.cursor/mcp.json`) :
+
+```json
+{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.6.0", "mcp"] } } }
+```
+
+Restent hors du MCP, et donc dans la CLI :
+
+- `deploy` envoie un dossier du poste et dure des minutes. L'agent a un terminal pour `npx basalte deploy`.
+- `env set` : la valeur passerait par le modèle.
+- `deployments promote`, `deployments rollback` et `env remove` changent la production ou effacent une valeur. Un
+  agent pourrait les lancer sur la foi d'un texte lu (un e-mail, une ligne de journal). La CLI les garde, avec `--yes`.
+- `status monitors pause` et `resume`, `mail get`, `login` et `logout`.
+
+Le serveur ne donne pas non plus `--api` (la clé partirait vers une autre adresse), `--html-file` (lirait un fichier
+du poste) ni `--follow` (ne finit pas). Chaque outil coûte du contexte à chaque requête de l'agent : les neuf
+outils font environ 4 000 caractères, soit 1 000 à 1 400 jetons.
+
+Le serveur sert MCP 2026-07-28 (version et capacités dans `_meta` de chaque requête, `server/discover`) et les
+révisions 2025-11-25, 2025-06-18 et 2025-03-26 par `initialize`.
 
 ## Clé
 

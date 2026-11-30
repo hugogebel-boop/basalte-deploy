@@ -12,6 +12,7 @@ export class DeployCommand extends Command {
   constructor() {
     super({
       name: "deploy",
+      effect: "write",
       summary: "Construit le projet et le déploie sur Déploiements ; suit le journal jusqu'à l'état final.",
       options: {
         project: { type: "string", description: "identifiant, slug ou nom du projet", env: "BASALTE_PROJECT" },

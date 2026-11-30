@@ -22,6 +22,7 @@ export class MailSendCommand extends ApiCommand {
   constructor() {
     super("mail", {
       name: "mail send",
+      effect: "write",
       summary: "Envoie un e-mail (POST /api/v1/mail/emails) et écrit son identifiant.",
       options: {
         from: { type: "string", description: "expéditeur, d'un domaine vérifié (« Nom <adresse> » accepté)" },
@@ -29,7 +30,7 @@ export class MailSendCommand extends ApiCommand {
         subject: { type: "string", description: "objet" },
         text: { type: "string", description: "corps en texte brut" },
         html: { type: "string", description: "corps en HTML" },
-        "html-file": { type: "string", description: "fichier du corps en HTML (à la place de --html)" },
+        "html-file": { type: "string", description: "fichier du corps en HTML (à la place de --html)", mcp: false },
         "reply-to": { type: "string", description: "adresse de réponse" },
         "idempotency-key": { type: "string", description: "clé d'idempotence : un renvoi avec la même clé n'envoie rien" },
       },
@@ -67,6 +68,7 @@ export class MailListCommand extends ApiCommand {
   constructor() {
     super("mail", {
       name: "mail list",
+      effect: "read",
       summary: "Liste les e-mails envoyés, du plus récent au plus ancien (GET /api/v1/mail/emails).",
       options: {
         limit: { type: "string", description: "nombre d'e-mails par page, de 1 à 100" },
@@ -92,6 +94,7 @@ export class MailGetCommand extends ApiCommand {
   constructor() {
     super("mail", {
       name: "mail get",
+      effect: "read",
       summary: "Montre un e-mail envoyé, son état et son contenu (GET /api/v1/mail/emails/{id}).",
       args: [{ name: "id", description: "identifiant de l'e-mail, rendu par `basalte mail send`" }],
       examples: ["basalte mail get <id>", "basalte mail get <id> --json"],

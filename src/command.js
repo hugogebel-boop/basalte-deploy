@@ -6,7 +6,11 @@ import { parseArgs } from "node:util"
 import { usageError } from "./errors.js"
 
 /**
- * @typedef {{ type: "string" | "boolean", description: string, short?: string, env?: string, multiple?: boolean }} OptionSpec
+ * @typedef {{ type: "string" | "boolean", description: string, short?: string, env?: string, multiple?: boolean,
+ *   mcp?: false }} OptionSpec `mcp: false` : absente des outils de `basalte mcp` (lit un fichier du poste, change
+ *   l'adresse où part la clé, ou ne finit pas)
+ * @typedef {"read" | "write" | "destructive"} Effect ce que la commande change : rien, quelque chose, ou ce qui ne se
+ *   rattrape pas (la production, une valeur écrasée ou effacée)
  * @typedef {{ name: string, description: string }} ArgSpec
  * @typedef {{ env: NodeJS.ProcessEnv, cwd: string, stdin: NodeJS.ReadableStream & { isTTY?: boolean },
  *   output: import("./output.js").Output }} Context
@@ -51,12 +55,14 @@ export const stringOf = (value) => (typeof value === "string" ? value : undefine
 
 export class Command {
   /**
-   * @param {{ name: string, summary: string, args?: ArgSpec[], options?: Record<string, OptionSpec>,
+   * @param {{ name: string, summary: string, effect?: Effect, args?: ArgSpec[], options?: Record<string, OptionSpec>,
    *   examples?: string[] }} spec
    */
   constructor(spec) {
     this.name = spec.name
     this.summary = spec.summary
+    /** @type {Effect} */
+    this.effect = spec.effect ?? "write"
     this.args = spec.args ?? []
     this.options = { ...spec.options, ...COMMON }
     this.examples = spec.examples ?? []
@@ -122,6 +128,7 @@ export class Command {
     return {
       name: this.name,
       summary: this.summary,
+      effect: this.effect,
       args: this.args,
       options: Object.entries(this.options).map(([name, spec]) => ({ name, ...spec })),
       examples: this.examples,

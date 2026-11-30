@@ -9,10 +9,11 @@ export class WhoamiCommand extends Command {
   constructor() {
     super({
       name: "whoami",
+      effect: "read",
       summary: `Dit quelle clé est utilisée (masquée) et d'où elle vient. Avec --project, l'éprouve par ${ROUTE} ; sans, aucun appel réseau.`,
       options: {
         project: { type: "string", description: "projet sur lequel éprouver la clé", env: "BASALTE_PROJECT" },
-        api: { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "BASALTE_API" },
+        api: { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "BASALTE_API", mcp: false },
       },
       examples: ["basalte whoami", "basalte whoami --project mon-site --json"],
     })

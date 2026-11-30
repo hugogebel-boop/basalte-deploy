@@ -1,4 +1,4 @@
-// Le registre : la seule liste des commandes. L'aide, `--help --json` (et plus tard la doc et le MCP) en sortent,
+// Le registre : la seule liste des commandes. L'aide, `--help --json`, la doc et les outils de `basalte mcp` en sortent,
 // et le choix d'une commande par son nom se fait ici seulement.
 
 import { readFileSync } from "node:fs"
@@ -8,11 +8,16 @@ import { DeploymentsListCommand, ProjectsListCommand, PromoteCommand, RollbackCo
 import { EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
 import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
+import { McpCommand } from "./commands/mcp.js"
 import { MailGetCommand, MailListCommand, MailSendCommand } from "./commands/mail.js"
 import { IncidentsListCommand, MonitorActionCommand, MonitorsListCommand } from "./commands/status.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
+
+export const VERSION = /** @type {{ version: string }} */ (
+  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
+).version
 
 export const COMMANDS = [
   new DeployCommand(),
@@ -36,9 +41,24 @@ export const COMMANDS = [
   new IncidentsListCommand(),
 ]
 
-export const VERSION = /** @type {{ version: string }} */ (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
-).version
+/**
+ * Les outils de `basalte mcp` : peu, parce que chacun coûte du contexte à chaque requête de l'agent. Hors du MCP :
+ * `deploy` (envoie un dossier du poste et dure des minutes : l'agent a un terminal pour `npx basalte deploy`),
+ * `env set` (la valeur passerait par le modèle), `promote`, `rollback`, `env remove` (production changée ou valeur
+ * effacée sur la foi d'un texte que l'agent a lu ; la CLI les garde, avec `--yes`), `pause` et `resume`,
+ * `mail get`, `login`, `logout`. Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
+ */
+const MCP_TOOLS = ["whoami", "projects list", "deployments list", "logs", "env list", "mail send", "mail list", "status monitors list", "status incidents list"]
+COMMANDS.push(
+  new McpCommand(
+    MCP_TOOLS.map((name) => {
+      const command = COMMANDS.find((candidate) => candidate.name === name)
+      if (!command) throw new Error(`Outil MCP sans commande : ${name}.`)
+      return command
+    }),
+    VERSION,
+  ),
+)
 
 const MAX_WORDS = Math.max(...COMMANDS.map((command) => command.name.split(" ").length))
 
