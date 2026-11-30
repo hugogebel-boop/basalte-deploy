@@ -186,6 +186,10 @@ export const COMMANDS = [
  * 0.9.0, `domains list` et `domains get` : l'état d'un domaine et les enregistrements DNS qui manquent. Les gestes de la
  * 0.9.0 (domaines, projets, annulation, redéploiement, suppression, révocation) restent dehors : ce sont des écritures.
  * Ses autres lectures aussi, sans besoin d'agent constaté : `deployments rollback-targets`, `env audit`, `keys list`.
+ * Depuis la 0.10.0, `mail domains list` (l'état des domaines d'envoi et des enregistrements qui manquent) et
+ * `mail account` (quota et envois du jour) : 17 outils. Les autres commandes de la 0.10.0 restent dehors : écritures
+ * (domaines d'envoi, import, campagnes, essai qui envoie un vrai e-mail) ou lectures sans besoin constaté (`mail domains
+ * get`, `mail contacts fields`, `mail webhooks deliveries`, `mail keys list`).
  * Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
 const MCP_TOOLS = [
@@ -198,6 +202,8 @@ const MCP_TOOLS = [
   "logs",
   "env list",
   "mail list",
+  "mail account",
+  "mail domains list",
   "mail contacts list",
   "mail broadcasts list",
   "status monitors list",
