@@ -1,7 +1,7 @@
 # basalte
 
 La CLI de Basalte. Elle déploie un projet sur Déploiements, le module d'hébergement de Basalte, gère ses
-déploiements et ses variables, envoie et retrouve des e-mails par E-mails, et pilote les moniteurs de Surveillance.
+déploiements, ses variables et ses noms de domaine, envoie et retrouve des e-mails par E-mails, et pilote les moniteurs de Surveillance.
 
 Le dépôt garde son nom (`basalte-deploy`), l'action GitHub aussi. La commande `basalte-deploy` reste un alias de
 `basalte deploy` : les appels existants ne changent pas.
@@ -128,14 +128,30 @@ le lien n'y change rien.
 | `basalte unlink`                 | retire le lien du dossier                                                                  |
 | `basalte projects list`          | liste les projets que la clé voit                                                          |
 | `basalte projects get` | montre les réglages de build du projet (`--project`) |
+| `basalte projects create <nom>` | crée un projet et écrit son slug (`--framework`, `--node-version`, `--root-directory`, `--install-command`, `--build-command`, `--output-directory`) |
+| `basalte projects update` | change le nom et les réglages de build ; une option absente garde sa valeur (`--project`, `--name` et les options de `create`) |
+| `basalte projects delete` | supprime le projet (`--project` ; hors terminal, `--confirm <slug>` et `--yes`) |
 | `basalte deployments list`       | liste les déploiements, « en ligne » marque la production (`--project`, `--target`, `--limit`, `--cursor`) |
 | `basalte deployments get <id>`   | montre un déploiement : état, cible, adresse, branche, commit, date, erreur (`--project`, `--wait`, `--interval`, `--timeout`) |
 | `basalte deployments promote <id>` | met un déploiement prêt en production (`--project`, `--yes`)                        |
-| `basalte deployments rollback`   | remet la version de production précédente, ou celle de `--to` (`--project`, `--yes`) |
+| `basalte deployments rollback`   | remet la version de production précédente, ou celle de `--to` ; dans un terminal, propose la liste (`--project`, `--yes`) |
+| `basalte deployments rollback-targets` | liste les versions de production prêtes vers lesquelles revenir (`--project`) |
+| `basalte deployments cancel <id>` | annule un build en file ou en cours (`--project`) |
+| `basalte deployments redeploy <id>` | relance un déploiement et écrit l'adresse du nouveau (`--project`, `--wait`, `--interval`, `--timeout`) |
+| `basalte deployments delete <id>` | supprime un déploiement et son adresse (`--project`, `--yes`) |
+| `basalte domains list` | liste les domaines du projet : état, ce qu'il sert, certificat (`--project`) |
+| `basalte domains get <domaine>` | montre un domaine et ses enregistrements DNS (`--project`) |
+| `basalte domains add <nom>` | ajoute un domaine et écrit les enregistrements DNS à créer (`--project`, `--www`, `--redirect-to`, `--status`, `--branch`, `--wait`) |
+| `basalte domains check <domaine>` | relance la vérification DNS et TLS ; code 0 si vérifié, 1 sinon (`--project`, `--wait`, `--interval`, `--timeout`) |
+| `basalte domains set <domaine>` | change ce que sert le domaine (`--project`, `--site`, `--branch` ou `--redirect-to` et `--status`) |
+| `basalte domains remove <domaine>` | retire un domaine du projet (`--project`, `--yes`) |
 | `basalte logs <id>`              | écrit le journal d'un déploiement ; `--follow` le suit jusqu'à la fin (`--project`)      |
 | `basalte env list`               | liste les variables : nom, environnements, type, jamais une valeur (`--project`)         |
 | `basalte env set <nom>`          | pose une variable, valeur sur l'entrée standard ou par `--from-file` (`--project`, `--target` répétable, `--sensitive`, `--comment`) |
 | `basalte env remove <nom>`       | retire une variable (`--project`, `--target`, `--yes`)                                  |
+| `basalte env audit` | montre qui a changé quelle variable, et quand, jamais une valeur (`--project`) |
+| `basalte keys list` | liste les clés d'API de Déploiements de l'organisation ; « en usage » marque la tienne |
+| `basalte keys revoke <id>` | révoque une clé (`--yes`) |
 | `basalte mail send`              | envoie un e-mail (`--from`, `--to` répétable, `--subject`, `--text`, `--html` ou `--html-file`, `--reply-to`, `--idempotency-key`), ou un lot de 100 au plus (`--batch <fichier.json>`) |
 | `basalte mail list`              | liste les e-mails envoyés (`--limit`, `--after`)                                           |
 | `basalte mail get <id>`          | montre un e-mail, son état et son contenu                                                  |
@@ -190,7 +206,7 @@ HTTP : méthode, chemin, statut (ou `réseau`, `délai`), durée et numéro de r
 `[debug] POST /api/v1/mail/emails 200 84 ms, reprise 1`. Jamais l'hôte, la requête, un en-tête, une clé, un cookie
 ni un corps.
 
-`projects`, `deployments`, `logs` et `env` appellent l'API de build de Déploiements (`/api/v1/host/…`), avec la clé de
+`projects`, `deployments`, `domains`, `logs`, `env` et `keys` appellent l'API de Déploiements (`/api/v1/host/…`), avec la clé de
 `BASALTE_TOKEN` et le projet de `--project`, de `BASALTE_PROJECT` ou du lien (voir
 [Lier un dossier à un projet](#lier-un-dossier-à-un-projet)). Une clé de dépôt (celle que Basalte pose dans
 GitHub) ne voit que son projet, et ne pose ni ne retire de variable et ne change pas la production : il faut une clé
@@ -213,6 +229,67 @@ doppler secrets get API_KEY --plain | basalte env set API_KEY --project mon-site
 basalte deployments rollback --project mon-site --yes
 basalte deployments get dpl_123 --wait --json
 ```
+
+### Quelle clé pour quel geste
+
+Domaines, projets, suppression d'un déploiement et clés demandent une clé d'accès complet : dans `basalte login`,
+choisis « Accès complet ». La clé d'un dépôt et une clé « Déployer » reçoivent 403 (code 3), et le remède le dit.
+`deployments cancel` et `redeploy` passent avec une clé « Déployer », pas avec celle d'un dépôt. La clé d'un dépôt lit
+quand même les domaines, les versions de retour arrière et le journal des variables de son projet.
+
+`projects create` écrit le slug du nouveau projet sur stdout, et rappelle sur stderr `basalte link --project <slug>`
+pour déployer depuis le dossier. Le slug, l'API le tire du nom : la CLI ne le choisit pas. `--framework` est
+obligatoire ; Node vaut 24.x sans `--node-version`. `projects update` n'envoie que les options données ; un texte vide
+(`--build-command ""`) rend la commande du framework. `projects delete` supprime aussi les déploiements, les domaines,
+les variables et les clés de dépôt du projet. Dans un terminal, tu recopies le slug ; hors terminal, il faut `--yes` et
+`--confirm <slug>`. Le serveur compare ce slug à celui du projet et refuse s'il diffère (code 5).
+
+`deployments rollback`, dans un terminal et sans `--to` ni `--yes`, lit les versions de retour possibles. S'il y en a
+plus d'une hors de la production en ligne, il les numérote et demande laquelle ; Entrée garde la précédente. Hors
+terminal, rien ne change. `deployments redeploy` relance la même branche dans GitHub Actions si le projet a un dépôt
+(il n'y a alors pas encore de déploiement à suivre : la CLI le dit et sort en 0), sinon il republie les mêmes
+fichiers et écrit l'adresse du nouveau déploiement. Son `--wait` suit le nouveau déploiement comme `deployments get
+--wait`.
+
+`keys revoke` refuse la clé que la commande utilise : la voie normale est `basalte logout`, qui la révoque et la
+retire du poste. Avec `--yes`, la CLI la révoque quand même. La CLI reconnaît cette clé à son aperçu (préfixe et quatre
+derniers caractères), seule partie de la clé que l'API rend. Aucune commande ne crée de clé : la console, ou `basalte
+login`.
+
+### Brancher un nom de domaine
+
+```sh
+basalte domains add exemple.ch --www --project mon-site
+```
+
+La CLI écrit les enregistrements à créer chez ton fournisseur DNS, un par ligne, avec leur état :
+
+```text
+ÉTAT        TYPE   NOM                    VALEUR ATTENDUE
+absent      TXT    _agenthost.exemple.ch  …
+absent      A      exemple.ch             62.83.79.79
+facultatif  AAAA   exemple.ch             …
+absent      CNAME  www.exemple.ch         edge.host.hgdc.ch
+```
+
+L'état vaut `ok` (posé), `faux` (le nom pointe ailleurs : la ligne « À retirer » donne l'ancienne valeur), `absent`
+ou `facultatif` (un AAAA quand le A suffit déjà). Les valeurs viennent de l'API : recopie celles de ta sortie, pas
+celles de cet exemple. Une fois les enregistrements créés :
+
+```sh
+basalte domains check exemple.ch --wait
+```
+
+`check` relance la vérification DNS et TLS tout de suite et sort en 0 si le domaine est vérifié, en 1 sinon : il se
+glisse dans un script. Avec `--wait`, il relance la vérification toutes les `--interval` secondes (15 par défaut)
+jusqu'à « verified », `--timeout` secondes au plus (600 par défaut), puis sort en 1 (`wait_timeout`). L'API limite les
+vérifications à 20 par minute pour l'organisation. `domains add … --wait` fait la même attente juste après l'ajout,
+pour chaque domaine ajouté.
+
+`--www` ajoute aussi `www.` en redirection permanente vers le domaine racine. `--redirect-to <domaine>` (avec
+`--status 301`, `302`, `307` ou `308`, 308 par défaut) redirige vers un autre domaine du même projet, et `--branch <b>`
+sert la dernière version d'une branche. `domains set` change cette cible ensuite ; `--site` revient à la production.
+`domains remove` demande confirmation : le site ne répond plus sur ce nom.
 
 `mail` appelle l'API unique d'E-mails (`/api/v1/mail/…`), `status` l'API par clé de Surveillance
 (`/api/v1/status/…`). Avec `--json`, la CLI rend l'objet de l'API tel quel, précédé de `"ok": true`. En texte, `mail send`
@@ -247,7 +324,7 @@ celles d'une famille.
 ## Pour un agent (MCP)
 
 `basalte mcp` est un serveur MCP en stdio. Ses outils sont des commandes de la CLI : `whoami`, `projects_list`,
-`deployments_list`, `deployments_get`, `logs`, `env_list`, `mail_list`, `mail_contacts_list`,
+`deployments_list`, `deployments_get`, `domains_list`, `domains_get`, `logs`, `env_list`, `mail_list`, `mail_contacts_list`,
 `mail_broadcasts_list`, `status_monitors_list`, `status_monitors_get`, `status_incidents_list` et
 `status_incidents_get` : seulement des lectures. Le schéma d'entrée d'un outil reprend les options de sa commande. Un outil rend le JSON de
 `basalte <commande> --json`. En cas d'erreur, il rend `isError: true`, avec le message et le remède.
@@ -258,47 +335,50 @@ La clé suit la même voie que la CLI : `basalte login` une fois, ou `BASALTE_TO
 Dans Claude Code :
 
 ```sh
-claude mcp add basalte -- npx -y basalte@0.8.0 mcp
+claude mcp add basalte -- npx -y basalte@0.9.0 mcp
 ```
 
-Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.8.0 mcp`.
+Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.9.0 mcp`.
 
 Dans Cursor, fichier `.cursor/mcp.json` du projet (ou `~/.cursor/mcp.json`) :
 
 ```json
-{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.8.0", "mcp"] } } }
+{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.9.0", "mcp"] } } }
 ```
 
 Restent hors du MCP, et donc dans la CLI :
 
 - `deploy` envoie un dossier du poste et dure des minutes. L'agent a un terminal pour `npx basalte deploy`.
 - `env set` : la valeur passerait par le modèle.
-- `deployments promote`, `deployments rollback` et `env remove` changent la production ou effacent une valeur. Un
+- `deployments promote`, `deployments rollback`, `deployments delete`, `env remove`, `projects delete`,
+  `domains remove` et `keys revoke` changent la production ou effacent quelque chose. Un
   agent pourrait les lancer sur la foi d'un texte lu (un e-mail, une ligne de journal). La CLI les garde, avec `--yes`.
 - `mail send`, pour la même raison : un texte lu par l'agent ferait partir un e-mail du domaine vérifié du client, vers
   n'importe quel destinataire.
-- Toute autre écriture (contacts, listes, campagnes, webhooks, moniteurs, incidents, maintenances, `pause` et
-  `resume`), pour la même raison.
+- Toute autre écriture (domaines, projets, `deployments cancel` et `redeploy`, contacts, listes, campagnes,
+  webhooks, moniteurs, incidents, maintenances, `pause` et `resume`), pour la même raison. `domains check` en fait
+  partie : il relance une vérification et prend sur la limite de l'organisation.
 - Les lectures sans besoin d'agent constaté : `mail get`, modèles, listes, webhooks, pages, maintenances,
-  `projects get`. Et `login`, `logout`.
+  `projects get`, `deployments rollback-targets`, `env audit`, `keys list`. Et `login`, `logout`.
 - `link` et `unlink`, qui écrivent sur le poste.
 
 Les outils qui demandent un projet lisent aussi le lien du dossier où le serveur a été lancé.
 
 Le serveur ne donne pas non plus `--api` (la clé partirait vers une autre adresse), `--html-file` (lirait un fichier
-du poste) ni `--follow` et `--wait` (ne finissent pas). Chaque outil coûte du contexte à chaque requête de l'agent : les treize
-outils font environ 5 600 caractères (mesuré le 2026-11-30), soit 1 400 à 1 900 jetons, environ 100 de plus par outil.
+du poste) ni `--follow` et `--wait` (ne finissent pas). Chaque outil coûte du contexte à chaque requête de l'agent : les quinze
+outils font environ 6 500 caractères (mesuré le 2026-12-01), soit 1 600 à 2 200 jetons, environ 100 de plus par outil.
+Le test garde la liste sous 7 000 caractères.
 
 Le serveur sert MCP 2026-07-28 (version et capacités dans `_meta` de chaque requête, `server/discover`) et les
 révisions 2025-11-25, 2025-06-18 et 2025-03-26 par `initialize`.
 
 ## Ce que la CLI ne fait pas encore
 
-La CLI appelle chaque route des API par clé de Basalte (état au 2026-11-30). Ce qui suit n'a pas encore de route : il
+La CLI appelle chaque route des API par clé de Basalte (état au 2026-12-01). Ce qui suit n'a pas encore de route : il
 faut passer par l'application, `app.hgdc.ch`. La liste raccourcira à mesure que les routes arrivent.
 
-- **Déploiements** : créer ou supprimer un projet, changer ses réglages de build, ses domaines, son lien avec GitHub ;
-  relire la valeur d'une variable ; annuler ou supprimer un déploiement ; les clés d'API.
+- **Déploiements** : choisir le slug d'un projet ou changer sa branche de production ; son lien avec GitHub ; relire
+  la valeur d'une variable ; créer une clé d'API (la console, ou `basalte login`).
 - **E-mails** : les domaines d'envoi et leur vérification ; renommer ou supprimer une liste, retirer un contact d'une
   liste ; écrire ou changer un modèle ; changer ou supprimer une campagne ; importer des contacts ; les clés d'API.
 - **Surveillance** : créer ou régler une page de statut, ses composants, son domaine propre et ses abonnés ; les canaux
@@ -345,7 +425,7 @@ la lecture seule. Le fichier hérite des droits de `%USERPROFILE%`, que seuls l'
 | 1    | erreur : build raté, déploiement en erreur ou annulé       |
 | 2    | usage : commande ou option inconnue, valeur manquante      |
 | 3    | authentification : clé absente ou refusée (401, 403)       |
-| 4    | introuvable : identifiant inconnu (projet, déploiement, e-mail, contact, campagne, webhook, moniteur, incident) (404) |
+| 4    | introuvable : identifiant inconnu (projet, déploiement, domaine, clé, e-mail, contact, campagne, webhook, moniteur, incident) (404) |
 | 5    | refus de l'API : validation, conflit (autres 4xx)          |
 | 6    | réseau ou serveur : l'API ne répond pas, erreur 5xx, limite de débit (429) |
 
