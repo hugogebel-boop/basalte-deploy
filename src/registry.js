@@ -36,7 +36,16 @@ import {
   TemplatesListCommand,
 } from "./commands/mail-broadcasts.js"
 import { WebhooksAddCommand, WebhooksGetCommand, WebhooksListCommand, webhooksRemove, WebhooksUpdateCommand } from "./commands/mail-webhooks.js"
-import { IncidentsListCommand, MonitorActionCommand, MonitorsListCommand } from "./commands/status.js"
+import { MonitorActionCommand, MonitorsListCommand } from "./commands/status.js"
+import {
+  EventsListCommand,
+  IncidentsCreateCommand,
+  IncidentsGetCommand,
+  IncidentsResolveCommand,
+  IncidentsUpdateCommand,
+  MaintenancesCreateCommand,
+  PagesListCommand,
+} from "./commands/status-incidents.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
@@ -88,7 +97,14 @@ export const COMMANDS = [
   new MonitorsListCommand(),
   new MonitorActionCommand("pause", "Met un moniteur en pause : plus de contrôle ni d'alerte"),
   new MonitorActionCommand("resume", "Reprend la surveillance d'un moniteur en pause"),
-  new IncidentsListCommand(),
+  new EventsListCommand("incidents"),
+  new IncidentsGetCommand(),
+  new IncidentsCreateCommand(),
+  new IncidentsUpdateCommand(),
+  new IncidentsResolveCommand(),
+  new EventsListCommand("maintenances"),
+  new MaintenancesCreateCommand(),
+  new PagesListCommand(),
 ]
 
 /**
