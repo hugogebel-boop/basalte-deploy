@@ -1,10 +1,12 @@
 // Mère des commandes qui parlent à l'API par clé d'un module (`host`, `mail`, `status`) : l'option --api, la clé du
 // module et le client sous `/api/v1/<module>`. `ProjectCommand` y ajoute le projet de Déploiements (`resolveProject` de link.js) et le
-// client de l'API de build. Une fille ne définit que `run`.
+// client de l'API de build. Une fille ne définit que `run`. Ici aussi, ce que plusieurs familles partagent : la
+// pagination, l'argument `<id>`, la suppression confirmée.
 
 import { createClient, createHttp, DEFAULT_API } from "./api.js"
 import { Command, stringOf } from "./command.js"
 import { resolveProject } from "./link.js"
+import { confirm, YES } from "./stdin.js"
 import { requireToken } from "./token.js"
 
 export class ApiCommand extends Command {
@@ -37,6 +39,56 @@ export class ApiCommand extends Command {
   /** Le client du module. @param {import("./command.js").Context} ctx @param {import("./command.js").Values} values */
   http(ctx, values) {
     return createHttp({ ...this.access(ctx, values), base: `/api/v1/${this.product}` })
+  }
+}
+
+/** @typedef {Record<string, import("./command.js").OptionSpec>} Options */
+
+/**
+ * Pagination d'une liste : E-mails rend la page suivante par `--after`, Surveillance et Déploiements par `--cursor`.
+ * @param {"after" | "cursor"} next
+ * @returns {Options}
+ */
+export const paging = (next) => ({
+  limit: { type: "string", description: "nombre d'éléments par page, de 1 à 100" },
+  [next]: { type: "string", description: "curseur de la page suivante, donné par la page précédente" },
+})
+
+/** L'argument `<id>` d'une commande. @param {string} description */
+export const idArg = (description) => [{ name: "id", description }]
+
+/**
+ * Retrait d'une ressource par `DELETE <chemin>/{id}` : confirmation (ou `--yes`), puis une phrase. Contacts et
+ * webhooks d'E-mails, moniteurs de Surveillance.
+ */
+export class DeleteCommand extends ApiCommand {
+  /**
+   * @param {"mail" | "status"} product
+   * @param {{ name: string, path: string, what: string, list: string }} spec `what` : « le contact », `list` : la
+   *   commande qui donne les identifiants
+   */
+  constructor(product, spec) {
+    super(product, {
+      name: spec.name,
+      effect: "destructive",
+      summary: `Supprime ${spec.what}, sans retour possible (DELETE /api/v1/${product}${spec.path}/{id}).`,
+      args: idArg(`identifiant (\`basalte ${spec.list}\`)`),
+      options: { yes: YES },
+      examples: [`basalte ${spec.name} <id>`, `basalte ${spec.name} <id> --yes --json`],
+    })
+    this.path = spec.path
+    this.what = spec.what
+  }
+
+  /** @param {import("./command.js").Context} ctx @param {import("./command.js").Values} values */
+  async run(ctx, values) {
+    const id = this.need(values, "id")
+    const http = this.http(ctx, values)
+    await confirm(ctx, values, `Supprimer ${this.what} ${id} ? Rien ne le rendra.`, this.name)
+    // Rejouée après une panne, la suppression répondrait 404 : seul un 429 se rejoue.
+    const done = /** @type {Record<string, unknown>} */ (await http(`${this.path}/${encodeURIComponent(id)}`, { method: "DELETE", retry: "refused" }))
+    ctx.output.done(done, `${id} supprimé.`)
+    return 0
   }
 }
 

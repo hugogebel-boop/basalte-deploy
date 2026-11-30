@@ -64,6 +64,20 @@ export class Output {
   }
 
   /**
+   * Une ressource. JSON : l'objet de l'API tel quel. Texte : une ligne « libellé : valeur » par champ, alignées, sur
+   * stdout ; une valeur absente (null, vide, liste vide) ne fait pas de ligne. `more` suit après une ligne vide (un corps, une liste).
+   * @param {Record<string, unknown>} data
+   * @param {[string, unknown][]} pairs
+   * @param {string[]} [more]
+   */
+  fields(data, pairs, more = []) {
+    const shown = pairs.filter(([, value]) => value !== null && value !== undefined && value !== "" && !(Array.isArray(value) && !value.length))
+    const width = Math.max(...shown.map(([label]) => label.length))
+    const lines = shown.map(([label, value]) => `${label.padEnd(width)} : ${Array.isArray(value) ? value.join(", ") : String(value)}`)
+    this.result(data, [...lines, ...(more.length ? ["", ...more] : [])].join("\n"))
+  }
+
+  /**
    * Le résultat d'une commande sans donnée à rendre : en texte, une phrase sur stderr.
    * @param {Record<string, unknown>} data
    * @param {string} message

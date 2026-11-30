@@ -22,7 +22,7 @@ function exitOf(status, retryAfter) {
       exit: EXIT.auth,
       remedy: "Vérifie la clé et ses portées : BASALTE_TOKEN (BASALTE_MAIL_TOKEN, BASALTE_STATUS_TOKEN pour mail et status), ou reconnecte-toi : `basalte login`.",
     }
-  if (status === 404) return { exit: EXIT.notFound, remedy: "Vérifie l'identifiant demandé (projet, déploiement, e-mail, moniteur)." }
+  if (status === 404) return { exit: EXIT.notFound, remedy: "Vérifie l'identifiant demandé (projet, déploiement, e-mail, contact, campagne, webhook, moniteur, incident)." }
   return { exit: EXIT.refused, remedy: "Corrige la demande d'après le motif ci-dessus." }
 }
 
@@ -91,7 +91,8 @@ export async function problemOf(response) {
     for (const [field, message] of Object.entries(body.errors)) errors[field] = String(message)
   }
   const lines = [`Refus de l'API (${response.status}${code ? `, ${code}` : ""}) : ${detail || response.statusText || "sans détail"}`]
-  for (const [field, message] of Object.entries(errors ?? {})) lines.push(`  - ${field} : ${message}`)
+  // Un refus du corps entier (« Donner soit `url`, soit `heartbeat` ») arrive sous le champ vide.
+  for (const [field, message] of Object.entries(errors ?? {})) lines.push(`  - ${field || "corps"} : ${message}`)
   const retryAfter = retryAfterOf(response)
   return new ApiError(lines.join("\n"), {
     status: response.status,

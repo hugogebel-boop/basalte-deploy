@@ -4,7 +4,13 @@
 import { readFileSync } from "node:fs"
 
 import { DeployCommand } from "./commands/deploy.js"
-import { DeploymentsGetCommand, DeploymentsListCommand, ProjectsListCommand, PromoteCommand, RollbackCommand } from "./commands/deployments.js"
+import {
+  DeploymentsGetCommand,
+  DeploymentsListCommand,
+  ProjectsListCommand,
+  PromoteCommand,
+  RollbackCommand,
+} from "./commands/deployments.js"
 import { EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
 import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
@@ -83,22 +89,86 @@ export function findCommand(argv) {
   throw usageError(`Commande inconnue : ${words.join(" ")}.`, family.length ? `Commandes proches : ${family.join(", ")}.` : undefined)
 }
 
+/** La famille d'une commande : son nom sans le dernier mot (`mail contacts`), ou le mot seul (`deploy`). @param {string} name */
+const familyOf = (name) => (name.includes(" ") ? name.slice(0, name.lastIndexOf(" ")) : name)
+
+/** L'aide générale, par produit ; une ligne par famille. */
+const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
+  [
+    "Déploiements",
+    [
+      ["deploy", "construit et déploie"],
+      ["projects", "projets que la clé voit, réglages de build"],
+      ["deployments", "déploiements, mise en production, retour arrière"],
+      ["logs", "journal d'un déploiement"],
+      ["env", "variables d'environnement"],
+    ],
+  ],
+  [
+    "E-mails",
+    [
+      ["mail", "e-mails envoyés ou programmés"],
+      ["mail contacts", "contacts"],
+      ["mail lists", "listes de contacts"],
+      ["mail templates", "modèles, en lecture"],
+      ["mail broadcasts", "campagnes"],
+      ["mail webhooks", "webhooks"],
+    ],
+  ],
+  [
+    "Surveillance",
+    [
+      ["status monitors", "moniteurs"],
+      ["status incidents", "incidents et leurs mises à jour"],
+      ["status maintenances", "maintenances"],
+      ["status pages", "pages de statut"],
+    ],
+  ],
+  [
+    "Clé, dossier et agent",
+    [
+      ["whoami", "la clé utilisée"],
+      ["login", "se connecter"],
+      ["logout", "se déconnecter"],
+      ["link", "lier le dossier à un projet"],
+      ["unlink", "retirer le lien"],
+      ["mcp", "serveur MCP pour un agent"],
+    ],
+  ],
+])
+
+// Toute commande a sa ligne dans l'aide : une famille oubliée casse au chargement, donc dans les tests.
+for (const command of COMMANDS) {
+  if (!SECTIONS.some(([, families]) => families.some(([family]) => family === familyOf(command.name))))
+    throw new Error(`Commande sans famille dans l'aide : ${command.name}.`)
+}
+
+/** Les verbes d'une famille entre parenthèses, « (list, get, add) » ; rien pour une commande seule (`deploy`). @param {string} family */
+function verbsOf(family) {
+  const verbs = COMMANDS.filter((command) => command.name !== family && familyOf(command.name) === family).map((command) => command.name.slice(family.length + 1))
+  return verbs.length ? ` (${verbs.join(", ")})` : ""
+}
+
 const KEY_HELP = [
   "Clé : BASALTE_TOKEN, BASALTE_TOKEN_FILE, ou le fichier écrit par `basalte login`. Jamais en option.",
   "Les commandes mail et status lisent d'abord BASALTE_MAIL_TOKEN et BASALTE_STATUS_TOKEN.",
   "Projet : --project, sinon BASALTE_PROJECT, sinon le .basalte/project.json le plus proche (`basalte link`).",
 ].join("\n")
-const WIDTH = Math.max(...COMMANDS.map((command) => command.name.length)) + 2
 
 export function helpText() {
+  const width = Math.max(...SECTIONS.flatMap(([, families]) => families.map(([family]) => family.length))) + 2
   return [
     `basalte ${VERSION} : la CLI de Basalte.`,
     "",
     "Utilisation : basalte <commande> [options]",
     "",
-    "Commandes :",
-    ...COMMANDS.map((command) => `  ${command.name.padEnd(WIDTH)} ${command.summary}`),
-    "",
+    ...SECTIONS.flatMap(([title, families]) => [
+      `${title} :`,
+      ...families
+        .filter(([family]) => COMMANDS.some((command) => familyOf(command.name) === family))
+        .map(([family, summary]) => `  ${family.padEnd(width)} ${summary}${verbsOf(family)}`),
+      "",
+    ]),
     "Options de toutes les commandes :",
     ...Object.entries(COMMON).map(([name, spec]) => `  --${name.padEnd(8)} ${spec.description}${spec.env ? ` (ou ${spec.env})` : ""}`),
     "  --version  affiche la version",
@@ -107,6 +177,35 @@ export function helpText() {
     "",
     "Codes de sortie :",
     ...EXIT_HELP.map(([code, meaning]) => `  ${code}  ${meaning}`),
+    "",
+    "Aide d'une famille : basalte mail contacts --help ; d'une commande : basalte <commande> --help",
+  ].join("\n")
+}
+
+/**
+ * Les commandes d'une famille (`basalte mail --help`, `basalte status monitors --help`), ou `undefined` si la ligne
+ * nomme une commande ou rien de connu.
+ * @param {string[]} argv
+ */
+export function familyCommands(argv) {
+  /** @type {string[]} */
+  const words = []
+  for (const word of argv) {
+    if (word.startsWith("-")) break
+    words.push(word)
+  }
+  if (!words.length || COMMANDS.some((command) => command.name === words.slice(0, command.name.split(" ").length).join(" "))) return undefined
+  const prefix = `${words.join(" ")} `
+  const found = COMMANDS.filter((command) => command.name.startsWith(prefix))
+  return found.length ? found : undefined
+}
+
+/** L'aide d'une famille. @param {ReturnType<typeof familyCommands> & {}} commands */
+export function familyHelpText(commands) {
+  const width = Math.max(...commands.map((command) => command.name.length + command.usageArgs().length)) + 2
+  return [
+    "Commandes :",
+    ...commands.map((command) => `  ${`${command.name}${command.usageArgs()}`.padEnd(width)} ${command.summary}`),
     "",
     "Aide d'une commande : basalte <commande> --help",
   ].join("\n")

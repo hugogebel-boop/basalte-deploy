@@ -3,7 +3,7 @@
 import { parseStrict } from "./command.js"
 import { EXIT, usageError } from "./errors.js"
 import { Output } from "./output.js"
-import { describeAll, findCommand, helpText, VERSION } from "./registry.js"
+import { describeAll, familyCommands, familyHelpText, findCommand, helpText, VERSION } from "./registry.js"
 
 /**
  * @param {string[]} argv arguments après le nom du programme
@@ -21,6 +21,11 @@ export async function main(argv) {
   try {
     const [name] = argv
     if (name === undefined || name.startsWith("-")) return global(argv, output)
+    const family = argv.includes("--help") || argv.includes("-h") ? familyCommands(argv) : undefined
+    if (family) {
+      output.stdout.write(output.json ? `${JSON.stringify({ commands: family.map((command) => command.describe()) })}\n` : `${familyHelpText(family)}\n`)
+      return 0
+    }
     const { command, rest } = findCommand(argv)
     const values = command.parse(rest)
     if (values.help) {
