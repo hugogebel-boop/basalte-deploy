@@ -2,7 +2,7 @@
 // login, whoami, logout.
 
 import assert from "node:assert/strict"
-import { mkdtemp, stat } from "node:fs/promises"
+import { mkdir, mkdtemp, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, it } from "node:test"
@@ -142,10 +142,62 @@ describe("login, whoami, logout", () => {
     assert.equal(result.project.slug, "site")
     for (const output of [login, local, verified]) assert.ok(!output.stdout.includes(token) && !output.stderr.includes(token))
 
-    const logout = await runCli(["logout"], { env })
+    const logout = await runCli(["logout", "--api", server.api], { env })
     assert.equal(logout.code, 0)
-    assert.match(logout.stderr, /Clé retirée/)
+    assert.match(logout.stderr, /Clé révoquée et retirée de ce poste/)
     assert.equal((await runCli(["whoami"], { env })).code, 3)
+  })
+
+  /** @param {string} api @param {string} token @param {string} [module] */
+  async function loggedIn(api, token, module) {
+    const env = await cleanEnv({ BASALTE_API: api })
+    const dir = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "basalte")
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, "auth.json"), JSON.stringify(module ? { token, module } : { token }))
+    return { env, file: join(dir, "auth.json") }
+  }
+  const revokes = (/** @type {{ calls: Array<{ path: string, auth: string | undefined }> }} */ server) =>
+    server.calls.filter((call) => call.path === "/api/v1/device/revoke")
+
+  it("logout révoque la clé enregistrée : 204 révoquée, 401 déjà invalide ; le fichier part dans les deux cas", async () => {
+    const server = await api()
+    const ok = await loggedIn(server.api, KEY, "mail")
+    const revoked = await runCli(["logout", "--json"], { env: ok.env })
+    assert.equal(revoked.code, 0, revoked.stderr)
+    assert.deepEqual(onlyJson(revoked.stdout), { ok: true, removed: true, revoked: true })
+    assert.equal(revokes(server)[0]?.auth, `Bearer ${KEY}`)
+    await assert.rejects(stat(ok.file))
+
+    const stale = await loggedIn(server.api, "hgdc_mail_revoquee_0000")
+    const invalid = await runCli(["logout"], { env: stale.env })
+    assert.equal(invalid.code, 0)
+    assert.match(invalid.stderr, /déjà plus valable\. Retirée de ce poste/)
+    await assert.rejects(stat(stale.file))
+  })
+
+  it("logout sans la route (404) ou sans réseau : retire la clé, dit qu'elle reste active, revoked: false", async () => {
+    const server = await api({ override: (req) => (req.path === "/api/v1/device/revoke" ? { status: 404, json: {} } : undefined) })
+    for (const address of [server.api, "http://127.0.0.1:9"]) {
+      const { env, file } = await loggedIn(address, KEY, "status")
+      const json = await runCli(["logout", "--json"], { env })
+      assert.equal(json.code, 0, json.stderr)
+      assert.deepEqual(onlyJson(json.stdout), { ok: true, removed: true, revoked: false })
+      await assert.rejects(stat(file))
+      const again = await loggedIn(address, KEY, "status")
+      const text = await runCli(["logout"], { env: again.env })
+      assert.equal(text.code, 0)
+      assert.match(text.stderr, /toujours active.*app\.hgdc\.ch, page « Clés d'API » du module Surveillance/)
+    }
+    assert.equal(revokes(server).length, 2)
+  })
+
+  it("logout ne révoque jamais BASALTE_TOKEN", async () => {
+    const server = await api()
+    const env = await cleanEnv({ BASALTE_API: server.api, BASALTE_TOKEN: KEY })
+    const out = await runCli(["logout", "--json"], { env })
+    assert.equal(out.code, 0)
+    assert.deepEqual(onlyJson(out.stdout), { ok: true, removed: false, revoked: false })
+    assert.equal(server.calls.length, 0)
   })
 
   it("refuse login sans --token-stdin et une entrée vide (2)", async () => {

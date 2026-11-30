@@ -114,6 +114,26 @@ export async function deviceLogin(options) {
 }
 
 /**
+ * Révoque la clé qui appelle (`POST /api/v1/device/revoke`). Rend `revoked` (204), `invalid` (401 : déjà révoquée ou
+ * inconnue), ou `unknown` : route absente, autre statut ou panne réseau, la clé reste peut-être active.
+ * @param {{ api: string, token: string, fetch?: typeof fetch, userAgent?: string }} options
+ * @returns {Promise<"revoked" | "invalid" | "unknown">}
+ */
+export async function revokeKey(options) {
+  try {
+    const response = await (options.fetch ?? fetch)(`${options.api.replace(/\/+$/, "")}/api/v1/device/revoke`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${options.token}`, "user-agent": options.userAgent ?? "basalte" },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
+    await response.body?.cancel()
+    return response.status === 204 ? "revoked" : response.status === 401 ? "invalid" : "unknown"
+  } catch {
+    return "unknown"
+  }
+}
+
+/**
  * Ouvre l'adresse dans le navigateur, sans shell : l'adresse vient de l'API, elle ne passe jamais par un interpréteur.
  * Seules les adresses https (http pour localhost) s'ouvrent. Rend `false` si rien n'a été lancé.
  * @param {string} address

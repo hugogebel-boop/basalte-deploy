@@ -99,7 +99,7 @@ Avec l'ancien nom : `npx -p basalte basalte-deploy --project mon-site`.
 | `basalte deploy`                 | construit et déploie (`--project`, `--prod`, `--branch`, `--cwd`, `--api`)                 |
 | `basalte whoami`                 | dit quelle clé est utilisée, masquée, et d'où elle vient                                    |
 | `basalte login`                  | se connecte par l'application et enregistre la clé reçue (`--no-browser`, `--token-stdin`) |
-| `basalte logout`                 | retire la clé enregistrée                                                                  |
+| `basalte logout`                 | révoque la clé enregistrée et la retire du poste (`--api`)                                 |
 | `basalte projects list`          | liste les projets que la clé voit                                                          |
 | `basalte deployments list`       | liste les déploiements, « en ligne » marque la production (`--project`, `--target`, `--limit`, `--cursor`) |
 | `basalte deployments promote <id>` | met un déploiement prêt en production (`--project`, `--yes`)                        |
@@ -211,6 +211,11 @@ sortie ne montre jamais la clé, seulement son préfixe et ses quatre derniers c
 ```sh
 doppler secrets get BASALTE_TOKEN --plain | basalte login --token-stdin
 ```
+
+`basalte logout` révoque la clé enregistrée (`POST /api/v1/device/revoke`), puis retire le fichier. Une clé de
+`BASALTE_TOKEN` n'est jamais révoquée. Si l'API ne répond pas ou ne connaît pas encore cette route, le fichier part
+quand même, la commande sort en 0 et dit que la clé reste active (`"revoked": false` en `--json`) : révoque-la dans
+l'application, page « Clés d'API » du module.
 
 Le fichier est créé en mode `600` dans un dossier `700`. Sous Windows, ce mode n'a pas d'effet : Node n'y règle que
 la lecture seule. Le fichier hérite des droits de `%USERPROFILE%`, que seuls l'utilisateur, les administrateurs et
