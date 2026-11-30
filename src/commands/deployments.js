@@ -62,9 +62,6 @@ export class DeploymentsListCommand extends ProjectCommand {
   }
 }
 
-/** Pages de 100 lues au plus pour trouver la branche et le commit d'un déploiement (`deployments get`). */
-const SCAN_PAGES = 5
-
 /**
  * Un nombre de secondes positif, ou une erreur d'usage.
  * @param {import("../command.js").Values[string]} value
@@ -103,10 +100,10 @@ export class DeploymentsGetCommand extends ProjectCommand {
     const timeout = seconds(values.timeout, 900, "timeout")
     const client = this.client(ctx, values)
     const { output } = ctx
-    let state = /** @type {State} */ (await client.state(id))
+    let state = /** @type {Deployment} */ (await client.state(id))
     if (values.wait) {
       const deadline = Date.now() + timeout * 1000
-      for (let seen = ""; !state.done; state = /** @type {State} */ (await client.state(id))) {
+      for (let seen = ""; !state.done; state = /** @type {Deployment} */ (await client.state(id))) {
         if (state.status !== seen && !output.json) output.info(`${state.id} : ${state.status}`)
         seen = state.status
         if (Date.now() + interval > deadline)
@@ -117,11 +114,7 @@ export class DeploymentsGetCommand extends ProjectCommand {
       }
     }
 
-    // La route d'un déploiement ne rend ni la branche, ni le commit, ni la production : ils viennent de la liste.
-    const listed = await findListed(client, state.id)
-    if (!listed && !output.json)
-      output.info(`Branche et commit inconnus : ${state.id} n'est pas parmi les ${SCAN_PAGES * 100} derniers déploiements.`)
-    const deployment = { ...state, production: listed?.production ?? null, branch: listed?.branch ?? null, commitSha: listed?.commitSha ?? null }
+    const deployment = state
     /** @type {[string, string][]} */
     const rows = [
       ["id", deployment.id],
@@ -136,26 +129,6 @@ export class DeploymentsGetCommand extends ProjectCommand {
     output.result(deployment, rows.map(([key, value]) => `${key.padEnd(8)} ${value}`).join("\n"))
     return values.wait && deployment.status !== "ready" ? EXIT.error : EXIT.ok
   }
-}
-
-/**
- * Le déploiement dans les `SCAN_PAGES` premières pages de la liste, ou `undefined`.
- * @param {import("../api.js").Client} client
- * @param {string} id
- * @returns {Promise<Deployment | undefined>}
- */
-async function findListed(client, id) {
-  /** @type {string | undefined} */
-  let cursor
-  for (let page = 0; page < SCAN_PAGES; page++) {
-    const { data, has_more, next_cursor } = /** @type {{ data: Deployment[], has_more: boolean, next_cursor: string | null }} */ (
-      await client.deployments({ limit: "100", cursor })
-    )
-    const found = data.find((d) => d.id === id)
-    if (found || !has_more || !next_cursor) return found
-    cursor = next_cursor
-  }
-  return undefined
 }
 
 export class PromoteCommand extends ProjectCommand {

@@ -117,7 +117,7 @@ export async function fakeApi(options = {}) {
         res.end(round.map((line) => JSON.stringify(line)).join("\n") + "\n")
         return
       }
-      if (path === "/deployments/dpl_1") return send(200, state)
+      if (path === "/deployments/dpl_1") return send(200, { ...state, production: true, branch: "main", commitSha: null })
       const product = productAnswer(seen)
       if (product) return send(product.status ?? 200, product.json)
       return send(404, { title: "Introuvable", status: 404 })
