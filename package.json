@@ -1,12 +1,13 @@
 {
-  "name": "basalte-deploy",
-  "version": "0.1.2",
-  "description": "Construit un projet et le déploie sur Déploiements (Basalte).",
+  "name": "basalte",
+  "version": "0.2.0",
+  "description": "La CLI de Basalte : déploie un projet sur Déploiements.",
   "private": true,
   "license": "MIT",
   "type": "module",
   "bin": {
-    "basalte-deploy": "src/cli.js"
+    "basalte": "src/cli.js",
+    "basalte-deploy": "src/alias.js"
   },
   "files": [
     "src",

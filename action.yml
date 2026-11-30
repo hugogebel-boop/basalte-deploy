@@ -66,4 +66,4 @@ runs:
         args=(--cwd "$BASALTE_CWD")
         [ "$BASALTE_PRODUCTION" = true ] && args+=(--prod)
         # exec : node est le processus de l'étape et reçoit lui-même le signal d'une annulation.
-        exec node "$GITHUB_ACTION_PATH/src/cli.js" "${args[@]}"
+        exec node "$GITHUB_ACTION_PATH/src/cli.js" deploy "${args[@]}"

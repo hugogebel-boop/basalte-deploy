@@ -1,6 +1,11 @@
-// Clé du projet : par un fichier (l'action, qui la garde hors de l'environnement), sinon par BASALTE_TOKEN (un poste).
+// La clé, de trois sources dans cet ordre : un fichier passé par l'action (BASALTE_TOKEN_FILE), la variable
+// BASALTE_TOKEN, le fichier écrit par `basalte login`. Jamais en option : une option se lit dans la liste des processus.
 
-import { readFileSync, rmSync } from "node:fs"
+import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { homedir } from "node:os"
+import { dirname, join } from "node:path"
+
+import { BasalteError, EXIT } from "./errors.js"
 
 /**
  * Lit la clé. `BASALTE_TOKEN_FILE` d'abord : le fichier est retiré aussitôt lu, même vide ou illisible.
@@ -15,6 +20,78 @@ export function tokenOf(env) {
   } finally {
     rmSync(file, { force: true })
   }
+}
+
+/**
+ * Fichier de la connexion : `$XDG_CONFIG_HOME/basalte/auth.json`, sinon `~/.config/basalte/auth.json`.
+ * @param {NodeJS.ProcessEnv} env
+ */
+export const authFile = (env) => join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "basalte", "auth.json")
+
+/**
+ * La clé et d'où elle vient, ou `undefined`.
+ * @param {NodeJS.ProcessEnv} env
+ * @returns {{ token: string, source: string } | undefined}
+ */
+export function findToken(env) {
+  const fromEnv = tokenOf(env)
+  if (fromEnv) return { token: fromEnv, source: env.BASALTE_TOKEN_FILE ? "BASALTE_TOKEN_FILE" : "BASALTE_TOKEN" }
+  if (env.BASALTE_TOKEN_FILE) return undefined // l'action a donné un fichier vide : ne pas chercher ailleurs
+  const file = authFile(env)
+  /** @type {unknown} */
+  let saved
+  try {
+    saved = JSON.parse(readFileSync(file, "utf8"))
+  } catch {
+    return undefined
+  }
+  const token = saved && typeof saved === "object" && "token" in saved ? saved.token : undefined
+  return typeof token === "string" && token ? { token, source: file } : undefined
+}
+
+/** La clé, ou une erreur d'authentification (code 3). @param {NodeJS.ProcessEnv} env */
+export function requireToken(env) {
+  const found = findToken(env)
+  if (found) return found
+  throw new BasalteError("auth_missing", "Aucune clé trouvée.", {
+    remedy: "Pose la clé dans BASALTE_TOKEN, ou enregistre-la : `basalte login --token-stdin`.",
+    exit: EXIT.auth,
+  })
+}
+
+/**
+ * Écrit la clé, lisible par son seul propriétaire (dossier 700, fichier 600). Sous Windows, Node ne règle que la
+ * lecture seule : le fichier hérite des droits du dossier de l'utilisateur (README).
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string} token
+ */
+export function saveToken(env, token) {
+  const file = authFile(env)
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
+  writeFileSync(file, `${JSON.stringify({ token })}\n`, { mode: 0o600 })
+  chmodSync(file, 0o600) // un fichier déjà là garde ses droits à l'écriture
+  return file
+}
+
+/** Rend `true` si un fichier a été retiré. @param {NodeJS.ProcessEnv} env */
+export function removeToken(env) {
+  const file = authFile(env)
+  try {
+    rmSync(file)
+    return true
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return false
+    throw error
+  }
+}
+
+/**
+ * La clé masquée : son préfixe de type (`hgdc_host_`) et ses quatre derniers caractères, jamais plus.
+ * @param {string} token
+ */
+export function maskToken(token) {
+  const prefix = /^[a-z]+(?:_[a-z]+)*_/.exec(token)?.[0] ?? ""
+  return token.length - prefix.length >= 12 ? `${prefix}…${token.slice(-4)}` : `${prefix}…`
 }
 
 /**

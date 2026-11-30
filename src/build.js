@@ -9,8 +9,19 @@ import { isAbsolute, join, resolve, sep } from "node:path"
 /** Version de la CLI Vercel qui construit, la même que les workflows de Basalte. */
 export const VERCEL_VERSION = "63.1.2"
 
-/** Variables jamais transmises au build. */
-const WITHHELD = ["BASALTE_TOKEN", "BASALTE_TOKEN_FILE", "INPUT_TOKEN", "VERCEL_TOKEN", "VERCEL_ORG_ID", "VERCEL_PROJECT_ID"]
+/**
+ * Variables jamais transmises au build. `npm_config_package` : posée par `npx -p …` (l'alias `basalte-deploy`),
+ * elle ferait chercher `vercel` dans le paquet de la CLI au lieu de l'installer.
+ */
+const WITHHELD = [
+  "BASALTE_TOKEN",
+  "BASALTE_TOKEN_FILE",
+  "INPUT_TOKEN",
+  "VERCEL_TOKEN",
+  "VERCEL_ORG_ID",
+  "VERCEL_PROJECT_ID",
+  "npm_config_package",
+]
 
 /**
  * @typedef {{ id: string, framework: string | null, rootDirectory: string | null, installCommand: string | null,
