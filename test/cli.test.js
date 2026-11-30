@@ -45,7 +45,8 @@ describe("aide", () => {
       all.commands.map((/** @type {{ name: string }} */ command) => command.name),
       [
         "deploy", "whoami", "login", "logout", "link", "unlink", "projects list", "projects get", "deployments list",
-        "deployments get", "deployments promote", "deployments rollback", "logs", "env list", "env set", "env remove",
+        "deployments get", "deployments promote", "deployments rollback", "domains list", "domains get", "domains add",
+        "domains check", "domains set", "domains remove", "logs", "env list", "env set", "env remove",
         "mail send", "mail list", "mail get", "mail cancel", "mail reschedule", "mail contacts list",
         "mail contacts get", "mail contacts add", "mail contacts update", "mail contacts remove", "mail lists list",
         "mail lists add", "mail templates list", "mail templates get", "mail broadcasts list", "mail broadcasts get",

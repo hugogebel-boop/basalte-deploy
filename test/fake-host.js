@@ -1,0 +1,86 @@
+// Les réponses de la fausse API pour la gestion d'un projet de Déploiements au-delà de l'API de build : domaines,
+// projets, gestes sur un déploiement, journal du coffre, clés. Chemins sous `/api/v1/host/projects/:project` sans ce
+// préfixe (`/domains`), ou entiers hors d'un projet (`/api/v1/host/keys`). Formes reprises de
+// `shared/host/build.openapi.json` du module `id` de basalte.
+
+/** @typedef {{ method: string, path: string, body: Buffer, query: URLSearchParams }} Request */
+
+/** Un domaine racine en attente : la preuve TXT à créer, un A faux (une ancienne adresse), un AAAA facultatif. */
+export const DOMAIN = {
+  id: "dom_1",
+  hostname: "exemple.ch",
+  status: "pending",
+  redirectTo: null,
+  redirectStatus: null,
+  gitBranch: null,
+  certificate: null,
+  lastCheckedAt: null,
+  apex: true,
+  foreign: [{ type: "A", value: "192.0.2.10" }],
+  records: [
+    { type: "TXT", name: "_hgdc.exemple.ch", value: "hgdc-verification=abc123", ok: false, state: "missing" },
+    { type: "A", name: "exemple.ch", value: "62.83.79.79", ok: false, state: "wrong" },
+    { type: "AAAA", name: "exemple.ch", value: "2a03:4000::1", ok: false, state: "optional" },
+  ],
+}
+
+/** Le même domaine, vérifié, certificat émis. */
+export const VERIFIED = {
+  ...DOMAIN,
+  status: "verified",
+  foreign: [],
+  lastCheckedAt: Date.UTC(2026, 11, 1, 9),
+  certificate: { status: "issued", issuer: "Let's Encrypt", expiresAt: Date.UTC(2027, 2, 1), checkedAt: Date.UTC(2026, 11, 1, 9), attempts: 1 },
+  records: DOMAIN.records.map((record) => ({ ...record, ok: true, state: "ok" })),
+}
+
+/** Le `www.` d'un domaine racine, en redirection permanente vers lui. */
+const WWW = {
+  ...DOMAIN,
+  id: "dom_2",
+  hostname: "www.exemple.ch",
+  apex: false,
+  foreign: [],
+  redirectTo: "exemple.ch",
+  redirectStatus: 308,
+  records: [{ type: "CNAME", name: "www.exemple.ch", value: "edge.host.hgdc.ch", ok: false, state: "missing" }],
+}
+
+const bodyOf = (/** @type {Request} */ req) => JSON.parse(req.body.toString() || "{}")
+const ok = (/** @type {unknown} */ json) => ({ json })
+const isDomain = (/** @type {string} */ ref) => ref === "exemple.ch" || ref === "dom_1"
+
+/** @type {[RegExp, string, (req: Request, match: RegExpExecArray) => { status?: number, json: unknown } | undefined][]} */
+const ROUTES = [
+  [/^\/domains$/, "GET", () => ok({ data: [DOMAIN, WWW] })],
+  [
+    /^\/domains$/,
+    "POST",
+    (req) => {
+      const { hostname, withWww, ...target } = bodyOf(req)
+      const added = { ...DOMAIN, ...target, hostname }
+      return ok({ data: withWww ? [added, { ...WWW, hostname: `www.${hostname}`, redirectTo: hostname }] : [added] })
+    },
+  ],
+  [/^\/domains\/([^/]+)$/, "GET", (_, [, ref = ""]) => (isDomain(decodeURIComponent(ref)) ? ok(DOMAIN) : undefined)],
+  [
+    /^\/domains\/([^/]+)$/,
+    "PATCH",
+    (req, [, ref = ""]) => {
+      if (!isDomain(decodeURIComponent(ref))) return undefined
+      const { redirectTo = null, redirectStatus, gitBranch = null } = bodyOf(req)
+      return ok({ ...DOMAIN, redirectTo, redirectStatus: redirectTo ? (redirectStatus ?? 308) : null, gitBranch: redirectTo ? null : gitBranch })
+    },
+  ],
+  [/^\/domains\/([^/]+)$/, "DELETE", (_, [, ref = ""]) => (isDomain(decodeURIComponent(ref)) ? ok({ id: "dom_1", deleted: true }) : undefined)],
+  [/^\/domains\/([^/]+)\/check$/, "POST", (_, [, ref = ""]) => (isDomain(decodeURIComponent(ref)) ? ok(DOMAIN) : undefined)],
+]
+
+/** La réponse d'une route de gestion de Déploiements, ou `undefined`. @param {Request} req */
+export function hostAnswer(req) {
+  for (const [pattern, method, answer] of ROUTES) {
+    const match = pattern.exec(req.path)
+    if (match && method === req.method) return answer(req, match)
+  }
+  return undefined
+}

@@ -12,6 +12,7 @@ import {
   PromoteCommand,
   RollbackCommand,
 } from "./commands/deployments.js"
+import { DomainsAddCommand, DomainsCheckCommand, DomainsGetCommand, DomainsListCommand, DomainsRemoveCommand, DomainsSetCommand } from "./commands/domains.js"
 import { EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
 import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
@@ -75,6 +76,12 @@ export const COMMANDS = [
   new DeploymentsGetCommand(),
   new PromoteCommand(),
   new RollbackCommand(),
+  new DomainsListCommand(),
+  new DomainsGetCommand(),
+  new DomainsAddCommand(),
+  new DomainsCheckCommand(),
+  new DomainsSetCommand(),
+  new DomainsRemoveCommand(),
   new LogsCommand(),
   new EnvListCommand(),
   new EnvSetCommand(),
@@ -187,6 +194,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["deploy", "construit et déploie"],
       ["projects", "projets que la clé voit, réglages de build"],
       ["deployments", "déploiements, mise en production, retour arrière"],
+      ["domains", "noms de domaine et enregistrements DNS"],
       ["logs", "journal d'un déploiement"],
       ["env", "variables d'environnement"],
     ],
