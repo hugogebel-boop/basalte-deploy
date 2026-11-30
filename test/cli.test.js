@@ -29,7 +29,7 @@ describe("aide", () => {
     const all = onlyJson(stdout)
     assert.deepEqual(
       all.commands.map((/** @type {{ name: string }} */ command) => command.name),
-      ["deploy", "whoami", "login", "logout", "mail send", "mail list", "mail get", "status monitors list", "status monitors pause", "status monitors resume", "status incidents list"],
+      ["deploy", "whoami", "login", "logout", "projects list", "deployments list", "deployments promote", "deployments rollback", "logs", "env list", "env set", "env remove", "mail send", "mail list", "mail get", "status monitors list", "status monitors pause", "status monitors resume", "status incidents list"],
     )
     assert.deepEqual(
       all.exitCodes.map((/** @type {{ code: number }} */ exit) => exit.code),

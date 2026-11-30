@@ -1,19 +1,10 @@
 import { Command } from "../command.js"
 import { usageError } from "../errors.js"
+import { readStdin } from "../stdin.js"
 import { maskToken, removeToken, saveToken } from "../token.js"
 
 /** Taille au-delà de laquelle l'entrée n'est pas une clé : on s'arrête de lire. */
 const MAX_TOKEN_BYTES = 4096
-
-/** @param {NodeJS.ReadableStream} stdin */
-async function readAll(stdin) {
-  let text = ""
-  for await (const chunk of stdin) {
-    text += chunk.toString()
-    if (text.length > MAX_TOKEN_BYTES) throw usageError("L'entrée est trop longue pour une clé.")
-  }
-  return text.trim()
-}
 
 export class LoginCommand extends Command {
   constructor() {
@@ -29,7 +20,7 @@ export class LoginCommand extends Command {
   async run(ctx, values) {
     if (!values["token-stdin"]) throw usageError("Passe la clé par l'entrée standard : `basalte login --token-stdin`.")
     if (ctx.stdin.isTTY && !ctx.output.json) ctx.output.info("Colle la clé, puis Entrée et Ctrl-D (Ctrl-Z sous Windows).")
-    const token = await readAll(ctx.stdin)
+    const token = (await readStdin(ctx.stdin, MAX_TOKEN_BYTES, "L'entrée est trop longue pour une clé.")).trim()
     if (!token || /\s/.test(token)) throw usageError("Aucune clé valable sur l'entrée standard.")
     const file = saveToken(ctx.env, token)
     const key = maskToken(token)

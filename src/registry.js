@@ -4,6 +4,9 @@
 import { readFileSync } from "node:fs"
 
 import { DeployCommand } from "./commands/deploy.js"
+import { DeploymentsListCommand, ProjectsListCommand, PromoteCommand, RollbackCommand } from "./commands/deployments.js"
+import { EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
+import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
 import { MailGetCommand, MailListCommand, MailSendCommand } from "./commands/mail.js"
 import { IncidentsListCommand, MonitorActionCommand, MonitorsListCommand } from "./commands/status.js"
@@ -16,6 +19,14 @@ export const COMMANDS = [
   new WhoamiCommand(),
   new LoginCommand(),
   new LogoutCommand(),
+  new ProjectsListCommand(),
+  new DeploymentsListCommand(),
+  new PromoteCommand(),
+  new RollbackCommand(),
+  new LogsCommand(),
+  new EnvListCommand(),
+  new EnvSetCommand(),
+  new EnvRemoveCommand(),
   new MailSendCommand(),
   new MailListCommand(),
   new MailGetCommand(),

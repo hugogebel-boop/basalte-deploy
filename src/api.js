@@ -190,6 +190,19 @@ export function createClient(options) {
       call(`/builds/${encodeURIComponent(build)}/logs`, { method: "POST", json: { lines }, retry: "refused" }),
     /** @param {string} build @param {{ message?: string, canceled?: boolean }} body */
     failBuild: (build, body) => call(`/builds/${encodeURIComponent(build)}/fail`, { method: "POST", json: body }),
+    // Gestion du projet (`basalte deployments`, `env`, `logs`). Un retour arrière ou un retrait rejoué après une
+    // panne ferait un second changement : seul un 429 se rejoue. Poser une variable ou promouvoir donne le même état.
+    /** @param {Record<string, string | undefined>} query */
+    deployments: (query) => call("/deployments", { query }),
+    /** @param {string} id */
+    promote: (id) => call(`/deployments/${encodeURIComponent(id)}/promote`, { method: "POST" }),
+    /** @param {{ deployment?: string }} body */
+    rollback: (body) => call("/rollback", { method: "POST", json: body, retry: "refused" }),
+    envVars: () => call("/env/vars"),
+    /** @param {unknown} body */
+    setEnv: (body) => call("/env", { method: "POST", json: body }),
+    /** @param {string} id */
+    removeEnv: (id) => call(`/env/${encodeURIComponent(id)}`, { method: "DELETE", retry: "refused" }),
   }
 }
 
