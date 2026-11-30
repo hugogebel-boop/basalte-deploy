@@ -36,7 +36,14 @@ import {
   TemplatesListCommand,
 } from "./commands/mail-broadcasts.js"
 import { WebhooksAddCommand, WebhooksGetCommand, WebhooksListCommand, webhooksRemove, WebhooksUpdateCommand } from "./commands/mail-webhooks.js"
-import { MonitorActionCommand, MonitorsListCommand } from "./commands/status.js"
+import {
+  MonitorActionCommand,
+  MonitorsCreateCommand,
+  monitorsDelete,
+  MonitorsGetCommand,
+  MonitorsListCommand,
+  MonitorsUpdateCommand,
+} from "./commands/status.js"
 import {
   EventsListCommand,
   IncidentsCreateCommand,
@@ -95,6 +102,10 @@ export const COMMANDS = [
   new WebhooksUpdateCommand(),
   webhooksRemove(),
   new MonitorsListCommand(),
+  new MonitorsGetCommand(),
+  new MonitorsCreateCommand(),
+  new MonitorsUpdateCommand(),
+  monitorsDelete(),
   new MonitorActionCommand("pause", "Met un moniteur en pause : plus de contrôle ni d'alerte"),
   new MonitorActionCommand("resume", "Reprend la surveillance d'un moniteur en pause"),
   new EventsListCommand("incidents"),
