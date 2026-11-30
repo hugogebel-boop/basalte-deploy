@@ -3,7 +3,7 @@
 // client de l'API de build. Une fille ne définit que `run`. Ici aussi, ce que plusieurs familles partagent : la
 // pagination, l'argument `<id>`, la suppression confirmée.
 
-import { createClient, createHttp, DEFAULT_API } from "./api.js"
+import { ApiError, createClient, createHttp, DEFAULT_API } from "./api.js"
 import { Command, stringOf } from "./command.js"
 import { resolveProject } from "./link.js"
 import { confirm, YES } from "./stdin.js"
@@ -89,6 +89,31 @@ export class DeleteCommand extends ApiCommand {
     const done = /** @type {Record<string, unknown>} */ (await http(`${this.path}/${encodeURIComponent(id)}`, { method: "DELETE", retry: "refused" }))
     ctx.output.done(done, `${id} supprimé.`)
     return 0
+  }
+}
+
+/**
+ * Ce qu'une clé de Déploiements ne peut pas faire, et la clé qu'il faut : la clé d'un dépôt (celle que Basalte pose
+ * dans GitHub) et une clé « Déployer » reçoivent 403 sur ces gestes.
+ */
+export const FULL_KEY = {
+  full: "Il faut une clé d'accès complet : `basalte login` puis choisis « Accès complet ». Une clé de dépôt ou une clé « Déployer » ne fait pas ce geste.",
+  deploy: "Il faut une clé « Déployer » ou d'accès complet : `basalte login`. La clé d'un dépôt ne fait pas ce geste.",
+}
+
+/**
+ * Un appel dont le refus 403 vient de la clé : le remède dit quelle clé prendre.
+ * @template T
+ * @param {Promise<T>} call
+ * @param {string} [remedy] `FULL_KEY.full` par défaut
+ * @returns {Promise<T>}
+ */
+export async function withKeyRemedy(call, remedy = FULL_KEY.full) {
+  try {
+    return await call
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) error.remedy = remedy
+    throw error
   }
 }
 

@@ -22,7 +22,7 @@ function exitOf(status, retryAfter) {
       exit: EXIT.auth,
       remedy: "Vérifie la clé et ses portées : BASALTE_TOKEN (BASALTE_MAIL_TOKEN, BASALTE_STATUS_TOKEN pour mail et status), ou reconnecte-toi : `basalte login`.",
     }
-  if (status === 404) return { exit: EXIT.notFound, remedy: "Vérifie l'identifiant demandé (projet, déploiement, e-mail, contact, campagne, webhook, moniteur, incident)." }
+  if (status === 404) return { exit: EXIT.notFound, remedy: "Vérifie l'identifiant demandé (projet, déploiement, domaine, clé, e-mail, contact, campagne, webhook, moniteur, incident)." }
   return { exit: EXIT.refused, remedy: "Corrige la demande d'après le motif ci-dessus." }
 }
 
@@ -222,6 +222,33 @@ export function createClient(options) {
     setEnv: (body) => call("/env", { method: "POST", json: body }),
     /** @param {string} id */
     removeEnv: (id) => call(`/env/${encodeURIComponent(id)}`, { method: "DELETE", retry: "refused" }),
+    envAudit: () => call("/env/audit"),
+    // Domaines : `:domain` est l'identifiant ou le nom. Changer la cible ou vérifier donne le même état, rejoué sans
+    // risque ; un ajout ou un retrait rejoué après une panne échouerait (déjà pris, introuvable) : seul un 429 se rejoue.
+    domains: () => call("/domains"),
+    /** @param {string} domain */
+    domain: (domain) => call(`/domains/${encodeURIComponent(domain)}`),
+    /** @param {unknown} body */
+    addDomain: (body) => call("/domains", { method: "POST", json: body, retry: "refused" }),
+    /** @param {string} domain @param {unknown} body */
+    changeDomain: (domain, body) => call(`/domains/${encodeURIComponent(domain)}`, { method: "PATCH", json: body }),
+    /** @param {string} domain */
+    removeDomain: (domain) => call(`/domains/${encodeURIComponent(domain)}`, { method: "DELETE", retry: "refused" }),
+    /** @param {string} domain */
+    checkDomain: (domain) => call(`/domains/${encodeURIComponent(domain)}/check`, { method: "POST" }),
+    // Le projet lui-même : changer ses réglages donne le même état ; le supprimer ne se rejoue qu'après un 429.
+    /** @param {unknown} body */
+    updateProject: (body) => call("", { method: "PATCH", json: body }),
+    /** @param {string} confirm le slug du projet */
+    removeProject: (confirm) => call("", { method: "DELETE", query: { confirm }, retry: "refused" }),
+    // Gestes sur un déploiement : un second redéploiement ferait un second build, seul un 429 se rejoue.
+    rollbackTargets: () => call("/rollback-targets"),
+    /** @param {string} id */
+    cancel: (id) => call(`/deployments/${encodeURIComponent(id)}/cancel`, { method: "POST", retry: "refused" }),
+    /** @param {string} id */
+    redeploy: (id) => call(`/deployments/${encodeURIComponent(id)}/redeploy`, { method: "POST", retry: "refused" }),
+    /** @param {string} id */
+    removeDeployment: (id) => call(`/deployments/${encodeURIComponent(id)}`, { method: "DELETE", retry: "refused" }),
   }
 }
 

@@ -5,6 +5,15 @@ import { BasalteError, EXIT } from "./errors.js"
 
 /** @typedef {{ write: (text: string) => unknown, isTTY?: boolean }} Stream */
 
+/**
+ * Des lignes en colonnes alignées, deux espaces entre elles, sans espace final.
+ * @param {string[][]} rows
+ */
+export function align(rows) {
+  const widths = (rows[0] ?? []).map((_, column) => Math.max(...rows.map((row) => (row[column] ?? "").length)))
+  return rows.map((row) => row.map((cell, column) => cell.padEnd(widths[column] ?? 0)).join("  ").trimEnd())
+}
+
 export class Output {
   /**
    * @param {{ json: boolean, debug?: boolean, stdout: Stream, stderr: Stream, env: NodeJS.ProcessEnv }} options
@@ -57,9 +66,7 @@ export class Output {
   list(page, rows, nextFlag) {
     if (this.json) return this.result(page)
     if (!rows.length) return this.info("Aucun élément.")
-    const widths = (rows[0] ?? []).map((_, column) => Math.max(...rows.map((row) => (row[column] ?? "").length)))
-    const lines = rows.map((row) => row.map((cell, column) => cell.padEnd(widths[column] ?? 0)).join("  ").trimEnd())
-    this.stdout.write(`${lines.join("\n")}\n`)
+    this.stdout.write(`${align(rows).join("\n")}\n`)
     if (page.has_more && page.next_cursor) this.info(`Page suivante : ${nextFlag} ${page.next_cursor}`)
   }
 

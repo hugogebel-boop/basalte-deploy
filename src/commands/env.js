@@ -41,6 +41,27 @@ export class EnvListCommand extends ProjectCommand {
   }
 }
 
+/** @typedef {{ id: string, at: number, action: string, key: string, detail: string | null, actor: string }} AuditEntry */
+
+export class EnvAuditCommand extends ProjectCommand {
+  constructor() {
+    super({
+      name: "env audit",
+      effect: "read",
+      summary: "Montre qui a changé quelle variable, et quand (création, changement, retrait, lecture) ; jamais une valeur (GET …/env/audit).",
+      examples: ["basalte env audit --project mon-site", "basalte env audit --project mon-site --json"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const page = /** @type {{ data: AuditEntry[] }} */ (await this.client(ctx, values).envAudit())
+    const at = (/** @type {number} */ ms) => new Date(ms).toISOString().slice(0, 16).replace("T", " ")
+    ctx.output.list(page, page.data.map((e) => [at(e.at), e.action, e.key, e.actor, e.detail ?? ""]), "")
+    return 0
+  }
+}
+
 export class EnvSetCommand extends ProjectCommand {
   constructor() {
     super({

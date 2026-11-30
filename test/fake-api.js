@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto"
 import { createServer } from "node:http"
 
+import { hostAnswer } from "./fake-host.js"
 import { productAnswer } from "./fake-products.js"
 
 const ENV_VAR = { id: "env_1", key: "API_KEY", targets: ["production", "preview"], type: "sensitive", comment: null, updatedAt: 1 }
@@ -95,6 +96,8 @@ export async function fakeApi(options = {}) {
         return
       }
       if (path === "/deployments/dpl_1") return send(200, { ...state, production: true, branch: "main", commitSha: null })
+      const host = hostAnswer(seen)
+      if (host) return send(host.status ?? 200, host.json)
       const product = productAnswer(seen)
       if (product) return send(product.status ?? 200, product.json)
       return send(404, { title: "Introuvable", status: 404 })

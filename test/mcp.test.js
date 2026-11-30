@@ -97,7 +97,7 @@ describe("basalte mcp", () => {
     assert.deepEqual(discover.supportedVersions, ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"])
     assert.equal(discover._meta["io.modelcontextprotocol/serverInfo"].name, "basalte")
     assert.equal(discover.cacheScope, "public")
-    assert.equal(byId(responses, 2).result.tools.length, 13)
+    assert.equal(byId(responses, 2).result.tools.length, 15)
     assert.ok(byId(responses, 2).result.ttlMs > 0)
     assert.equal(byId(responses, 3).error.code, -32022)
     assert.equal(byId(responses, 3).error.data.requested, "2099-01-01")
@@ -110,7 +110,7 @@ describe("basalte mcp", () => {
     const tools = byId(responses, 1).result.tools
     const names = tools.map((/** @type {any} */ tool) => tool.name)
     assert.deepEqual(names, [
-      "whoami", "projects_list", "deployments_list", "deployments_get", "logs", "env_list", "mail_list", "mail_contacts_list",
+      "whoami", "projects_list", "deployments_list", "deployments_get", "domains_list", "domains_get", "logs", "env_list", "mail_list", "mail_contacts_list",
       "mail_broadcasts_list", "status_monitors_list", "status_monitors_get", "status_incidents_list", "status_incidents_get",
     ])
     // Seulement des lectures : un texte lu par l'agent ne change rien.
@@ -145,11 +145,12 @@ describe("basalte mcp", () => {
           call(2, "deployments_list", { project: "site", target: "production", limit: "1" }),
           call(3, "logs", { id: "dpl_1", project: "site" }),
           call(5, "whoami"),
+          call(6, "domains_get", { domaine: "exemple.ch", project: "site" }),
         ],
         env,
       )
     )
-    for (const id of [1, 2, 3, 5]) assert.equal(byId(responses, id).result.isError, undefined, `appel ${id}`)
+    for (const id of [1, 2, 3, 5, 6]) assert.equal(byId(responses, id).result.isError, undefined, `appel ${id}`)
     assert.equal(toolJson(byId(responses, 1)).data[0].slug, "site")
     const query = server.calls.find((seen) => seen.path === "/deployments")?.query
     assert.equal(query?.get("target"), "production")
@@ -157,6 +158,7 @@ describe("basalte mcp", () => {
     const logs = byId(responses, 3).result.content[0].text.split("\n").map((/** @type {string} */ line) => JSON.parse(line))
     assert.equal(logs.at(-1).type, "state")
     assert.equal(toolJson(byId(responses, 5)).verified, false)
+    assert.equal(toolJson(byId(responses, 6)).records[0].type, "TXT")
     assert.ok(!stdout.includes(KEY), "la clé est sortie dans une réponse")
   })
 

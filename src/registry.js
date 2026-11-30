@@ -5,14 +5,19 @@ import { readFileSync } from "node:fs"
 
 import { DeployCommand } from "./commands/deploy.js"
 import {
+  CancelCommand,
+  DeploymentDeleteCommand,
   DeploymentsGetCommand,
   DeploymentsListCommand,
-  ProjectsGetCommand,
-  ProjectsListCommand,
   PromoteCommand,
+  RedeployCommand,
   RollbackCommand,
+  RollbackTargetsCommand,
 } from "./commands/deployments.js"
-import { EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
+import { DomainsAddCommand, DomainsCheckCommand, DomainsGetCommand, DomainsListCommand, DomainsRemoveCommand, DomainsSetCommand } from "./commands/domains.js"
+import { ProjectsCreateCommand, ProjectsDeleteCommand, ProjectsGetCommand, ProjectsListCommand, ProjectsUpdateCommand } from "./commands/projects.js"
+import { EnvAuditCommand, EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
+import { KeysListCommand, KeysRevokeCommand } from "./commands/keys.js"
 import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
@@ -71,14 +76,30 @@ export const COMMANDS = [
   new UnlinkCommand(),
   new ProjectsListCommand(),
   new ProjectsGetCommand(),
+  new ProjectsCreateCommand(),
+  new ProjectsUpdateCommand(),
+  new ProjectsDeleteCommand(),
   new DeploymentsListCommand(),
   new DeploymentsGetCommand(),
   new PromoteCommand(),
   new RollbackCommand(),
+  new RollbackTargetsCommand(),
+  new CancelCommand(),
+  new RedeployCommand(),
+  new DeploymentDeleteCommand(),
+  new DomainsListCommand(),
+  new DomainsGetCommand(),
+  new DomainsAddCommand(),
+  new DomainsCheckCommand(),
+  new DomainsSetCommand(),
+  new DomainsRemoveCommand(),
   new LogsCommand(),
   new EnvListCommand(),
   new EnvSetCommand(),
   new EnvRemoveCommand(),
+  new EnvAuditCommand(),
+  new KeysListCommand(),
+  new KeysRevokeCommand(),
   new MailSendCommand(),
   new MailListCommand(),
   new MailGetCommand(),
@@ -130,7 +151,10 @@ export const COMMANDS = [
  * `unlink` (écrivent sur le poste), et les lectures sans besoin d'agent constaté (`mail get`, modèles, listes, pages,
  * maintenances, webhooks). `deployments get` y entre, sans --wait : l'état d'un déploiement après un `npx basalte
  * deploy`. Depuis la 0.8.0, quatre lectures de plus, demandées pour suivre l'audience, une campagne, un moniteur et un
- * incident : `mail contacts list`, `mail broadcasts list`, `status monitors get`, `status incidents get`.
+ * incident : `mail contacts list`, `mail broadcasts list`, `status monitors get`, `status incidents get`. Depuis la
+ * 0.9.0, `domains list` et `domains get` : l'état d'un domaine et les enregistrements DNS qui manquent. Les gestes de la
+ * 0.9.0 (domaines, projets, annulation, redéploiement, suppression, révocation) restent dehors : ce sont des écritures.
+ * Ses autres lectures aussi, sans besoin d'agent constaté : `deployments rollback-targets`, `env audit`, `keys list`.
  * Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
 const MCP_TOOLS = [
@@ -138,6 +162,8 @@ const MCP_TOOLS = [
   "projects list",
   "deployments list",
   "deployments get",
+  "domains list",
+  "domains get",
   "logs",
   "env list",
   "mail list",
@@ -185,10 +211,12 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
     "Déploiements",
     [
       ["deploy", "construit et déploie"],
-      ["projects", "projets que la clé voit, réglages de build"],
-      ["deployments", "déploiements, mise en production, retour arrière"],
+      ["projects", "projets : création, réglages de build, suppression"],
+      ["deployments", "déploiements, mise en production, retour arrière, annulation"],
+      ["domains", "noms de domaine et enregistrements DNS"],
       ["logs", "journal d'un déploiement"],
       ["env", "variables d'environnement"],
+      ["keys", "clés d'API de l'organisation"],
     ],
   ],
   [
