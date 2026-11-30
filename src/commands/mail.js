@@ -1,5 +1,6 @@
 // Famille `mail` : l'API unique d'E-mails, `/api/v1/mail/emails` (contrat : `key.openapi.json` du module).
 
+import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
@@ -32,7 +33,7 @@ export class MailSendCommand extends ApiCommand {
         html: { type: "string", description: "corps en HTML" },
         "html-file": { type: "string", description: "fichier du corps en HTML (à la place de --html)", mcp: false },
         "reply-to": { type: "string", description: "adresse de réponse" },
-        "idempotency-key": { type: "string", description: "clé d'idempotence : un renvoi avec la même clé n'envoie rien" },
+        "idempotency-key": { type: "string", description: "clé d'idempotence : un renvoi avec la même clé n'envoie rien (sans elle, une clé est tirée pour cet envoi)" },
       },
       examples: [
         'basalte mail send --from "Agence <bonjour@exemple.ch>" --to client@exemple.ch --subject "Devis" --text "Bonjour"',
@@ -50,13 +51,14 @@ export class MailSendCommand extends ApiCommand {
     const text = stringOf(values.text)
     if (html === undefined && text === undefined) throw usageError("Donne le contenu : --text, --html ou --html-file.")
     const replyTo = stringOf(values["reply-to"])
-    const key = stringOf(values["idempotency-key"])
+    // Sans clé donnée, la CLI en tire une pour cet envoi : un nouvel essai après une panne n'envoie pas deux fois.
+    const key = stringOf(values["idempotency-key"]) || randomUUID()
     const sent = /** @type {{ id: string }} */ (
       await this.http(ctx, values)("/emails", {
         method: "POST",
         json: { ...body, ...(text === undefined ? {} : { text }), ...(html === undefined ? {} : { html }), ...(replyTo ? { reply_to: replyTo } : {}) },
-        // Sans clé d'idempotence, un nouvel essai après une panne pourrait envoyer deux fois : seul un 429 se rejoue.
-        ...(key ? { headers: { "Idempotency-Key": key }, retry: "always" } : { retry: "refused" }),
+        headers: { "Idempotency-Key": key },
+        retry: "always",
       })
     )
     ctx.output.result(sent, sent.id)

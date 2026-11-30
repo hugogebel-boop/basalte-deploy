@@ -143,8 +143,9 @@ basalte deployments rollback --project mon-site --yes
 `mail` appelle l'API unique d'E-mails (`/api/v1/mail/…`), `status` l'API par clé de Surveillance
 (`/api/v1/status/…`). Avec `--json`, la CLI rend l'objet de l'API tel quel, précédé de `"ok": true`. En texte, `mail send`
 écrit l'identifiant de l'e-mail sur stdout, une liste écrit une ligne par élément, et l'option de la page suivante va
-sur stderr. Sans `--idempotency-key`, `mail send` ne réessaie qu'après un 429 : rien n'a été envoyé. Avec la clé, il
-réessaie aussi après une panne réseau, et l'API n'envoie jamais deux fois.
+sur stderr. `mail send` envoie toujours une clé d'idempotence : celle de `--idempotency-key`, sinon une clé tirée pour
+cet envoi. Il réessaie donc aussi après une panne réseau ou une erreur 5xx, et l'API n'envoie jamais deux fois. Donne
+ta propre clé pour qu'un second lancement de la commande, lui aussi, n'envoie rien.
 
 `whoami` sans `--project` ne fait aucun appel réseau. Une clé de Déploiements est liée à un projet : avec
 `--project`, `whoami` l'éprouve par `GET /api/v1/host/projects/{project}` et donne le nom du projet.
