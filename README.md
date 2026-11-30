@@ -127,6 +127,7 @@ le lien n'y change rien.
 | `basalte link`                   | lie le dossier à un projet, `.basalte/project.json` (`--project`, `--api`)                 |
 | `basalte unlink`                 | retire le lien du dossier                                                                  |
 | `basalte projects list`          | liste les projets que la clé voit                                                          |
+| `basalte projects get` | montre les réglages de build du projet (`--project`) |
 | `basalte deployments list`       | liste les déploiements, « en ligne » marque la production (`--project`, `--target`, `--limit`, `--cursor`) |
 | `basalte deployments get <id>`   | montre un déploiement : état, cible, adresse, branche, commit, date, erreur (`--project`, `--wait`, `--interval`, `--timeout`) |
 | `basalte deployments promote <id>` | met un déploiement prêt en production (`--project`, `--yes`)                        |
@@ -135,13 +136,45 @@ le lien n'y change rien.
 | `basalte env list`               | liste les variables : nom, environnements, type, jamais une valeur (`--project`)         |
 | `basalte env set <nom>`          | pose une variable, valeur sur l'entrée standard ou par `--from-file` (`--project`, `--target` répétable, `--sensitive`, `--comment`) |
 | `basalte env remove <nom>`       | retire une variable (`--project`, `--target`, `--yes`)                                  |
-| `basalte mail send`              | envoie un e-mail (`--from`, `--to` répétable, `--subject`, `--text`, `--html` ou `--html-file`, `--reply-to`, `--idempotency-key`) |
+| `basalte mail send`              | envoie un e-mail (`--from`, `--to` répétable, `--subject`, `--text`, `--html` ou `--html-file`, `--reply-to`, `--idempotency-key`), ou un lot de 100 au plus (`--batch <fichier.json>`) |
 | `basalte mail list`              | liste les e-mails envoyés (`--limit`, `--after`)                                           |
 | `basalte mail get <id>`          | montre un e-mail, son état et son contenu                                                  |
+| `basalte mail cancel <id>` | annule un e-mail programmé |
+| `basalte mail reschedule <id>` | déplace un e-mail programmé (`--at`) |
+| `basalte mail contacts list` | liste les contacts (`--limit`, `--after`) |
+| `basalte mail contacts get <id>` | montre un contact (identifiant ou adresse) et ses propriétés |
+| `basalte mail contacts add` | ajoute un contact (`--email`, `--first-name`, `--last-name`, `--unsubscribed`, `--property clé=valeur` et `--list` répétables) |
+| `basalte mail contacts update <id>` | change un contact (mêmes options, plus `--subscribed`) |
+| `basalte mail contacts remove <id>` | supprime un contact (`--yes`) |
+| `basalte mail lists list` | liste les listes de contacts et leur taille |
+| `basalte mail lists add` | crée une liste (`--name`) |
+| `basalte mail templates list` | liste les modèles, en lecture seule |
+| `basalte mail templates get <id>` | montre un modèle : objet, variables, texte |
+| `basalte mail broadcasts list` | liste les campagnes |
+| `basalte mail broadcasts get <id>` | montre une campagne |
+| `basalte mail broadcasts create` | crée une campagne en brouillon (`--from`, `--subject`, `--list-id`, `--template-id`, `--html` ou `--html-file`, `--text`…) |
+| `basalte mail broadcasts send <id>` | lance une campagne, tout de suite ou à `--at` (`--yes`) |
+| `basalte mail broadcasts cancel <id>` | annule une campagne programmée |
+| `basalte mail webhooks list` | liste les webhooks |
+| `basalte mail webhooks get <id>` | montre un webhook (du secret, les 4 derniers caractères) |
+| `basalte mail webhooks add` | crée un webhook et écrit son secret de signature, une seule fois (`--endpoint`, `--event` répétable, `--description`, `--form-id`) |
+| `basalte mail webhooks update <id>` | change un webhook (mêmes options, plus `--status enabled` ou `disabled`) |
+| `basalte mail webhooks remove <id>` | supprime un webhook (`--yes`) |
 | `basalte status monitors list`   | liste les moniteurs et leur état (`--limit`, `--cursor`)                                   |
+| `basalte status monitors get <id>` | montre un moniteur : réglages, disponibilité, dernière erreur |
+| `basalte status monitors create` | crée un moniteur HTTP (`--url`…) ou heartbeat (`--period-seconds` ou `--cron`), ou depuis `--from-file` ; un heartbeat rend son adresse de ping une seule fois |
+| `basalte status monitors update <id>` | change un moniteur (mêmes options) |
+| `basalte status monitors delete <id>` | supprime un moniteur (`--yes`) |
 | `basalte status monitors pause <id>` | met un moniteur en pause                                                             |
 | `basalte status monitors resume <id>` | reprend la surveillance d'un moniteur                                               |
 | `basalte status incidents list`  | liste les incidents (`--state open` ou `closed`, `--limit`, `--cursor`)                   |
+| `basalte status incidents get <id>` | montre un incident ou une maintenance et ses mises à jour |
+| `basalte status incidents create` | déclare un incident (`--page-id`, `--title`, `--status`, `--body`, `--severity`, `--affected`, `--notify`, `--test`) |
+| `basalte status incidents update <id>` | publie une mise à jour (`--status`, `--body`, `--notify`…) |
+| `basalte status incidents resolve <id>` | clôt un incident (`--body`, `--notify`) |
+| `basalte status maintenances list` | liste les maintenances (`--state`, `--limit`, `--cursor`) |
+| `basalte status maintenances create` | annonce une maintenance (`--page-id`, `--title`, `--body`, `--starts-at`, `--ends-at`, `--notify`) |
+| `basalte status pages list` | liste les pages de statut et leurs composants |
 | `basalte mcp`                    | serveur MCP en stdio pour un agent (voir [Pour un agent](#pour-un-agent-mcp))               |
 
 Toutes acceptent `--help`, `--json` et `--debug`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
@@ -186,7 +219,27 @@ basalte deployments get dpl_123 --wait --json
 écrit l'identifiant de l'e-mail sur stdout, une liste écrit une ligne par élément, et l'option de la page suivante va
 sur stderr. `mail send` envoie toujours une clé d'idempotence : celle de `--idempotency-key`, sinon une clé tirée pour
 cet envoi. Il réessaie donc aussi après une panne réseau ou une erreur 5xx, et l'API n'envoie jamais deux fois. Donne
-ta propre clé pour qu'un second lancement de la commande, lui aussi, n'envoie rien.
+ta propre clé pour qu'un second lancement de la commande, lui aussi, n'envoie rien. `mail send --batch` fait de même
+pour un lot : le fichier porte la liste des e-mails (ou le corps `{"emails": […]}` tel quel), et la CLI écrit un
+identifiant par ligne.
+
+Une création écrit l'identifiant de ce qu'elle a créé sur stdout ; une mise à jour, une annulation ou une suppression
+écrit une phrase sur stderr. Une option correspond à un champ de l'API (`--first-name` pour `first_name`) ; un champ
+absent n'est pas envoyé, donc ne change pas. Deux valeurs ne sont rendues qu'une fois par l'API, à la création : le
+secret de signature d'un webhook (`mail webhooks add`) et l'adresse de ping d'un heartbeat (`status monitors create`).
+La CLI les écrit alors sur stdout, seuls, avec un avertissement sur stderr, et dans `--json`. Elles n'entrent jamais
+dans `--debug`. `status monitors create` et `update` acceptent tout le corps par `--from-file` ; les options données
+en plus le complètent. Un corps refusé sort en 5, avec le message du serveur champ par champ sur stderr.
+
+Suppressions (`mail contacts remove`, `mail webhooks remove`, `status monitors delete`) et lancement d'une campagne
+(`mail broadcasts send`, qui écrit à chaque contact de sa liste) demandent une confirmation dans un terminal et `--yes`
+ailleurs. Avant de lancer une campagne, la CLI relit son objet et sa liste, et les montre dans la question. Un
+incident ou une maintenance ne prévient les abonnés de la page que si `--notify` est donné : la CLI demande alors
+confirmation, ou `--yes`. Une création ou une suppression n'est rejouée qu'après un 429 : rejouée après une panne, elle
+risquerait de se faire deux fois.
+
+`basalte --help` groupe les commandes par famille ; `basalte mail --help` ou `basalte mail contacts --help` liste
+celles d'une famille.
 
 `whoami` sans `--project` ne fait aucun appel réseau. Une clé de Déploiements est liée à un projet : avec
 `--project`, `whoami` l'éprouve par `GET /api/v1/host/projects/{project}` et donne le nom du projet.
@@ -194,8 +247,9 @@ ta propre clé pour qu'un second lancement de la commande, lui aussi, n'envoie r
 ## Pour un agent (MCP)
 
 `basalte mcp` est un serveur MCP en stdio. Ses outils sont des commandes de la CLI : `whoami`, `projects_list`,
-`deployments_list`, `deployments_get`, `logs`, `env_list`, `mail_list`, `status_monitors_list` et
-`status_incidents_list`. Le schéma d'entrée d'un outil reprend les options de sa commande. Un outil rend le JSON de
+`deployments_list`, `deployments_get`, `logs`, `env_list`, `mail_list`, `mail_contacts_list`,
+`mail_broadcasts_list`, `status_monitors_list`, `status_monitors_get`, `status_incidents_list` et
+`status_incidents_get` : seulement des lectures. Le schéma d'entrée d'un outil reprend les options de sa commande. Un outil rend le JSON de
 `basalte <commande> --json`. En cas d'erreur, il rend `isError: true`, avec le message et le remède.
 
 La clé suit la même voie que la CLI : `basalte login` une fois, ou `BASALTE_TOKEN` (et `BASALTE_MAIL_TOKEN`,
@@ -204,15 +258,15 @@ La clé suit la même voie que la CLI : `basalte login` une fois, ou `BASALTE_TO
 Dans Claude Code :
 
 ```sh
-claude mcp add basalte -- npx -y basalte@0.7.1 mcp
+claude mcp add basalte -- npx -y basalte@0.8.0 mcp
 ```
 
-Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.7.1 mcp`.
+Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.8.0 mcp`.
 
 Dans Cursor, fichier `.cursor/mcp.json` du projet (ou `~/.cursor/mcp.json`) :
 
 ```json
-{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.7.1", "mcp"] } } }
+{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.8.0", "mcp"] } } }
 ```
 
 Restent hors du MCP, et donc dans la CLI :
@@ -223,17 +277,34 @@ Restent hors du MCP, et donc dans la CLI :
   agent pourrait les lancer sur la foi d'un texte lu (un e-mail, une ligne de journal). La CLI les garde, avec `--yes`.
 - `mail send`, pour la même raison : un texte lu par l'agent ferait partir un e-mail du domaine vérifié du client, vers
   n'importe quel destinataire.
-- `status monitors pause` et `resume`, `mail get`, `login` et `logout`.
+- Toute autre écriture (contacts, listes, campagnes, webhooks, moniteurs, incidents, maintenances, `pause` et
+  `resume`), pour la même raison.
+- Les lectures sans besoin d'agent constaté : `mail get`, modèles, listes, webhooks, pages, maintenances,
+  `projects get`. Et `login`, `logout`.
 - `link` et `unlink`, qui écrivent sur le poste.
 
 Les outils qui demandent un projet lisent aussi le lien du dossier où le serveur a été lancé.
 
 Le serveur ne donne pas non plus `--api` (la clé partirait vers une autre adresse), `--html-file` (lirait un fichier
-du poste) ni `--follow` et `--wait` (ne finissent pas). Chaque outil coûte du contexte à chaque requête de l'agent : les neuf
-outils font environ 4 000 caractères, soit 1 000 à 1 400 jetons.
+du poste) ni `--follow` et `--wait` (ne finissent pas). Chaque outil coûte du contexte à chaque requête de l'agent : les treize
+outils font environ 5 600 caractères (mesuré le 2026-11-30), soit 1 400 à 1 900 jetons, environ 100 de plus par outil.
 
 Le serveur sert MCP 2026-07-28 (version et capacités dans `_meta` de chaque requête, `server/discover`) et les
 révisions 2025-11-25, 2025-06-18 et 2025-03-26 par `initialize`.
+
+## Ce que la CLI ne fait pas encore
+
+La CLI appelle chaque route des API par clé de Basalte (état au 2026-11-30). Ce qui suit n'a pas encore de route : il
+faut passer par l'application, `app.hgdc.ch`. La liste raccourcira à mesure que les routes arrivent.
+
+- **Déploiements** : créer ou supprimer un projet, changer ses réglages de build, ses domaines, son lien avec GitHub ;
+  relire la valeur d'une variable ; annuler ou supprimer un déploiement ; les clés d'API.
+- **E-mails** : les domaines d'envoi et leur vérification ; renommer ou supprimer une liste, retirer un contact d'une
+  liste ; écrire ou changer un modèle ; changer ou supprimer une campagne ; importer des contacts ; les clés d'API.
+- **Surveillance** : créer ou régler une page de statut, ses composants, son domaine propre et ses abonnés ; les canaux
+  d'alerte ; les alertes entrantes ; changer ou supprimer une maintenance (`status incidents update` publie toutefois
+  ses mises à jour) ; les clés d'API.
+- **Statistiques, Documentation, Facturation, organisation et membres** : rien encore dans la CLI.
 
 ## Clé
 
@@ -274,7 +345,7 @@ la lecture seule. Le fichier hérite des droits de `%USERPROFILE%`, que seuls l'
 | 1    | erreur : build raté, déploiement en erreur ou annulé       |
 | 2    | usage : commande ou option inconnue, valeur manquante      |
 | 3    | authentification : clé absente ou refusée (401, 403)       |
-| 4    | introuvable : projet, déploiement, e-mail ou moniteur inconnu (404) |
+| 4    | introuvable : identifiant inconnu (projet, déploiement, e-mail, contact, campagne, webhook, moniteur, incident) (404) |
 | 5    | refus de l'API : validation, conflit (autres 4xx)          |
 | 6    | réseau ou serveur : l'API ne répond pas, erreur 5xx, limite de débit (429) |
 

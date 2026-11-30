@@ -4,14 +4,56 @@
 import { readFileSync } from "node:fs"
 
 import { DeployCommand } from "./commands/deploy.js"
-import { DeploymentsGetCommand, DeploymentsListCommand, ProjectsListCommand, PromoteCommand, RollbackCommand } from "./commands/deployments.js"
+import {
+  DeploymentsGetCommand,
+  DeploymentsListCommand,
+  ProjectsGetCommand,
+  ProjectsListCommand,
+  PromoteCommand,
+  RollbackCommand,
+} from "./commands/deployments.js"
 import { EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
 import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
 import { McpCommand } from "./commands/mcp.js"
-import { MailGetCommand, MailListCommand, MailSendCommand } from "./commands/mail.js"
-import { IncidentsListCommand, MonitorActionCommand, MonitorsListCommand } from "./commands/status.js"
+import { MailCancelCommand, MailGetCommand, MailListCommand, MailRescheduleCommand, MailSendCommand } from "./commands/mail.js"
+import {
+  ContactsAddCommand,
+  ContactsGetCommand,
+  ContactsListCommand,
+  contactsRemove,
+  ContactsUpdateCommand,
+  ListsAddCommand,
+  ListsListCommand,
+} from "./commands/mail-audience.js"
+import {
+  BroadcastsCancelCommand,
+  BroadcastsCreateCommand,
+  BroadcastsGetCommand,
+  BroadcastsListCommand,
+  BroadcastsSendCommand,
+  TemplatesGetCommand,
+  TemplatesListCommand,
+} from "./commands/mail-broadcasts.js"
+import { WebhooksAddCommand, WebhooksGetCommand, WebhooksListCommand, webhooksRemove, WebhooksUpdateCommand } from "./commands/mail-webhooks.js"
+import {
+  MonitorActionCommand,
+  MonitorsCreateCommand,
+  monitorsDelete,
+  MonitorsGetCommand,
+  MonitorsListCommand,
+  MonitorsUpdateCommand,
+} from "./commands/status.js"
+import {
+  EventsListCommand,
+  IncidentsCreateCommand,
+  IncidentsGetCommand,
+  IncidentsResolveCommand,
+  IncidentsUpdateCommand,
+  MaintenancesCreateCommand,
+  PagesListCommand,
+} from "./commands/status-incidents.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
@@ -28,6 +70,7 @@ export const COMMANDS = [
   new LinkCommand(),
   new UnlinkCommand(),
   new ProjectsListCommand(),
+  new ProjectsGetCommand(),
   new DeploymentsListCommand(),
   new DeploymentsGetCommand(),
   new PromoteCommand(),
@@ -39,28 +82,78 @@ export const COMMANDS = [
   new MailSendCommand(),
   new MailListCommand(),
   new MailGetCommand(),
+  new MailCancelCommand(),
+  new MailRescheduleCommand(),
+  new ContactsListCommand(),
+  new ContactsGetCommand(),
+  new ContactsAddCommand(),
+  new ContactsUpdateCommand(),
+  contactsRemove(),
+  new ListsListCommand(),
+  new ListsAddCommand(),
+  new TemplatesListCommand(),
+  new TemplatesGetCommand(),
+  new BroadcastsListCommand(),
+  new BroadcastsGetCommand(),
+  new BroadcastsCreateCommand(),
+  new BroadcastsSendCommand(),
+  new BroadcastsCancelCommand(),
+  new WebhooksListCommand(),
+  new WebhooksGetCommand(),
+  new WebhooksAddCommand(),
+  new WebhooksUpdateCommand(),
+  webhooksRemove(),
   new MonitorsListCommand(),
+  new MonitorsGetCommand(),
+  new MonitorsCreateCommand(),
+  new MonitorsUpdateCommand(),
+  monitorsDelete(),
   new MonitorActionCommand("pause", "Met un moniteur en pause : plus de contrôle ni d'alerte"),
   new MonitorActionCommand("resume", "Reprend la surveillance d'un moniteur en pause"),
-  new IncidentsListCommand(),
+  new EventsListCommand("incidents"),
+  new IncidentsGetCommand(),
+  new IncidentsCreateCommand(),
+  new IncidentsUpdateCommand(),
+  new IncidentsResolveCommand(),
+  new EventsListCommand("maintenances"),
+  new MaintenancesCreateCommand(),
+  new PagesListCommand(),
 ]
 
 /**
- * Les outils de `basalte mcp` : peu, parce que chacun coûte du contexte à chaque requête de l'agent. Hors du MCP :
- * `deploy` (envoie un dossier du poste et dure des minutes : l'agent a un terminal pour `npx basalte deploy`),
- * `env set` (la valeur passerait par le modèle), `promote`, `rollback`, `env remove` (production changée ou valeur
- * effacée sur la foi d'un texte que l'agent a lu ; la CLI les garde, avec `--yes`), `mail send` (même risque : un
- * texte lu ferait partir un e-mail, du domaine vérifié du client, vers n'importe qui), `pause` et `resume`,
- * `mail get`, `login`, `logout`, `link`, `unlink` (écrivent sur le poste). `deployments get` y entre, sans --wait : un
- * schéma court (id, projet), et l'état d'un déploiement sans le journal entier de `logs`, après un `npx basalte deploy`.
+ * Les outils de `basalte mcp` : peu, parce que chacun coûte du contexte à chaque requête de l'agent (environ 100 jetons
+ * par outil ; mesure dans le README). Seulement des lectures : aucune écriture n'y entre, un texte que l'agent a lu
+ * (un e-mail, une ligne de journal) ne doit rien pouvoir changer. Hors du MCP : `deploy` (envoie un dossier du poste et
+ * dure des minutes : l'agent a un terminal pour `npx basalte deploy`), `env set` (la valeur passerait par le modèle),
+ * toute écriture ou suppression (`promote`, `rollback`, `env remove`, `mail send`, contacts, campagnes, webhooks,
+ * moniteurs, incidents ; la CLI les garde, avec `--yes` pour ce qui ne se rattrape pas), `login`, `logout`, `link`,
+ * `unlink` (écrivent sur le poste), et les lectures sans besoin d'agent constaté (`mail get`, modèles, listes, pages,
+ * maintenances, webhooks). `deployments get` y entre, sans --wait : l'état d'un déploiement après un `npx basalte
+ * deploy`. Depuis la 0.8.0, quatre lectures de plus, demandées pour suivre l'audience, une campagne, un moniteur et un
+ * incident : `mail contacts list`, `mail broadcasts list`, `status monitors get`, `status incidents get`.
  * Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
-const MCP_TOOLS = ["whoami", "projects list", "deployments list", "deployments get", "logs", "env list", "mail list", "status monitors list", "status incidents list"]
+const MCP_TOOLS = [
+  "whoami",
+  "projects list",
+  "deployments list",
+  "deployments get",
+  "logs",
+  "env list",
+  "mail list",
+  "mail contacts list",
+  "mail broadcasts list",
+  "status monitors list",
+  "status monitors get",
+  "status incidents list",
+  "status incidents get",
+]
 COMMANDS.push(
   new McpCommand(
     MCP_TOOLS.map((name) => {
       const command = COMMANDS.find((candidate) => candidate.name === name)
       if (!command) throw new Error(`Outil MCP sans commande : ${name}.`)
+      if (command.effect !== "read") throw new Error(`Outil MCP qui écrit : ${name}.`)
       return command
     }),
     VERSION,
@@ -83,22 +176,86 @@ export function findCommand(argv) {
   throw usageError(`Commande inconnue : ${words.join(" ")}.`, family.length ? `Commandes proches : ${family.join(", ")}.` : undefined)
 }
 
+/** La famille d'une commande : son nom sans le dernier mot (`mail contacts`), ou le mot seul (`deploy`). @param {string} name */
+const familyOf = (name) => (name.includes(" ") ? name.slice(0, name.lastIndexOf(" ")) : name)
+
+/** L'aide générale, par produit ; une ligne par famille. */
+const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
+  [
+    "Déploiements",
+    [
+      ["deploy", "construit et déploie"],
+      ["projects", "projets que la clé voit, réglages de build"],
+      ["deployments", "déploiements, mise en production, retour arrière"],
+      ["logs", "journal d'un déploiement"],
+      ["env", "variables d'environnement"],
+    ],
+  ],
+  [
+    "E-mails",
+    [
+      ["mail", "e-mails envoyés ou programmés"],
+      ["mail contacts", "contacts"],
+      ["mail lists", "listes de contacts"],
+      ["mail templates", "modèles, en lecture"],
+      ["mail broadcasts", "campagnes"],
+      ["mail webhooks", "webhooks"],
+    ],
+  ],
+  [
+    "Surveillance",
+    [
+      ["status monitors", "moniteurs"],
+      ["status incidents", "incidents et leurs mises à jour"],
+      ["status maintenances", "maintenances"],
+      ["status pages", "pages de statut"],
+    ],
+  ],
+  [
+    "Clé, dossier et agent",
+    [
+      ["whoami", "la clé utilisée"],
+      ["login", "se connecter"],
+      ["logout", "se déconnecter"],
+      ["link", "lier le dossier à un projet"],
+      ["unlink", "retirer le lien"],
+      ["mcp", "serveur MCP pour un agent"],
+    ],
+  ],
+])
+
+// Toute commande a sa ligne dans l'aide : une famille oubliée casse au chargement, donc dans les tests.
+for (const command of COMMANDS) {
+  if (!SECTIONS.some(([, families]) => families.some(([family]) => family === familyOf(command.name))))
+    throw new Error(`Commande sans famille dans l'aide : ${command.name}.`)
+}
+
+/** Les verbes d'une famille entre parenthèses, « (list, get, add) » ; rien pour une commande seule (`deploy`). @param {string} family */
+function verbsOf(family) {
+  const verbs = COMMANDS.filter((command) => command.name !== family && familyOf(command.name) === family).map((command) => command.name.slice(family.length + 1))
+  return verbs.length ? ` (${verbs.join(", ")})` : ""
+}
+
 const KEY_HELP = [
   "Clé : BASALTE_TOKEN, BASALTE_TOKEN_FILE, ou le fichier écrit par `basalte login`. Jamais en option.",
   "Les commandes mail et status lisent d'abord BASALTE_MAIL_TOKEN et BASALTE_STATUS_TOKEN.",
   "Projet : --project, sinon BASALTE_PROJECT, sinon le .basalte/project.json le plus proche (`basalte link`).",
 ].join("\n")
-const WIDTH = Math.max(...COMMANDS.map((command) => command.name.length)) + 2
 
 export function helpText() {
+  const width = Math.max(...SECTIONS.flatMap(([, families]) => families.map(([family]) => family.length))) + 2
   return [
     `basalte ${VERSION} : la CLI de Basalte.`,
     "",
     "Utilisation : basalte <commande> [options]",
     "",
-    "Commandes :",
-    ...COMMANDS.map((command) => `  ${command.name.padEnd(WIDTH)} ${command.summary}`),
-    "",
+    ...SECTIONS.flatMap(([title, families]) => [
+      `${title} :`,
+      ...families
+        .filter(([family]) => COMMANDS.some((command) => familyOf(command.name) === family))
+        .map(([family, summary]) => `  ${family.padEnd(width)} ${summary}${verbsOf(family)}`),
+      "",
+    ]),
     "Options de toutes les commandes :",
     ...Object.entries(COMMON).map(([name, spec]) => `  --${name.padEnd(8)} ${spec.description}${spec.env ? ` (ou ${spec.env})` : ""}`),
     "  --version  affiche la version",
@@ -107,6 +264,35 @@ export function helpText() {
     "",
     "Codes de sortie :",
     ...EXIT_HELP.map(([code, meaning]) => `  ${code}  ${meaning}`),
+    "",
+    "Aide d'une famille : basalte mail contacts --help ; d'une commande : basalte <commande> --help",
+  ].join("\n")
+}
+
+/**
+ * Les commandes d'une famille (`basalte mail --help`, `basalte status monitors --help`), ou `undefined` si la ligne
+ * nomme une commande ou rien de connu.
+ * @param {string[]} argv
+ */
+export function familyCommands(argv) {
+  /** @type {string[]} */
+  const words = []
+  for (const word of argv) {
+    if (word.startsWith("-")) break
+    words.push(word)
+  }
+  if (!words.length || COMMANDS.some((command) => command.name === words.slice(0, command.name.split(" ").length).join(" "))) return undefined
+  const prefix = `${words.join(" ")} `
+  const found = COMMANDS.filter((command) => command.name.startsWith(prefix))
+  return found.length ? found : undefined
+}
+
+/** L'aide d'une famille. @param {ReturnType<typeof familyCommands> & {}} commands */
+export function familyHelpText(commands) {
+  const width = Math.max(...commands.map((command) => command.name.length + command.usageArgs().length)) + 2
+  return [
+    "Commandes :",
+    ...commands.map((command) => `  ${`${command.name}${command.usageArgs()}`.padEnd(width)} ${command.summary}`),
     "",
     "Aide d'une commande : basalte <commande> --help",
   ].join("\n")

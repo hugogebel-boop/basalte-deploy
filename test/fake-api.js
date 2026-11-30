@@ -3,32 +3,9 @@
 import { createHash } from "node:crypto"
 import { createServer } from "node:http"
 
-const EMAIL = { object: "email", id: "em_1", from: "Agence <bonjour@exemple.ch>", to: ["client@exemple.ch"], subject: "Devis", created_at: "2026-11-30T10:00:00.000Z", last_event: "delivered", scheduled_at: null }
-const MONITOR = { id: "mon_1", name: "Site", kind: "http", url: "https://exemple.ch", status: "up" }
-const ENV_VAR = { id: "env_1", key: "API_KEY", targets: ["production", "preview"], type: "sensitive", comment: null, updatedAt: 1 }
-const INCIDENT = { id: "inc_1", kind: "incident", title: "Lenteurs", status: "investigating", open: true, severity: "minor", page_name: "Statut" }
+import { productAnswer } from "./fake-products.js"
 
-/**
- * Les API d'E-mails et de Surveillance, chemins entiers (`/api/v1/mail/…`, `/api/v1/status/…`).
- * @param {Seen} req
- * @returns {{ status?: number, json: unknown } | undefined}
- */
-function productAnswer(req) {
-  const page = (/** @type {unknown} */ item) => ({ json: { data: [item], has_more: true, next_cursor: "c2" } })
-  if (req.path === "/api/v1/mail/emails" && req.method === "POST") {
-    const body = JSON.parse(req.body.toString())
-    const ok = body.from && body.to?.length && body.subject && (body.text || body.html)
-    return ok ? { json: { id: "em_1" } } : { status: 422, json: { title: "Invalide", status: 422, detail: "Corps incomplet." } }
-  }
-  if (req.path === "/api/v1/mail/emails") return { json: { object: "list", ...page(EMAIL).json } }
-  if (req.path === "/api/v1/mail/emails/em_1") return { json: { ...EMAIL, html: "<p>Bonjour</p>", text: "Bonjour" } }
-  if (req.path === "/api/v1/status/monitors") return page(MONITOR)
-  const action = /^\/api\/v1\/status\/monitors\/mon_1\/(pause|resume)$/.exec(req.path)?.[1]
-  if (action && req.method === "POST") return { json: { id: "mon_1", message: action === "pause" ? "Moniteur en pause." : "Surveillance reprise." } }
-  if (req.path === "/api/v1/status/incidents") return page(INCIDENT)
-  if (req.path === "/api/v1/host/projects") return { json: { data: [{ id: "prj_1", name: "Site", slug: "site", productionDeploymentId: "dpl_1", createdAt: 1 }] } }
-  return undefined
-}
+const ENV_VAR = { id: "env_1", key: "API_KEY", targets: ["production", "preview"], type: "sensitive", comment: null, updatedAt: 1 }
 
 /**
  * @typedef {{ method: string, path: string, project: string | undefined, query: URLSearchParams,

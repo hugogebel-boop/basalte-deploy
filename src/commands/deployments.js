@@ -35,6 +35,35 @@ export class ProjectsListCommand extends ApiCommand {
   }
 }
 
+export class ProjectsGetCommand extends ProjectCommand {
+  constructor() {
+    super({
+      name: "projects get",
+      effect: "read",
+      summary: "Montre les réglages de build d'un projet : framework, dossiers, commandes, Node, branche de production (GET /api/v1/host/projects/{projet}).",
+      examples: ["basalte projects get --project mon-site", "basalte projects get --json"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const p = /** @type {Record<string, string | null>} */ (await this.client(ctx, values).settings())
+    ctx.output.fields(p, [
+      ["Identifiant", p.id],
+      ["Slug", p.slug],
+      ["Nom", p.name],
+      ["Framework", p.framework],
+      ["Dossier racine", p.rootDirectory],
+      ["Installation", p.installCommand],
+      ["Build", p.buildCommand],
+      ["Dossier publié", p.outputDirectory],
+      ["Node", p.nodeVersion],
+      ["Branche de production", p.productionBranch],
+    ])
+    return 0
+  }
+}
+
 export class DeploymentsListCommand extends ProjectCommand {
   constructor() {
     super({
