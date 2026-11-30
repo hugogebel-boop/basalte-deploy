@@ -15,18 +15,26 @@ import { follow, linePusher } from "./logs.js"
  */
 
 /**
- * Envoie `items` par `worker`, `limit` à la fois ; s'arrête à la première erreur.
+ * Envoie `items` par `worker`, `limit` à la fois. À la première erreur, plus aucune file ne prend d'élément ; les envois
+ * en cours finissent, puis la première erreur remonte. Exportée pour les tests.
  * @template T
  * @param {T[]} items
  * @param {number} limit
  * @param {(item: T) => Promise<void>} worker
  */
-async function pool(items, limit, worker) {
+export async function pool(items, limit, worker) {
   let next = 0
+  /** @type {{ error: unknown } | undefined} */
+  let failed
   const lanes = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) await worker(/** @type {T} */ (items[next++]))
+    try {
+      while (!failed && next < items.length) await worker(/** @type {T} */ (items[next++]))
+    } catch (error) {
+      failed ??= { error }
+    }
   })
   await Promise.all(lanes)
+  if (failed) throw failed.error
 }
 
 /**

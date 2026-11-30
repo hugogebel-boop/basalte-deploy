@@ -6,7 +6,7 @@ import { after, describe, it } from "node:test"
 
 import { ApiError, backoff, createClient } from "../src/api.js"
 import { buildEnv, projectJson, runBuild } from "../src/build.js"
-import { deploy, uploadMissing } from "../src/deploy.js"
+import { deploy, pool, uploadMissing } from "../src/deploy.js"
 import { contentOf, manifest, outputFiles, sha1 } from "../src/files.js"
 import { follow } from "../src/logs.js"
 import { metaOf } from "../src/meta.js"
@@ -111,6 +111,47 @@ describe("envoi", () => {
     // 5 fichiers, 4 contenus (deux pages identiques), 1 déjà connu.
     assert.equal(sent, 3)
     assert.equal(api.calls.filter((c) => c.method === "PUT").length, 3)
+  })
+
+  it("pool : à la première erreur, plus aucun élément pris ; les envois en cours finissent ; la première erreur remonte", async () => {
+    const delay = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms))
+    /** @type {number[]} */
+    const started = []
+    let finished = 0
+    const items = Array.from({ length: 10 }, (_, index) => index + 1)
+    await assert.rejects(
+      pool(items, 3, async (item) => {
+        started.push(item)
+        try {
+          if (item === 1) return await delay(5).then(() => Promise.reject(new Error("a")))
+          if (item === 2) return await delay(10).then(() => Promise.reject(new Error("b")))
+          await delay(30)
+        } finally {
+          finished++
+        }
+      }),
+      /^Error: a$/,
+    )
+    assert.deepEqual(started, [1, 2, 3])
+    assert.equal(finished, 3)
+  })
+
+  it("uploadMissing : un envoi refusé arrête les autres files", async () => {
+    const root = await sampleProject()
+    const entries = await manifest(root, await outputFiles(root))
+    const shas = [...new Set(entries.map((e) => e.sha))]
+    let uploads = 0
+    const client = /** @type {any} */ ({
+      missing: async () => ({ missing: shas }),
+      upload: async () => {
+        const call = ++uploads
+        await new Promise((resolve) => setTimeout(resolve, call === 1 ? 5 : 20))
+        if (call === 1) throw new Error("refus 422")
+      },
+    })
+    assert.ok(shas.length > 2)
+    await assert.rejects(uploadMissing(client, entries, 2), /refus 422/)
+    assert.equal(uploads, 2)
   })
 })
 
