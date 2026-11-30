@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs"
 import { DeployCommand } from "./commands/deploy.js"
 import { DeploymentsListCommand, ProjectsListCommand, PromoteCommand, RollbackCommand } from "./commands/deployments.js"
 import { EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
+import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
 import { McpCommand } from "./commands/mcp.js"
@@ -24,6 +25,8 @@ export const COMMANDS = [
   new WhoamiCommand(),
   new LoginCommand(),
   new LogoutCommand(),
+  new LinkCommand(),
+  new UnlinkCommand(),
   new ProjectsListCommand(),
   new DeploymentsListCommand(),
   new PromoteCommand(),
@@ -47,7 +50,7 @@ export const COMMANDS = [
  * `env set` (la valeur passerait par le modèle), `promote`, `rollback`, `env remove` (production changée ou valeur
  * effacée sur la foi d'un texte que l'agent a lu ; la CLI les garde, avec `--yes`), `mail send` (même risque : un
  * texte lu ferait partir un e-mail, du domaine vérifié du client, vers n'importe qui), `pause` et `resume`,
- * `mail get`, `login`, `logout`. Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
+ * `mail get`, `login`, `logout`, `link`, `unlink` (écrivent sur le poste). Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
 const MCP_TOOLS = ["whoami", "projects list", "deployments list", "logs", "env list", "mail list", "status monitors list", "status incidents list"]
 COMMANDS.push(
@@ -80,6 +83,7 @@ export function findCommand(argv) {
 const KEY_HELP = [
   "Clé : BASALTE_TOKEN, BASALTE_TOKEN_FILE, ou le fichier écrit par `basalte login`. Jamais en option.",
   "Les commandes mail et status lisent d'abord BASALTE_MAIL_TOKEN et BASALTE_STATUS_TOKEN.",
+  "Projet : --project, sinon BASALTE_PROJECT, sinon le .basalte/project.json le plus proche (`basalte link`).",
 ].join("\n")
 const WIDTH = Math.max(...COMMANDS.map((command) => command.name.length)) + 2
 

@@ -31,8 +31,8 @@ function productAnswer(req) {
 }
 
 /**
- * @typedef {{ method: string, path: string, query: URLSearchParams, auth: string | undefined, body: Buffer,
- *   idempotency?: string }} Seen
+ * @typedef {{ method: string, path: string, project: string | undefined, query: URLSearchParams,
+ *   auth: string | undefined, body: Buffer, idempotency?: string }} Seen `project` : celui de l'adresse, s'il y en a un
  * @typedef {(req: Seen) => { status?: number, json?: unknown, headers?: Record<string, string>, ndjson?: unknown[] } | undefined} Override
  */
 
@@ -55,6 +55,7 @@ export async function fakeApi(options = {}) {
       const seen = {
         method: req.method ?? "GET",
         path,
+        project: /^\/api\/v1\/host\/projects\/([^/]+)/.exec(url.pathname)?.[1],
         query: url.searchParams,
         auth: req.headers.authorization,
         body: Buffer.concat(chunks),
