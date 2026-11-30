@@ -18,9 +18,9 @@ export const EXIT_HELP = [
   [EXIT.error, "erreur (build raté, déploiement en erreur ou annulé)"],
   [EXIT.usage, "usage : commande ou option inconnue, valeur manquante"],
   [EXIT.auth, "authentification : clé absente ou refusée"],
-  [EXIT.notFound, "introuvable : projet ou déploiement inconnu"],
-  [EXIT.refused, "refus de l'API : validation, conflit, limite"],
-  [EXIT.network, "réseau ou serveur : l'API ne répond pas, erreur 5xx"],
+  [EXIT.notFound, "introuvable : projet, déploiement, e-mail ou moniteur inconnu"],
+  [EXIT.refused, "refus de l'API : validation, conflit"],
+  [EXIT.network, "réseau ou serveur : l'API ne répond pas, erreur 5xx, limite de débit (429, voir Retry-After)"],
 ]
 
 export class BasalteError extends Error {

@@ -1,10 +1,36 @@
-// Une fausse API de build, en vrai serveur HTTP local : les tests passent par le même `fetch` que l'outil.
+// Une fausse API (build de Déploiements, E-mails, Surveillance), en vrai serveur HTTP local : les tests passent par le même `fetch` que l'outil.
 
 import { createHash } from "node:crypto"
 import { createServer } from "node:http"
 
+const EMAIL = { object: "email", id: "em_1", from: "Agence <bonjour@exemple.ch>", to: ["client@exemple.ch"], subject: "Devis", created_at: "2026-11-30T10:00:00.000Z", last_event: "delivered", scheduled_at: null }
+const MONITOR = { id: "mon_1", name: "Site", kind: "http", url: "https://exemple.ch", status: "up" }
+const INCIDENT = { id: "inc_1", kind: "incident", title: "Lenteurs", status: "investigating", open: true, severity: "minor", page_name: "Statut" }
+
 /**
- * @typedef {{ method: string, path: string, query: URLSearchParams, auth: string | undefined, body: Buffer }} Seen
+ * Les API d'E-mails et de Surveillance, chemins entiers (`/api/v1/mail/…`, `/api/v1/status/…`).
+ * @param {Seen} req
+ * @returns {{ status?: number, json: unknown } | undefined}
+ */
+function productAnswer(req) {
+  const page = (/** @type {unknown} */ item) => ({ json: { data: [item], has_more: true, next_cursor: "c2" } })
+  if (req.path === "/api/v1/mail/emails" && req.method === "POST") {
+    const body = JSON.parse(req.body.toString())
+    const ok = body.from && body.to?.length && body.subject && (body.text || body.html)
+    return ok ? { json: { id: "em_1" } } : { status: 422, json: { title: "Invalide", status: 422, detail: "Corps incomplet." } }
+  }
+  if (req.path === "/api/v1/mail/emails") return { json: { object: "list", ...page(EMAIL).json } }
+  if (req.path === "/api/v1/mail/emails/em_1") return { json: { ...EMAIL, html: "<p>Bonjour</p>", text: "Bonjour" } }
+  if (req.path === "/api/v1/status/monitors") return page(MONITOR)
+  const action = /^\/api\/v1\/status\/monitors\/mon_1\/(pause|resume)$/.exec(req.path)?.[1]
+  if (action && req.method === "POST") return { json: { id: "mon_1", message: action === "pause" ? "Moniteur en pause." : "Surveillance reprise." } }
+  if (req.path === "/api/v1/status/incidents") return page(INCIDENT)
+  return undefined
+}
+
+/**
+ * @typedef {{ method: string, path: string, query: URLSearchParams, auth: string | undefined, body: Buffer,
+ *   idempotency?: string }} Seen
  * @typedef {(req: Seen) => { status?: number, json?: unknown, headers?: Record<string, string>, ndjson?: unknown[] } | undefined} Override
  */
 
@@ -23,7 +49,15 @@ export async function fakeApi(options = {}) {
     req.on("end", () => {
       const url = new URL(req.url ?? "/", "http://local")
       const path = url.pathname.replace(/^\/api\/v1\/host\/projects\/[^/]+/, "")
-      const seen = { method: req.method ?? "GET", path, query: url.searchParams, auth: req.headers.authorization, body: Buffer.concat(chunks) }
+      const idempotency = req.headers["idempotency-key"]
+      const seen = {
+        method: req.method ?? "GET",
+        path,
+        query: url.searchParams,
+        auth: req.headers.authorization,
+        body: Buffer.concat(chunks),
+        ...(typeof idempotency === "string" ? { idempotency } : {}),
+      }
       calls.push(seen)
       /** @param {number} status @param {unknown} body @param {Record<string, string>} [headers] */
       const send = (status, body, headers = {}) => {
@@ -67,6 +101,8 @@ export async function fakeApi(options = {}) {
         return
       }
       if (path === "/deployments/dpl_1") return send(200, state)
+      const product = productAnswer(seen)
+      if (product) return send(product.status ?? 200, product.json)
       return send(404, { title: "Introuvable", status: 404 })
     })
   })

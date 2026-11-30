@@ -13,10 +13,9 @@ export async function main(argv) {
   // Le mode se connaît avant l'analyse : une erreur d'usage s'écrit déjà en JSON.
   const output = new Output({ json: argv.includes("--json"), stdout: process.stdout, stderr: process.stderr, env: process.env })
   try {
-    const [name, ...rest] = argv
+    const [name] = argv
     if (name === undefined || name.startsWith("-")) return global(argv, output)
-    const command = findCommand(name)
-    if (!command) throw usageError(`Commande inconnue : ${name}.`)
+    const { command, rest } = findCommand(argv)
     const values = command.parse(rest)
     if (values.help) {
       output.stdout.write(output.json ? `${JSON.stringify(command.describe())}\n` : `${command.helpText()}\n`)
@@ -34,7 +33,7 @@ export async function main(argv) {
  * @param {Output} output
  */
 function global(argv, output) {
-  const values = parseStrict(argv, { help: { type: "boolean", short: "h" }, json: { type: "boolean" }, version: { type: "boolean" } })
+  const { values } = parseStrict(argv, { help: { type: "boolean", short: "h" }, json: { type: "boolean" }, version: { type: "boolean" } })
   if (values.version) {
     output.stdout.write(output.json ? `${JSON.stringify({ version: VERSION })}\n` : `${VERSION}\n`)
     return EXIT.ok

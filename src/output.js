@@ -38,6 +38,22 @@ export class Output {
   }
 
   /**
+   * Une page d'une liste. JSON : l'objet de l'API tel quel. Texte : une ligne par élément, colonnes alignées, sur
+   * stdout ; l'option qui donne la page suivante, sur stderr.
+   * @param {{ data: unknown[], has_more?: boolean, next_cursor?: string | null }} page
+   * @param {string[][]} rows
+   * @param {string} nextFlag `--after` ou `--cursor`
+   */
+  list(page, rows, nextFlag) {
+    if (this.json) return this.result(page)
+    if (!rows.length) return this.info("Aucun élément.")
+    const widths = (rows[0] ?? []).map((_, column) => Math.max(...rows.map((row) => (row[column] ?? "").length)))
+    const lines = rows.map((row) => row.map((cell, column) => cell.padEnd(widths[column] ?? 0)).join("  ").trimEnd())
+    this.stdout.write(`${lines.join("\n")}\n`)
+    if (page.has_more && page.next_cursor) this.info(`Page suivante : ${nextFlag} ${page.next_cursor}`)
+  }
+
+  /**
    * Le résultat d'une commande sans donnée à rendre : en texte, une phrase sur stderr.
    * @param {Record<string, unknown>} data
    * @param {string} message

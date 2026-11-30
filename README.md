@@ -1,6 +1,7 @@
 # basalte
 
-La CLI de Basalte. Pour l'instant, elle déploie un projet sur Déploiements, le module d'hébergement de Basalte.
+La CLI de Basalte. Elle déploie un projet sur Déploiements, le module d'hébergement de Basalte, envoie et retrouve des
+e-mails par E-mails, et pilote les moniteurs de Surveillance.
 
 Le dépôt garde son nom (`basalte-deploy`), l'action GitHub aussi. La commande `basalte-deploy` reste un alias de
 `basalte deploy` : les appels existants ne changent pas.
@@ -13,7 +14,7 @@ Le dépôt garde son nom (`basalte-deploy`), l'action GitHub aussi. La commande 
 4. il envoie les fichiers que Déploiements n'a pas encore, adressés par leur SHA-1 ;
 5. il crée le déploiement et suit son journal jusqu'à « prêt » ou « en erreur ».
 
-Il ne parle qu'à l'API de build de Déploiements (`https://actions.account.hgdc.ch/api/v1/host/…`). La CLI Vercel ne
+`deploy` ne parle qu'à l'API de build de Déploiements (`https://actions.account.hgdc.ch/api/v1/host/…`). La CLI Vercel ne
 sert qu'à construire : elle ne reçoit ni la clé ni aucune adresse.
 
 ## Dans GitHub Actions
@@ -55,16 +56,16 @@ Node 22 au moins doit être installé avant l'action (`actions/setup-node`).
 Pour un projet sans dépôt GitHub, sans installation :
 
 ```sh
-BASALTE_TOKEN=<clé du projet> npx --yes github:hugogebel-boop/basalte-deploy#v0.2.0 deploy --project mon-site --prod
+BASALTE_TOKEN=<clé du projet> npx --yes github:hugogebel-boop/basalte-deploy#v0.3.0 deploy --project mon-site --prod
 ```
 
 Sous PowerShell :
 
 ```powershell
-$env:BASALTE_TOKEN = "<clé du projet>"; npx --yes github:hugogebel-boop/basalte-deploy#v0.2.0 deploy --project mon-site --prod
+$env:BASALTE_TOKEN = "<clé du projet>"; npx --yes github:hugogebel-boop/basalte-deploy#v0.3.0 deploy --project mon-site --prod
 ```
 
-Avec l'ancien nom : `npx --yes -p github:hugogebel-boop/basalte-deploy#v0.2.0 basalte-deploy --project mon-site`.
+Avec l'ancien nom : `npx --yes -p github:hugogebel-boop/basalte-deploy#v0.3.0 basalte-deploy --project mon-site`.
 
 ## Commandes
 
@@ -74,6 +75,13 @@ Avec l'ancien nom : `npx --yes -p github:hugogebel-boop/basalte-deploy#v0.2.0 ba
 | `basalte whoami`                 | dit quelle clé est utilisée, masquée, et d'où elle vient                                    |
 | `basalte login --token-stdin`    | enregistre une clé lue sur l'entrée standard                                               |
 | `basalte logout`                 | retire la clé enregistrée                                                                  |
+| `basalte mail send`              | envoie un e-mail (`--from`, `--to` répétable, `--subject`, `--text`, `--html` ou `--html-file`, `--reply-to`, `--idempotency-key`) |
+| `basalte mail list`              | liste les e-mails envoyés (`--limit`, `--after`)                                           |
+| `basalte mail get <id>`          | montre un e-mail, son état et son contenu                                                  |
+| `basalte status monitors list`   | liste les moniteurs et leur état (`--limit`, `--cursor`)                                   |
+| `basalte status monitors pause <id>` | met un moniteur en pause                                                             |
+| `basalte status monitors resume <id>` | reprend la surveillance d'un moniteur                                               |
+| `basalte status incidents list`  | liste les incidents (`--state open` ou `closed`, `--limit`, `--cursor`)                   |
 
 Toutes acceptent `--help` et `--json`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
 tout ce que la CLI accepte (commandes, options, codes de sortie) pour un programme ou un agent.
@@ -83,6 +91,12 @@ en `--json`, un seul objet, `{"ok": true, …}` ou `{"ok": false, "error": {"cod
 Dans GitHub Actions, stdout porte aussi les lignes `::add-mask::` qui masquent la clé dans le journal. Couleurs
 seulement dans un terminal, et jamais avec `NO_COLOR`. Aucune question n'est posée hors d'un terminal.
 
+`mail` appelle l'API unique d'E-mails (`/api/v1/mail/…`), `status` l'API par clé de Surveillance
+(`/api/v1/status/…`). Avec `--json`, la CLI rend l'objet de l'API tel quel, précédé de `"ok": true`. En texte, `mail send`
+écrit l'identifiant de l'e-mail sur stdout, une liste écrit une ligne par élément, et l'option de la page suivante va
+sur stderr. Sans `--idempotency-key`, `mail send` ne réessaie qu'après un 429 : rien n'a été envoyé. Avec la clé, il
+réessaie aussi après une panne réseau, et l'API n'envoie jamais deux fois.
+
 `whoami` sans `--project` ne fait aucun appel réseau. Une clé de Déploiements est liée à un projet : avec
 `--project`, `whoami` l'éprouve par `GET /api/v1/host/projects/{project}` et donne le nom du projet.
 
@@ -90,10 +104,16 @@ seulement dans un terminal, et jamais avec `NO_COLOR`. Aucune question n'est pos
 
 La CLI cherche la clé dans cet ordre :
 
+0. pour `mail` et `status` seulement : `BASALTE_MAIL_TOKEN` ou `BASALTE_STATUS_TOKEN` ;
 1. `BASALTE_TOKEN_FILE` : un fichier, lu puis retiré (c'est la voie de l'action) ;
 2. `BASALTE_TOKEN` ;
 3. le fichier écrit par `basalte login --token-stdin` : `~/.config/basalte/auth.json`, ou
    `$XDG_CONFIG_HOME/basalte/auth.json`.
+
+Une clé vaut pour un seul module : une clé de Déploiements (`hgdc_host_…`) n'ouvre pas E-mails
+(`hgdc_mail_…`). Qui n'utilise qu'un module pose sa clé dans `BASALTE_TOKEN`. Qui en utilise plusieurs pose chaque clé
+dans la variable de son module, et `BASALTE_TOKEN` reste la clé de Déploiements. C'est la voie la plus simple : pas
+d'option `--token-file`, pas de fichier par module, et aucune clé ne passe en option.
 
 Jamais en option : une option se lit dans la liste des processus de la machine et dans l'historique du terminal. Une
 sortie ne montre jamais la clé, seulement son préfixe et ses quatre derniers caractères.
@@ -114,11 +134,13 @@ la lecture seule. Le fichier hérite des droits de `%USERPROFILE%`, que seuls l'
 | 1    | erreur : build raté, déploiement en erreur ou annulé       |
 | 2    | usage : commande ou option inconnue, valeur manquante      |
 | 3    | authentification : clé absente ou refusée (401, 403)       |
-| 4    | introuvable : projet ou déploiement inconnu (404)          |
-| 5    | refus de l'API : validation, conflit, limite (autres 4xx)  |
-| 6    | réseau ou serveur : l'API ne répond pas, erreur 5xx        |
+| 4    | introuvable : projet, déploiement, e-mail ou moniteur inconnu (404) |
+| 5    | refus de l'API : validation, conflit (autres 4xx)          |
+| 6    | réseau ou serveur : l'API ne répond pas, erreur 5xx, limite de débit (429) |
 
-Un refus de l'API (problem+json) donne son statut, son motif et le message de chaque champ refusé.
+Un refus de l'API (problem+json) donne son statut, son motif et le message de chaque champ refusé. Après un 429, la CLI
+attend le délai de `Retry-After` et réessaie, si ce délai ne dépasse pas 60 s. Sinon elle sort en 6, et le remède donne
+le délai.
 
 ## Ce que l'outil garantit
 
@@ -150,6 +172,8 @@ lui-même, avec un faux `npx` à la place de `vercel build`.
 
 Une commande est une classe qui hérite de `Command` (`src/command.js`) et ne définit que `run`. Elle n'existe que si
 elle figure dans le registre (`src/registry.js`), d'où sortent l'aide et `--help --json`.
+Une commande qui appelle l'API d'un module (`mail`, `status`) hérite d'`ApiCommand` (`src/api-command.js`), qui
+porte l'option `--api`, la clé du module et le client HTTP.
 
 Les versions sont des étiquettes `vX.Y.Z`. Le paquet n'est pas publié sur npm.
 
