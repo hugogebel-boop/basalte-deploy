@@ -5,10 +5,14 @@ import { readFileSync } from "node:fs"
 
 import { DeployCommand } from "./commands/deploy.js"
 import {
+  CancelCommand,
+  DeploymentDeleteCommand,
   DeploymentsGetCommand,
   DeploymentsListCommand,
   PromoteCommand,
+  RedeployCommand,
   RollbackCommand,
+  RollbackTargetsCommand,
 } from "./commands/deployments.js"
 import { DomainsAddCommand, DomainsCheckCommand, DomainsGetCommand, DomainsListCommand, DomainsRemoveCommand, DomainsSetCommand } from "./commands/domains.js"
 import { ProjectsCreateCommand, ProjectsDeleteCommand, ProjectsGetCommand, ProjectsListCommand, ProjectsUpdateCommand } from "./commands/projects.js"
@@ -78,6 +82,10 @@ export const COMMANDS = [
   new DeploymentsGetCommand(),
   new PromoteCommand(),
   new RollbackCommand(),
+  new RollbackTargetsCommand(),
+  new CancelCommand(),
+  new RedeployCommand(),
+  new DeploymentDeleteCommand(),
   new DomainsListCommand(),
   new DomainsGetCommand(),
   new DomainsAddCommand(),
@@ -195,7 +203,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
     [
       ["deploy", "construit et déploie"],
       ["projects", "projets : création, réglages de build, suppression"],
-      ["deployments", "déploiements, mise en production, retour arrière"],
+      ["deployments", "déploiements, mise en production, retour arrière, annulation"],
       ["domains", "noms de domaine et enregistrements DNS"],
       ["logs", "journal d'un déploiement"],
       ["env", "variables d'environnement"],

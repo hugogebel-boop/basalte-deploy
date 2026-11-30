@@ -49,6 +49,9 @@ const WWW = {
 /** Les réglages d'un projet, comme les rend `GET /api/v1/host/projects/{project}`. */
 export const SETTINGS = { id: "prj_1", name: "site", slug: "site", framework: null, rootDirectory: null, installCommand: null, buildCommand: null, outputDirectory: null, nodeVersion: "24.x", productionBranch: "main" }
 
+/** Une version de production prête, comme un élément de `GET …/rollback-targets`. */
+const STATE = { id: "dpl_1", url: "https://site.hgdc.cloud", target: "production", status: "ready", done: true, createdAt: 1, readyAt: 2, errorMessage: null, production: false, branch: "main", commitSha: null }
+
 const bodyOf = (/** @type {Request} */ req) => JSON.parse(req.body.toString() || "{}")
 const ok = (/** @type {unknown} */ json) => ({ json })
 const isDomain = (/** @type {string} */ ref) => ref === "exemple.ch" || ref === "dom_1"
@@ -87,6 +90,11 @@ const ROUTES = [
     },
   ],
   [/^$/, "PATCH", (req) => ok({ ...SETTINGS, ...bodyOf(req) })],
+  [/^\/rollback-targets$/, "GET", () => ok({ data: [{ ...STATE, id: "dpl_1", production: true }, { ...STATE, id: "dpl_0", createdAt: 0 }, { ...STATE, id: "dpl_00", createdAt: 0 }] })],
+  [/^\/deployments\/dpl_1\/cancel$/, "POST", () => ok({ ...STATE, id: "dpl_1", target: "preview", status: "canceled" })],
+  [/^\/deployments\/dpl_1\/redeploy$/, "POST", () => ok({ kind: "deployment", deployment: { ...STATE, id: "dpl_2", url: "https://site-2.hgdc.cloud", target: "preview", status: "queued", done: false, readyAt: null } })],
+  [/^\/deployments\/dpl_git\/redeploy$/, "POST", () => ok({ kind: "dispatched", deployment: null })],
+  [/^\/deployments\/dpl_old$/, "DELETE", () => ok({ id: "dpl_old", deleted: true })],
   [
     /^$/,
     "DELETE",

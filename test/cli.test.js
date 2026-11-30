@@ -46,7 +46,8 @@ describe("aide", () => {
       [
         "deploy", "whoami", "login", "logout", "link", "unlink", "projects list", "projects get", "projects create",
         "projects update", "projects delete", "deployments list",
-        "deployments get", "deployments promote", "deployments rollback", "domains list", "domains get", "domains add",
+        "deployments get", "deployments promote", "deployments rollback", "deployments rollback-targets",
+        "deployments cancel", "deployments redeploy", "deployments delete", "domains list", "domains get", "domains add",
         "domains check", "domains set", "domains remove", "logs", "env list", "env set", "env remove",
         "mail send", "mail list", "mail get", "mail cancel", "mail reschedule", "mail contacts list",
         "mail contacts get", "mail contacts add", "mail contacts update", "mail contacts remove", "mail lists list",
