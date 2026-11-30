@@ -73,8 +73,8 @@ export async function* ndjson(body) {
  * Suit le journal jusqu'à l'état final, `deadlineMs` au plus. Rend l'état final.
  * @param {Client} client
  * @param {string} deployment
- * @param {{ print: (line: string) => void, deadlineMs?: number, now?: () => number,
- *   sleep?: (ms: number) => Promise<void> }} options
+ * @param {{ print: (line: string, event: Event) => void, all?: boolean, deadlineMs?: number, now?: () => number,
+ *   sleep?: (ms: number) => Promise<void> }} options `all` : les lignes du build (`ci`) aussi
  * @returns {Promise<State>}
  */
 export async function follow(client, deployment, options) {
@@ -91,8 +91,8 @@ export async function follow(client, deployment, options) {
         if (event.type === "state") return event
         if (seen.has(event.id)) continue
         seen.add(event.id)
-        // Les lignes du build (`ci`) ont déjà été affichées pendant le build.
-        if (event.stream !== "ci") options.print(event.text)
+        // Pendant un déploiement, les lignes du build (`ci`) ont déjà été affichées.
+        if (options.all || event.stream !== "ci") options.print(event.text, event)
       }
     } catch (error) {
       // Un refus net (clé révoquée, déploiement introuvable) arrête le suivi ; une coupure le reprend.

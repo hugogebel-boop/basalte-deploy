@@ -1,7 +1,7 @@
 # basalte
 
-La CLI de Basalte. Elle déploie un projet sur Déploiements, le module d'hébergement de Basalte, envoie et retrouve des
-e-mails par E-mails, et pilote les moniteurs de Surveillance.
+La CLI de Basalte. Elle déploie un projet sur Déploiements, le module d'hébergement de Basalte, gère ses
+déploiements et ses variables, envoie et retrouve des e-mails par E-mails, et pilote les moniteurs de Surveillance.
 
 Le dépôt garde son nom (`basalte-deploy`), l'action GitHub aussi. La commande `basalte-deploy` reste un alias de
 `basalte deploy` : les appels existants ne changent pas.
@@ -56,16 +56,16 @@ Node 22 au moins doit être installé avant l'action (`actions/setup-node`).
 Pour un projet sans dépôt GitHub, sans installation :
 
 ```sh
-BASALTE_TOKEN=<clé du projet> npx --yes github:hugogebel-boop/basalte-deploy#v0.3.0 deploy --project mon-site --prod
+BASALTE_TOKEN=<clé du projet> npx --yes github:hugogebel-boop/basalte-deploy#v0.4.0 deploy --project mon-site --prod
 ```
 
 Sous PowerShell :
 
 ```powershell
-$env:BASALTE_TOKEN = "<clé du projet>"; npx --yes github:hugogebel-boop/basalte-deploy#v0.3.0 deploy --project mon-site --prod
+$env:BASALTE_TOKEN = "<clé du projet>"; npx --yes github:hugogebel-boop/basalte-deploy#v0.4.0 deploy --project mon-site --prod
 ```
 
-Avec l'ancien nom : `npx --yes -p github:hugogebel-boop/basalte-deploy#v0.3.0 basalte-deploy --project mon-site`.
+Avec l'ancien nom : `npx --yes -p github:hugogebel-boop/basalte-deploy#v0.4.0 basalte-deploy --project mon-site`.
 
 ## Commandes
 
@@ -75,6 +75,14 @@ Avec l'ancien nom : `npx --yes -p github:hugogebel-boop/basalte-deploy#v0.3.0 ba
 | `basalte whoami`                 | dit quelle clé est utilisée, masquée, et d'où elle vient                                    |
 | `basalte login --token-stdin`    | enregistre une clé lue sur l'entrée standard                                               |
 | `basalte logout`                 | retire la clé enregistrée                                                                  |
+| `basalte projects list`          | liste les projets que la clé voit                                                          |
+| `basalte deployments list`       | liste les déploiements, « en ligne » marque la production (`--project`, `--target`, `--limit`, `--cursor`) |
+| `basalte deployments promote <id>` | met un déploiement prêt en production (`--project`, `--yes`)                        |
+| `basalte deployments rollback`   | remet la version de production précédente, ou celle de `--to` (`--project`, `--yes`) |
+| `basalte logs <id>`              | écrit le journal d'un déploiement ; `--follow` le suit jusqu'à la fin (`--project`)      |
+| `basalte env list`               | liste les variables : nom, environnements, type, jamais une valeur (`--project`)         |
+| `basalte env set <nom>`          | pose une variable, valeur sur l'entrée standard ou par `--from-file` (`--project`, `--target` répétable, `--sensitive`, `--comment`) |
+| `basalte env remove <nom>`       | retire une variable (`--project`, `--target`, `--yes`)                                  |
 | `basalte mail send`              | envoie un e-mail (`--from`, `--to` répétable, `--subject`, `--text`, `--html` ou `--html-file`, `--reply-to`, `--idempotency-key`) |
 | `basalte mail list`              | liste les e-mails envoyés (`--limit`, `--after`)                                           |
 | `basalte mail get <id>`          | montre un e-mail, son état et son contenu                                                  |
@@ -90,6 +98,21 @@ Les messages et le journal vont sur stderr. Sur stdout : en texte, la donnée ut
 en `--json`, un seul objet, `{"ok": true, …}` ou `{"ok": false, "error": {"code", "message", "remedy", "exit"}}`.
 Dans GitHub Actions, stdout porte aussi les lignes `::add-mask::` qui masquent la clé dans le journal. Couleurs
 seulement dans un terminal, et jamais avec `NO_COLOR`. Aucune question n'est posée hors d'un terminal.
+
+`projects`, `deployments`, `logs` et `env` appellent l'API de build de Déploiements (`/api/v1/host/…`), avec la clé de
+`BASALTE_TOKEN` et le projet de `--project` ou de `BASALTE_PROJECT`. Une clé de dépôt (celle que Basalte pose dans
+GitHub) ne voit que son projet, et ne pose ni ne retire de variable et ne change pas la production : il faut une clé
+d'organisation avec la portée voulue (`host:env_write`, `host:deploy`). `deployments promote`, `deployments rollback`
+et `env remove` demandent une confirmation dans un terminal et `--yes` ailleurs. La valeur d'`env set` arrive sur
+l'entrée standard ou dans un fichier, jamais en option, sans le saut de ligne final ; aucune commande ne l'écrit.
+Variable sensible (`--sensitive`) : jamais relue, ni en développement. Un nom déjà posé sur l'un des environnements
+est remplacé. En `--json`, `logs` écrit une ligne NDJSON par ligne du journal, puis l'état final ; il sort en 1 si le
+déploiement a échoué.
+
+```sh
+doppler secrets get API_KEY --plain | basalte env set API_KEY --project mon-site --target production --sensitive
+basalte deployments rollback --project mon-site --yes
+```
 
 `mail` appelle l'API unique d'E-mails (`/api/v1/mail/…`), `status` l'API par clé de Surveillance
 (`/api/v1/status/…`). Avec `--json`, la CLI rend l'objet de l'API tel quel, précédé de `"ok": true`. En texte, `mail send`
