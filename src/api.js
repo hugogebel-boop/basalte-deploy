@@ -22,7 +22,7 @@ function exitOf(status, retryAfter) {
       exit: EXIT.auth,
       remedy: "Vérifie la clé et ses portées : BASALTE_TOKEN (BASALTE_MAIL_TOKEN, BASALTE_STATUS_TOKEN pour mail et status), ou reconnecte-toi : `basalte login`.",
     }
-  if (status === 404) return { exit: EXIT.notFound, remedy: "Vérifie l'identifiant demandé (projet, déploiement, e-mail, contact, campagne, webhook, moniteur, incident)." }
+  if (status === 404) return { exit: EXIT.notFound, remedy: "Vérifie l'identifiant demandé (projet, déploiement, domaine, clé, e-mail, contact, campagne, webhook, moniteur, incident)." }
   return { exit: EXIT.refused, remedy: "Corrige la demande d'après le motif ci-dessus." }
 }
 
