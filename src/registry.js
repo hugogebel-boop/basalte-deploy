@@ -121,21 +121,39 @@ export const COMMANDS = [
 ]
 
 /**
- * Les outils de `basalte mcp` : peu, parce que chacun coûte du contexte à chaque requête de l'agent. Hors du MCP :
- * `deploy` (envoie un dossier du poste et dure des minutes : l'agent a un terminal pour `npx basalte deploy`),
- * `env set` (la valeur passerait par le modèle), `promote`, `rollback`, `env remove` (production changée ou valeur
- * effacée sur la foi d'un texte que l'agent a lu ; la CLI les garde, avec `--yes`), `mail send` (même risque : un
- * texte lu ferait partir un e-mail, du domaine vérifié du client, vers n'importe qui), `pause` et `resume`,
- * `mail get`, `login`, `logout`, `link`, `unlink` (écrivent sur le poste). `deployments get` y entre, sans --wait : un
- * schéma court (id, projet), et l'état d'un déploiement sans le journal entier de `logs`, après un `npx basalte deploy`.
+ * Les outils de `basalte mcp` : peu, parce que chacun coûte du contexte à chaque requête de l'agent (environ 100 jetons
+ * par outil ; mesure dans le README). Seulement des lectures : aucune écriture n'y entre, un texte que l'agent a lu
+ * (un e-mail, une ligne de journal) ne doit rien pouvoir changer. Hors du MCP : `deploy` (envoie un dossier du poste et
+ * dure des minutes : l'agent a un terminal pour `npx basalte deploy`), `env set` (la valeur passerait par le modèle),
+ * toute écriture ou suppression (`promote`, `rollback`, `env remove`, `mail send`, contacts, campagnes, webhooks,
+ * moniteurs, incidents ; la CLI les garde, avec `--yes` pour ce qui ne se rattrape pas), `login`, `logout`, `link`,
+ * `unlink` (écrivent sur le poste), et les lectures sans besoin d'agent constaté (`mail get`, modèles, listes, pages,
+ * maintenances, webhooks). `deployments get` y entre, sans --wait : l'état d'un déploiement après un `npx basalte
+ * deploy`. Depuis la 0.8.0, quatre lectures de plus, demandées pour suivre l'audience, une campagne, un moniteur et un
+ * incident : `mail contacts list`, `mail broadcasts list`, `status monitors get`, `status incidents get`.
  * Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
-const MCP_TOOLS = ["whoami", "projects list", "deployments list", "deployments get", "logs", "env list", "mail list", "status monitors list", "status incidents list"]
+const MCP_TOOLS = [
+  "whoami",
+  "projects list",
+  "deployments list",
+  "deployments get",
+  "logs",
+  "env list",
+  "mail list",
+  "mail contacts list",
+  "mail broadcasts list",
+  "status monitors list",
+  "status monitors get",
+  "status incidents list",
+  "status incidents get",
+]
 COMMANDS.push(
   new McpCommand(
     MCP_TOOLS.map((name) => {
       const command = COMMANDS.find((candidate) => candidate.name === name)
       if (!command) throw new Error(`Outil MCP sans commande : ${name}.`)
+      if (command.effect !== "read") throw new Error(`Outil MCP qui écrit : ${name}.`)
       return command
     }),
     VERSION,
