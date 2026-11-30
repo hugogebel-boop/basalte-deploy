@@ -1,19 +1,32 @@
 // Client de l'API de build de Déploiements : /api/v1/host/projects/:project/…
 // Chaque appel a un délai ; un appel sans effet de bord (ou rejouable sans risque) est réessayé un nombre borné de fois.
 
+import { BasalteError, EXIT } from "./errors.js"
+
 export const DEFAULT_API = "https://actions.account.hgdc.ch"
 
+/**
+ * Code de sortie d'un refus d'après son statut HTTP ; sans statut, l'API n'a pas répondu.
+ * @param {number | undefined} status
+ */
+function exitOf(status) {
+  if (status === undefined || status >= 500) return { exit: EXIT.network, remedy: "Réessaie dans un moment." }
+  if (status === 401 || status === 403)
+    return { exit: EXIT.auth, remedy: "Vérifie la clé : BASALTE_TOKEN, ou `basalte login --token-stdin`." }
+  if (status === 404) return { exit: EXIT.notFound, remedy: "Vérifie le nom du projet ou du déploiement." }
+  return { exit: EXIT.refused, remedy: "Corrige la demande d'après le motif ci-dessus." }
+}
+
 /** Refus de l'API (problem+json) ou panne réseau, avec un message lisible. */
-export class ApiError extends Error {
+export class ApiError extends BasalteError {
   /**
    * @param {string} message
    * @param {{ status?: number, code?: string, errors?: Record<string, string>, retryable?: boolean }} [more]
    */
   constructor(message, more = {}) {
-    super(message)
+    super(more.code ?? (more.status ? `http_${more.status}` : "network"), message, exitOf(more.status))
     this.name = "ApiError"
     this.status = more.status
-    this.code = more.code
     this.errors = more.errors
     this.retryable = more.retryable ?? false
   }

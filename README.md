@@ -1,8 +1,11 @@
-# basalte-deploy
+# basalte
 
-Construit un projet et le déploie sur Déploiements, le module d'hébergement de Basalte.
+La CLI de Basalte. Pour l'instant, elle déploie un projet sur Déploiements, le module d'hébergement de Basalte.
 
-L'outil fait, dans l'ordre :
+Le dépôt garde son nom (`basalte-deploy`), l'action GitHub aussi. La commande `basalte-deploy` reste un alias de
+`basalte deploy` : les appels existants ne changent pas.
+
+`basalte deploy` fait, dans l'ordre :
 
 1. il lit les réglages du projet (framework, commandes, version de Node) et ses variables d'environnement ;
 2. il ouvre un build dans Déploiements, qui suit le journal dans la console ;
@@ -49,20 +52,73 @@ Node 22 au moins doit être installé avant l'action (`actions/setup-node`).
 
 ## Depuis un poste
 
-Pour un projet sans dépôt GitHub, la même commande, sans installation :
+Pour un projet sans dépôt GitHub, sans installation :
 
 ```sh
-BASALTE_TOKEN=<clé du projet> npx --yes github:hugogebel-boop/basalte-deploy#v0.1.2 --project mon-site --prod
+BASALTE_TOKEN=<clé du projet> npx --yes github:hugogebel-boop/basalte-deploy#v0.2.0 deploy --project mon-site --prod
 ```
 
 Sous PowerShell :
 
 ```powershell
-$env:BASALTE_TOKEN = "<clé du projet>"; npx --yes github:hugogebel-boop/basalte-deploy#v0.1.2 --project mon-site --prod
+$env:BASALTE_TOKEN = "<clé du projet>"; npx --yes github:hugogebel-boop/basalte-deploy#v0.2.0 deploy --project mon-site --prod
 ```
 
-Options : `--project`, `--prod`, `--branch <branche>`, `--cwd <dossier>`, `--api <adresse>`, `--help`. La clé se lit toujours dans
-`BASALTE_TOKEN`, jamais en argument : un argument se lit dans la liste des processus de la machine.
+Avec l'ancien nom : `npx --yes -p github:hugogebel-boop/basalte-deploy#v0.2.0 basalte-deploy --project mon-site`.
+
+## Commandes
+
+| Commande                         | Rôle                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------ |
+| `basalte deploy`                 | construit et déploie (`--project`, `--prod`, `--branch`, `--cwd`, `--api`)                 |
+| `basalte whoami`                 | dit quelle clé est utilisée, masquée, et d'où elle vient                                    |
+| `basalte login --token-stdin`    | enregistre une clé lue sur l'entrée standard                                               |
+| `basalte logout`                 | retire la clé enregistrée                                                                  |
+
+Toutes acceptent `--help` et `--json`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
+tout ce que la CLI accepte (commandes, options, codes de sortie) pour un programme ou un agent.
+
+Les messages et le journal vont sur stderr. Sur stdout : en texte, la donnée utile seule (l'adresse du déploiement) ;
+en `--json`, un seul objet, `{"ok": true, …}` ou `{"ok": false, "error": {"code", "message", "remedy", "exit"}}`.
+Dans GitHub Actions, stdout porte aussi les lignes `::add-mask::` qui masquent la clé dans le journal. Couleurs
+seulement dans un terminal, et jamais avec `NO_COLOR`. Aucune question n'est posée hors d'un terminal.
+
+`whoami` sans `--project` ne fait aucun appel réseau. Une clé de Déploiements est liée à un projet : avec
+`--project`, `whoami` l'éprouve par `GET /api/v1/host/projects/{project}` et donne le nom du projet.
+
+## Clé
+
+La CLI cherche la clé dans cet ordre :
+
+1. `BASALTE_TOKEN_FILE` : un fichier, lu puis retiré (c'est la voie de l'action) ;
+2. `BASALTE_TOKEN` ;
+3. le fichier écrit par `basalte login --token-stdin` : `~/.config/basalte/auth.json`, ou
+   `$XDG_CONFIG_HOME/basalte/auth.json`.
+
+Jamais en option : une option se lit dans la liste des processus de la machine et dans l'historique du terminal. Une
+sortie ne montre jamais la clé, seulement son préfixe et ses quatre derniers caractères.
+
+```sh
+doppler secrets get BASALTE_TOKEN --plain | basalte login --token-stdin
+```
+
+Le fichier est créé en mode `600` dans un dossier `700`. Sous Windows, ce mode n'a pas d'effet : Node n'y règle que
+la lecture seule. Le fichier hérite des droits de `%USERPROFILE%`, que seuls l'utilisateur, les administrateurs et
+`SYSTEM` peuvent lire par défaut.
+
+## Codes de sortie
+
+| Code | Sens                                                       |
+| ---- | ---------------------------------------------------------- |
+| 0    | succès                                                     |
+| 1    | erreur : build raté, déploiement en erreur ou annulé       |
+| 2    | usage : commande ou option inconnue, valeur manquante      |
+| 3    | authentification : clé absente ou refusée (401, 403)       |
+| 4    | introuvable : projet ou déploiement inconnu (404)          |
+| 5    | refus de l'API : validation, conflit, limite (autres 4xx)  |
+| 6    | réseau ou serveur : l'API ne répond pas, erreur 5xx        |
+
+Un refus de l'API (problem+json) donne son statut, son motif et le message de chaque champ refusé.
 
 ## Ce que l'outil garantit
 
@@ -89,7 +145,11 @@ npm ci
 npm run check   # types (tsc strict sur le JavaScript) et tests
 ```
 
-Aucune dépendance d'exécution : Node seul. Les tests montent une fausse API en local.
+Aucune dépendance d'exécution : Node seul. Les tests montent une fausse API en local et lancent l'exécutable
+lui-même, avec un faux `npx` à la place de `vercel build`.
+
+Une commande est une classe qui hérite de `Command` (`src/command.js`) et ne définit que `run`. Elle n'existe que si
+elle figure dans le registre (`src/registry.js`), d'où sortent l'aide et `--help --json`.
 
 Les versions sont des étiquettes `vX.Y.Z`. Le paquet n'est pas publié sur npm.
 
