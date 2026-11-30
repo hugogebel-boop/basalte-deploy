@@ -3,8 +3,9 @@
 
 import { ApiCommand, ProjectCommand } from "../api-command.js"
 import { stringOf } from "../command.js"
-import { BasalteError, EXIT, usageError } from "../errors.js"
+import { EXIT } from "../errors.js"
 import { confirm, YES } from "../stdin.js"
+import { pollUntil, waitOptions, waitPlan } from "../wait.js"
 
 /**
  * @typedef {{ id: string, url: string, target: string, status: string, done: boolean, createdAt: number,
@@ -91,20 +92,27 @@ export class DeploymentsListCommand extends ProjectCommand {
   }
 }
 
-/**
- * Un nombre de secondes positif, ou une erreur d'usage.
- * @param {import("../command.js").Values[string]} value
- * @param {number} fallback
- * @param {string} name
- */
-function seconds(value, fallback, name) {
-  if (value === undefined) return fallback
-  const number = Number(value)
-  if (!Number.isFinite(number) || number <= 0) throw usageError(`--${name} attend un nombre de secondes positif (reçu : ${value}).`)
-  return number
-}
+const WAIT = { interval: 5, timeout: 900 }
 
-const sleep = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms))
+/**
+ * Relit un déploiement jusqu'à la fin de son build (`--wait`).
+ * @param {import("../command.js").Context} ctx
+ * @param {import("../api.js").Client} client
+ * @param {Deployment} first
+ * @param {ReturnType<typeof waitPlan>} plan
+ */
+const waitDone = (ctx, client, first, plan) =>
+  pollUntil({
+    first,
+    read: async () => /** @type {Deployment} */ (await client.state(first.id)),
+    done: (state) => state.done,
+    label: (state) => `${state.id} : ${state.status}`,
+    late: (state) => `${state.id} toujours ${state.status}`,
+    ...plan,
+    deadline: plan.deadline(),
+    output: ctx.output,
+    remedy: "Relance avec un --timeout plus long, ou suis le journal : `basalte logs <id> --follow`.",
+  })
 
 export class DeploymentsGetCommand extends ProjectCommand {
   constructor() {
@@ -113,11 +121,7 @@ export class DeploymentsGetCommand extends ProjectCommand {
       effect: "read",
       summary: "Montre un déploiement : état, cible, adresse, branche, commit, date, erreur. Avec --wait, attend la fin du build.",
       args: [{ name: "id", description: "identifiant du déploiement (`basalte deployments list`)" }],
-      options: {
-        wait: { type: "boolean", description: "attend qu'il soit prêt ou en échec ; code 1 en échec ou au délai dépassé", mcp: false },
-        interval: { type: "string", description: "avec --wait : secondes entre deux lectures (défaut : 5)", mcp: false },
-        timeout: { type: "string", description: "avec --wait : attente la plus longue, en secondes (défaut : 900)", mcp: false },
-      },
+      options: waitOptions("qu'il soit prêt ou en échec", WAIT),
       examples: ["basalte deployments get <id> --project mon-site", "basalte deployments get <id> --wait --timeout 600 --json"],
     })
   }
@@ -125,39 +129,33 @@ export class DeploymentsGetCommand extends ProjectCommand {
   /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
   async run(ctx, values) {
     const id = this.need(values, "id")
-    const interval = seconds(values.interval, 5, "interval") * 1000
-    const timeout = seconds(values.timeout, 900, "timeout")
+    const plan = waitPlan(values, WAIT)
     const client = this.client(ctx, values)
-    const { output } = ctx
     let state = /** @type {Deployment} */ (await client.state(id))
-    if (values.wait) {
-      const deadline = Date.now() + timeout * 1000
-      for (let seen = ""; !state.done; state = /** @type {Deployment} */ (await client.state(id))) {
-        if (state.status !== seen && !output.json) output.info(`${state.id} : ${state.status}`)
-        seen = state.status
-        if (Date.now() + interval > deadline)
-          throw new BasalteError("wait_timeout", `${state.id} toujours ${state.status} après ${timeout} s d'attente.`, {
-            remedy: "Relance avec un --timeout plus long, ou suis le journal : `basalte logs <id> --follow`.",
-          })
-        await sleep(interval)
-      }
-    }
-
-    const deployment = state
-    /** @type {[string, string][]} */
-    const rows = [
-      ["id", deployment.id],
-      ["état", deployment.status],
-      ["cible", `${deployment.target}${deployment.production ? ", en ligne" : ""}`],
-      ["adresse", deployment.url],
-      ["branche", deployment.branch ?? "inconnue"],
-      ["commit", deployment.commitSha ?? "inconnu"],
-      ["créé", day(deployment.createdAt)],
-      ...(deployment.errorMessage ? /** @type {[string, string][]} */ ([["erreur", deployment.errorMessage]]) : []),
-    ]
-    output.result(deployment, rows.map(([key, value]) => `${key.padEnd(8)} ${value}`).join("\n"))
-    return values.wait && deployment.status !== "ready" ? EXIT.error : EXIT.ok
+    if (values.wait) state = await waitDone(ctx, client, state, plan)
+    showDeployment(ctx, state)
+    return values.wait && state.status !== "ready" ? EXIT.error : EXIT.ok
   }
+}
+
+/**
+ * Un déploiement, une ligne par champ ; la branche, le commit et la production quand la réponse les porte.
+ * @param {import("../command.js").Context} ctx
+ * @param {State & Partial<Deployment>} deployment
+ */
+function showDeployment(ctx, deployment) {
+  /** @type {[string, string][]} */
+  const rows = [
+    ["id", deployment.id],
+    ["état", deployment.status],
+    ["cible", `${deployment.target}${deployment.production ? ", en ligne" : ""}`],
+    ["adresse", deployment.url],
+    ["branche", deployment.branch ?? "inconnue"],
+    ["commit", deployment.commitSha ?? "inconnu"],
+    ["créé", day(deployment.createdAt)],
+    ...(deployment.errorMessage ? /** @type {[string, string][]} */ ([["erreur", deployment.errorMessage]]) : []),
+  ]
+  ctx.output.result(deployment, rows.map(([key, value]) => `${key.padEnd(8)} ${value}`).join("\n"))
 }
 
 export class PromoteCommand extends ProjectCommand {
