@@ -41,7 +41,14 @@ import {
   TemplatesGetCommand,
   TemplatesListCommand,
 } from "./commands/mail-broadcasts.js"
-import { WebhooksAddCommand, WebhooksGetCommand, WebhooksListCommand, webhooksRemove, WebhooksUpdateCommand } from "./commands/mail-webhooks.js"
+import { MailDomainsAddCommand, MailDomainsGetCommand, MailDomainsListCommand, MailDomainsRemoveCommand, MailDomainsVerifyCommand } from "./commands/mail-domains.js"
+import {
+  WebhooksAddCommand,
+  WebhooksGetCommand,
+  WebhooksListCommand,
+  webhooksRemove,
+  WebhooksUpdateCommand,
+} from "./commands/mail-webhooks.js"
 import {
   MonitorActionCommand,
   MonitorsCreateCommand,
@@ -105,6 +112,11 @@ export const COMMANDS = [
   new MailGetCommand(),
   new MailCancelCommand(),
   new MailRescheduleCommand(),
+  new MailDomainsListCommand(),
+  new MailDomainsGetCommand(),
+  new MailDomainsAddCommand(),
+  new MailDomainsVerifyCommand(),
+  new MailDomainsRemoveCommand(),
   new ContactsListCommand(),
   new ContactsGetCommand(),
   new ContactsAddCommand(),
@@ -223,6 +235,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
     "E-mails",
     [
       ["mail", "e-mails envoyés ou programmés"],
+      ["mail domains", "domaines d'envoi et enregistrements DNS"],
       ["mail contacts", "contacts"],
       ["mail lists", "listes de contacts"],
       ["mail templates", "modèles, en lecture"],

@@ -16,6 +16,29 @@ const TEMPLATE = { object: "template", id: "tp_1", name: "Bienvenue", subject: "
 const BROADCAST = { object: "broadcast", id: "bc_1", name: "Lettre", from: "bonjour@exemple.ch", subject: "Nouveautés", preview_text: null, reply_to: null, list_id: "li_1", status: "draft", recipients: null, unsubscribes: 0, created_at: "2026-11-30T10:00:00.000Z", scheduled_at: null, error: null, sent_at: null }
 const WEBHOOK = { object: "webhook", id: "wh_1", created_at: "2026-11-30T10:00:00.000Z", status: "enabled", endpoint: "https://exemple.ch/hooks", events: ["email.bounced", "email.complained"], description: null, form_ids: [], signing_secret_last4: "c0de" }
 
+const record = (/** @type {string} */ purpose, /** @type {string} */ type, /** @type {string} */ name, /** @type {string} */ value, status = "pending", required = true, priority = /** @type {number | null} */ (null)) => ({ purpose, type, name, value, priority, required, status })
+/** Un domaine d'envoi en attente : un enregistrement posé, un en erreur (`domainView` de `shared/mail/schemas/api.ts`). */
+export const MAIL_DOMAIN = {
+  object: "domain",
+  id: "md_1",
+  name: "envoi.exemple.ch",
+  status: "pending",
+  records: [
+    record("ownership", "TXT", "_amazonses.envoi.exemple.ch", "abc123"),
+    record("dkim", "CNAME", "k1._domainkey.envoi.exemple.ch", "k1.dkim.amazonses.com", "verified"),
+    record("mx", "MX", "bounce.envoi.exemple.ch", "feedback-smtp.eu-central-2.amazonses.com", "pending", true, 10),
+    record("dmarc", "TXT", "_dmarc.envoi.exemple.ch", "v=DMARC1; p=none;", "error", false),
+  ],
+  provider: null,
+  project_id: null,
+  test_mode: false,
+  error: null,
+  created_at: "2026-11-30T10:00:00.000Z",
+  last_checked_at: "2026-11-30T10:05:00.000Z",
+  verified_at: null,
+}
+export const MAIL_VERIFIED = { ...MAIL_DOMAIN, status: "verified", records: MAIL_DOMAIN.records.map((r) => ({ ...r, status: "verified" })), verified_at: "2026-11-30T10:10:00.000Z" }
+
 /** Le secret de signature et l'adresse de ping, rendus une fois : les tests vérifient qu'ils ne sortent qu'au bon endroit. */
 export const SIGNING_SECRET = "whsec_fauxsecretdesignature"
 export const PING_URL = "https://actions.status.hgdc.ch/ping/jetonsecretdeping"
@@ -57,6 +80,12 @@ const ROUTES = {
   "GET /api/v1/mail/webhooks/wh_1": () => ok(WEBHOOK),
   "PATCH /api/v1/mail/webhooks/wh_1": () => ok({ object: "webhook", id: "wh_1" }),
   "DELETE /api/v1/mail/webhooks/wh_1": () => ok({ object: "webhook", id: "wh_1", deleted: true }),
+  "GET /api/v1/mail/domains": () => ok({ object: "list", has_more: false, data: [MAIL_DOMAIN] }),
+  "POST /api/v1/mail/domains": (req) => ok({ ...MAIL_DOMAIN, name: bodyOf(req).name }),
+  "GET /api/v1/mail/domains/envoi.exemple.ch": () => ok(MAIL_DOMAIN),
+  "GET /api/v1/mail/domains/md_1": () => ok(MAIL_DOMAIN),
+  "POST /api/v1/mail/domains/envoi.exemple.ch/verify": () => ok(MAIL_DOMAIN),
+  "DELETE /api/v1/mail/domains/envoi.exemple.ch": () => ok({ object: "domain", id: "md_1", deleted: true }),
   "GET /api/v1/status/monitors": () => page(MONITOR),
   "POST /api/v1/status/monitors": (req) => {
     const body = bodyOf(req)

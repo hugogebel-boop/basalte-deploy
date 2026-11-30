@@ -64,8 +64,8 @@ export const idArg = (description) => [{ name: "id", description }]
 export class DeleteCommand extends ApiCommand {
   /**
    * @param {"mail" | "status"} product
-   * @param {{ name: string, path: string, what: string, list: string }} spec `what` : « le contact », `list` : la
-   *   commande qui donne les identifiants
+   * @param {{ name: string, path: string, what: string, list: string, remedy?: string }} spec `what` : « le contact »,
+   *   `list` : la commande qui donne les identifiants, `remedy` : ce qu'un refus 403 de la clé demande
    */
   constructor(product, spec) {
     super(product, {
@@ -78,27 +78,30 @@ export class DeleteCommand extends ApiCommand {
     })
     this.path = spec.path
     this.what = spec.what
+    this.remedy = spec.remedy
   }
 
   /** @param {import("./command.js").Context} ctx @param {import("./command.js").Values} values */
   async run(ctx, values) {
     const id = this.need(values, "id")
     const http = this.http(ctx, values)
-    await confirm(ctx, values, `Supprimer ${this.what} ${id} ? Rien ne le rendra.`, this.name)
+    await confirm(ctx, values, `Supprimer ${this.what} ${id} ? C'est sans retour.`, this.name)
     // Rejouée après une panne, la suppression répondrait 404 : seul un 429 se rejoue.
-    const done = /** @type {Record<string, unknown>} */ (await http(`${this.path}/${encodeURIComponent(id)}`, { method: "DELETE", retry: "refused" }))
+    const call = http(`${this.path}/${encodeURIComponent(id)}`, { method: "DELETE", retry: "refused" })
+    const done = /** @type {Record<string, unknown>} */ (await (this.remedy ? withKeyRemedy(call, this.remedy) : call))
     ctx.output.done(done, `${id} supprimé.`)
     return 0
   }
 }
 
 /**
- * Ce qu'une clé de Déploiements ne peut pas faire, et la clé qu'il faut : la clé d'un dépôt (celle que Basalte pose
- * dans GitHub) et une clé « Déployer » reçoivent 403 sur ces gestes.
+ * Ce qu'une clé ne peut pas faire, et la clé qu'il faut. Déploiements : la clé d'un dépôt (celle que Basalte pose dans
+ * GitHub) et une clé « Déployer » reçoivent 403 sur ces gestes. E-mails : une clé d'envoi reçoit 403 hors de l'envoi.
  */
 export const FULL_KEY = {
   full: "Il faut une clé d'accès complet : `basalte login` puis choisis « Accès complet ». Une clé de dépôt ou une clé « Déployer » ne fait pas ce geste.",
   deploy: "Il faut une clé « Déployer » ou d'accès complet : `basalte login`. La clé d'un dépôt ne fait pas ce geste.",
+  mail: "Il faut une clé d'E-mails d'accès complet : `basalte login` puis choisis « Accès complet », ou pose-la dans BASALTE_MAIL_TOKEN. Une clé d'envoi ne fait pas ce geste.",
 }
 
 /**

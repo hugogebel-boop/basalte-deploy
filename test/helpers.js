@@ -84,6 +84,31 @@ export async function api(options) {
   return server
 }
 
+/** Une fausse API et l'environnement qui y mène, la clé dans BASALTE_MAIL_TOKEN. @param {Parameters<typeof fakeApi>[0]} [options] */
+export async function mailSetup(options) {
+  const server = await api(options)
+  return { server, env: await cleanEnv({ BASALTE_MAIL_TOKEN: KEY, BASALTE_API: server.api }) }
+}
+
+/** Les corps JSON des appels `method path`. @param {Awaited<ReturnType<typeof api>>} server @param {string} method @param {string} path */
+export const bodies = (server, method, path) =>
+  server.calls.filter((call) => call.method === method && call.path === path).map((call) => JSON.parse(String(call.body) || "{}"))
+
+/**
+ * Chaque ligne de commande d'E-mails, contre une API qui refuse tout en 403 (clé d'envoi) : code 3, et le remède
+ * demande une clé d'E-mails d'accès complet.
+ * @param {string[][]} lines arguments après `mail`
+ */
+export async function assertFullKeyRemedy(lines) {
+  const forbidden = { status: 403, json: { type: "https://hgdc.ch/problems/forbidden", title: "Refusé", status: 403, detail: "Cette clé ne fait que l'envoi." } }
+  const { env } = await mailSetup({ override: () => forbidden })
+  for (const args of lines) {
+    const out = await runCli(["mail", ...args, "--json"], { env })
+    assert.equal(out.code, 3, args.join(" "))
+    assert.match(onlyJson(out.stdout).error.remedy, /clé d'E-mails d'accès complet .* Une clé d'envoi ne fait pas ce geste\./, args.join(" "))
+  }
+}
+
 /**
  * Une commande : ses arguments, le ou les chemins qu'elle appelle (le dernier est celui qui écrit), ce que montre sa
  * sortie texte, ce que rend son JSON, et une ligne de commande fautive (option manquante, argument absent ou valeur
