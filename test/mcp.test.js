@@ -97,7 +97,7 @@ describe("basalte mcp", () => {
     assert.deepEqual(discover.supportedVersions, ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"])
     assert.equal(discover._meta["io.modelcontextprotocol/serverInfo"].name, "basalte")
     assert.equal(discover.cacheScope, "public")
-    assert.equal(byId(responses, 2).result.tools.length, 8)
+    assert.equal(byId(responses, 2).result.tools.length, 9)
     assert.ok(byId(responses, 2).result.ttlMs > 0)
     assert.equal(byId(responses, 3).error.code, -32022)
     assert.equal(byId(responses, 3).error.data.requested, "2099-01-01")
@@ -109,18 +109,19 @@ describe("basalte mcp", () => {
     const { responses } = /** @type {any} */ (await session([request(1, "tools/list")], env))
     const tools = byId(responses, 1).result.tools
     const names = tools.map((/** @type {any} */ tool) => tool.name)
-    assert.deepEqual(names, ["whoami", "projects_list", "deployments_list", "logs", "env_list", "mail_list", "status_monitors_list", "status_incidents_list"])
+    assert.deepEqual(names, ["whoami", "projects_list", "deployments_list", "deployments_get", "logs", "env_list", "mail_list", "status_monitors_list", "status_incidents_list"])
     for (const tool of tools) {
       assert.match(tool.name, /^[a-z_]{1,64}$/)
       assert.ok(tool.description.length > 10, tool.name)
       assert.equal(tool.inputSchema.type, "object")
       assert.equal(tool.inputSchema.additionalProperties, false)
-      for (const hidden of ["api", "json", "help", "debug", "follow", "html-file", "yes", "from-file"])
+      for (const hidden of ["api", "json", "help", "debug", "follow", "html-file", "yes", "from-file", "wait", "interval", "timeout"])
         assert.ok(!(hidden in tool.inputSchema.properties), `${tool.name} expose ${hidden}`)
     }
     const tool = (/** @type {string} */ name) => tools.find((/** @type {any} */ candidate) => candidate.name === name)
     assert.deepEqual(tool("projects_list").annotations, { readOnlyHint: true })
     assert.deepEqual(tool("logs").inputSchema.required, ["id"])
+    assert.deepEqual(tool("deployments_get").annotations, { readOnlyHint: true })
     // Une option répétable devient un tableau (aucun outil servi n'en a plus : schéma vérifié sur la commande).
     const to = /** @type {any} */ (toolOf(new MailSendCommand()).inputSchema.properties.to)
     assert.deepEqual(to, { type: "array", items: { type: "string" }, description: to.description })

@@ -62,6 +62,72 @@ describe("projets et déploiements", () => {
   })
 })
 
+describe("deployments get", () => {
+  const STATE = { id: "dpl_9", url: "https://neuf.hgdc.cloud", target: "preview", createdAt: 1, readyAt: null, errorMessage: null }
+
+  /** Un déploiement `dpl_9` qui passe par `statuses`, un état par lecture, le dernier gardé. @param {string[]} statuses */
+  const rounds = (statuses) => {
+    let read = 0
+    return api({
+      override: (req) => {
+        if (req.path !== "/deployments/dpl_9") return undefined
+        const status = statuses[Math.min(read++, statuses.length - 1)] ?? "ready"
+        const failed = status === "error"
+        return { json: { ...STATE, status, done: ["ready", "error", "canceled"].includes(status), errorMessage: failed ? "Build raté" : null } }
+      },
+    })
+  }
+
+  it("montre l'état, la branche et le commit (lus dans la liste) ; --json ; inconnu : code 4", async () => {
+    const server = await api()
+    const env = await envOf(server.api)
+    const text = await runCli(["deployments", "get", "dpl_1", ...PROJECT], { env })
+    assert.equal(text.code, 0, text.stderr)
+    assert.match(text.stdout, /^état +ready$/m)
+    assert.match(text.stdout, /^branche +main$/m)
+    assert.match(text.stdout, /^cible +preview, en ligne$/m)
+    assert.match(text.stdout, /^adresse +https:\/\/site\.hgdc\.cloud$/m)
+    assert.equal(callsTo(server, "GET", "/deployments/dpl_1").length, 1)
+    const json = onlyJson((await runCli(["deployments", "get", "dpl_1", ...PROJECT, "--json"], { env })).stdout)
+    assert.equal(json.status, "ready")
+    assert.equal(json.branch, "main")
+    assert.equal(json.production, true)
+    assert.equal((await runCli(["deployments", "get", "dpl_404", ...PROJECT], { env })).code, 4)
+  })
+
+  it("absent de la liste : 5 pages lues au plus, et le dit", async () => {
+    const server = await rounds(["ready"])
+    const text = await runCli(["deployments", "get", "dpl_9", ...PROJECT], { env: await envOf(server.api) })
+    assert.equal(text.code, 0, text.stderr)
+    assert.match(text.stdout, /^branche +inconnue$/m)
+    assert.match(text.stderr, /pas parmi les 500 derniers/)
+    assert.equal(callsTo(server, "GET", "/deployments").length, 5)
+    assert.equal(callsTo(server, "GET", "/deployments")[1]?.query.get("cursor"), "c2")
+  })
+
+  it("--wait suit l'état jusqu'à l'échec : code 1, message d'erreur", async () => {
+    const server = await rounds(["queued", "building", "error"])
+    const waited = await runCli(["deployments", "get", "dpl_9", ...PROJECT, "--wait", "--interval", "0.01"], { env: await envOf(server.api) })
+    assert.equal(waited.code, 1)
+    assert.match(waited.stderr, /dpl_9 : queued\ndpl_9 : building/)
+    assert.match(waited.stdout, /^erreur +Build raté$/m)
+    assert.equal(callsTo(server, "GET", "/deployments/dpl_9").length, 3)
+  })
+
+  it("--wait : prêt, code 0 ; délai dépassé, code 1 ; --timeout invalide, code 2", async () => {
+    const ready = await rounds(["building", "ready"])
+    const ok = await runCli(["deployments", "get", "dpl_9", ...PROJECT, "--wait", "--interval", "0.01", "--json"], { env: await envOf(ready.api) })
+    assert.equal(ok.code, 0, ok.stderr)
+    assert.equal(onlyJson(ok.stdout).status, "ready")
+    const stuck = await rounds(["building"])
+    const env = await envOf(stuck.api)
+    const late = await runCli(["deployments", "get", "dpl_9", ...PROJECT, "--wait", "--interval", "0.02", "--timeout", "0.1", "--json"], { env })
+    assert.equal(late.code, 1)
+    assert.equal(onlyJson(late.stdout).error.code, "wait_timeout")
+    assert.equal((await runCli(["deployments", "get", "dpl_9", ...PROJECT, "--wait", "--timeout", "zéro"], { env })).code, 2)
+  })
+})
+
 describe("variables", () => {
   it("env set lit la valeur sur l'entrée standard, sans le saut de ligne final, et ne l'écrit jamais", async () => {
     const server = await api()

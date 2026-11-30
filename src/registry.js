@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs"
 
 import { DeployCommand } from "./commands/deploy.js"
-import { DeploymentsListCommand, ProjectsListCommand, PromoteCommand, RollbackCommand } from "./commands/deployments.js"
+import { DeploymentsGetCommand, DeploymentsListCommand, ProjectsListCommand, PromoteCommand, RollbackCommand } from "./commands/deployments.js"
 import { EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
 import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
@@ -29,6 +29,7 @@ export const COMMANDS = [
   new UnlinkCommand(),
   new ProjectsListCommand(),
   new DeploymentsListCommand(),
+  new DeploymentsGetCommand(),
   new PromoteCommand(),
   new RollbackCommand(),
   new LogsCommand(),
@@ -50,9 +51,11 @@ export const COMMANDS = [
  * `env set` (la valeur passerait par le modèle), `promote`, `rollback`, `env remove` (production changée ou valeur
  * effacée sur la foi d'un texte que l'agent a lu ; la CLI les garde, avec `--yes`), `mail send` (même risque : un
  * texte lu ferait partir un e-mail, du domaine vérifié du client, vers n'importe qui), `pause` et `resume`,
- * `mail get`, `login`, `logout`, `link`, `unlink` (écrivent sur le poste). Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
+ * `mail get`, `login`, `logout`, `link`, `unlink` (écrivent sur le poste). `deployments get` y entre, sans --wait : un
+ * schéma court (id, projet), et l'état d'un déploiement sans le journal entier de `logs`, après un `npx basalte deploy`.
+ * Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
-const MCP_TOOLS = ["whoami", "projects list", "deployments list", "logs", "env list", "mail list", "status monitors list", "status incidents list"]
+const MCP_TOOLS = ["whoami", "projects list", "deployments list", "deployments get", "logs", "env list", "mail list", "status monitors list", "status incidents list"]
 COMMANDS.push(
   new McpCommand(
     MCP_TOOLS.map((name) => {
