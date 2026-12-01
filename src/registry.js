@@ -87,6 +87,14 @@ import {
   pagesUnpublish,
   PagesUpdateCommand,
 } from "./commands/status-pages.js"
+import {
+  PageDomainGetCommand,
+  PageDomainRemoveCommand,
+  PageDomainSetCommand,
+  PageDomainVerifyCommand,
+  SubscribersListCommand,
+  SubscribersRemoveCommand,
+} from "./commands/status-domain.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
@@ -188,6 +196,12 @@ export const COMMANDS = [
   new PagesPublishCommand(),
   pagesUnpublish(),
   pagesDelete(),
+  new PageDomainGetCommand(),
+  new PageDomainSetCommand(),
+  new PageDomainVerifyCommand(),
+  new PageDomainRemoveCommand(),
+  new SubscribersListCommand(),
+  new SubscribersRemoveCommand(),
   new ComponentsListCommand(),
   new ComponentsAddCommand(),
   new ComponentsUpdateCommand(),
@@ -298,7 +312,9 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["status incidents", "incidents et leurs mises à jour"],
       ["status maintenances", "maintenances"],
       ["status pages", "pages de statut : création, réglages, publication"],
+      ["status pages domain", "domaine propre d'une page et enregistrements DNS"],
       ["status components", "composants d'une page"],
+      ["status subscribers", "abonnés d'une page"],
     ],
   ],
   [
