@@ -17,7 +17,7 @@ import {
 import { DomainsAddCommand, DomainsCheckCommand, DomainsGetCommand, DomainsListCommand, DomainsRemoveCommand, DomainsSetCommand } from "./commands/domains.js"
 import { ProjectsCreateCommand, ProjectsDeleteCommand, ProjectsGetCommand, ProjectsListCommand, ProjectsUpdateCommand } from "./commands/projects.js"
 import { EnvAuditCommand, EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
-import { KeysListCommand, KeysRevokeCommand } from "./commands/keys.js"
+import { KeysListCommand, KeysRevokeCommand, ModuleKeysListCommand } from "./commands/keys.js"
 import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
@@ -282,6 +282,7 @@ export const COMMANDS = [
   new ReportCommand(),
   new RealtimeCommand(),
   new ExportCommand(),
+  new ModuleKeysListCommand("analytics"),
   new DocsListCommand(),
   new DocsGetCommand(),
   new DocsCreateCommand(),
@@ -292,6 +293,7 @@ export const COMMANDS = [
   new DocsFeedbackCommand(),
   new OnboardingStepCommand(),
   new OnboardingFinishCommand(),
+  new ModuleKeysListCommand("docs"),
   new OrgShowCommand(),
   new OrgMembersCommand(),
   new OrgProjectsCommand(),
@@ -432,6 +434,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
     [
       ["analytics sites", "sites suivis, réglages, balise à coller"],
       ["analytics", "tableau de bord, visiteurs en ce moment, export CSV"],
+      ["analytics keys", "clés d'API de Statistiques, en lecture"],
     ],
   ],
   [
@@ -440,6 +443,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["docs projects", "docs : création, réglages, suppression"],
       ["docs", "synchronisation, publications, retours des lecteurs"],
       ["docs onboarding", "mise en route d'une doc"],
+      ["docs keys", "clés d'API de Documentation, en lecture"],
     ],
   ],
   [
