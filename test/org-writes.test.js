@@ -163,11 +163,15 @@ describe("org : écritures de l'équipe HGDC", () => {
     assert.equal(last().path, `${BASE}/allowlist/remove`)
   })
 
-  it("un refus du serveur (403) dit que c'est réservé à l'équipe HGDC ; un 404 garde son message", async () => {
-    forced = { status: 403, body: { title: "Interdit", detail: "Ton rôle ne permet pas cette action." } }
+  it("le refus de l'équipe (403) dit quoi faire ; un refus de rôle et un 404 gardent leur message", async () => {
+    forced = { status: 403, body: { title: "Interdit", detail: "Réservé à l'équipe HGDC, par son jeton personnel." } }
     const refused = await run(["org", "members", "role", "olga@exemple.ch", "--role", "member"])
     assert.notEqual(refused.code, 0)
-    assert.match(refused.stderr, /Réservé à l'équipe HGDC/)
+    assert.match(refused.stderr, /Réservé à l'équipe HGDC : connecte-toi avec `basalte login`/)
+    forced = { status: 403, body: { title: "Interdit", detail: "Ton rôle ne permet pas cette action." } }
+    const role = await run(["org", "members", "role", "olga@exemple.ch", "--role", "member"])
+    assert.match(role.stderr, /Ton rôle ne permet pas cette action./)
+    assert.doesNotMatch(role.stderr, /connecte-toi avec/)
     forced = { status: 404, body: { title: "Introuvable", detail: "Cette personne ne fait pas partie de l'organisation." } }
     const missing = await run(["org", "members", "remove", "gus@exemple.ch", "--yes"])
     assert.equal(missing.code, 4)

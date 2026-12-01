@@ -30,7 +30,7 @@ export class StaffWriteCommand extends ApiCommand {
   }
 
   /**
-   * Le client de `base` avec le jeton personnel (BASALTE_TOKEN, sinon `basalte login`). Un refus 403
+   * Le client de `base` avec le jeton personnel (BASALTE_TOKEN, sinon `basalte login`). Le refus 403 de l'équipe
    * dit ce qu'il faut : l'équipe HGDC, admin de l'organisation.
    * @param {Context} ctx
    * @param {Values} values
@@ -51,7 +51,8 @@ export class StaffWriteCommand extends ApiCommand {
       try {
         return await call(path, { retry: "refused", ...request })
       } catch (error) {
-        if (error instanceof ApiError && error.status === 403) error.remedy = STAFF_ONLY
+        // Le refus de l'équipe seulement : un refus de rôle (soi-même, une personne propriétaire) garde son message.
+        if (error instanceof ApiError && error.status === 403 && error.message.includes("équipe HGDC")) error.remedy = STAFF_ONLY
         throw error
       }
     }
