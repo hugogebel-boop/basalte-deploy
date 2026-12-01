@@ -15,18 +15,22 @@ import { isPersonal, savedKey, tokenOf } from "../token.js"
 /** @typedef {import("../command.js").Context} Context @typedef {import("../command.js").Values} Values */
 /** @typedef {import("../command.js").OptionSpec} OptionSpec */
 
-const STAFF_ONLY =
+export const STAFF_ONLY =
   "Réservé à l'équipe HGDC : connecte-toi avec `basalte login` (sans --module) sur un compte de l'équipe, admin de l'organisation visée (--org). Une clé de module ne fait pas ces gestes."
 
-/** Mère des écritures de Facturation : le jeton personnel seul, l'organisation dans Basalte-Organization. */
-class BillingWriteCommand extends ApiCommand {
-  /** @param {ConstructorParameters<typeof ApiCommand>[1]} spec */
-  constructor(spec) {
+/**
+ * Mère des écritures de l'équipe HGDC (Facturation, et l'organisation dans `org-writes.js`) : le jeton personnel seul,
+ * l'organisation dans Basalte-Organization, sous `base`.
+ */
+export class StaffWriteCommand extends ApiCommand {
+  /** @param {ConstructorParameters<typeof ApiCommand>[1]} spec @param {string} [base] */
+  constructor(spec, base = "/api/v1/org/billing") {
     super("org", spec)
+    this.base = base
   }
 
   /**
-   * Le client de `/api/v1/org/billing` avec le jeton personnel (BASALTE_TOKEN, sinon `basalte login`). Un refus 403
+   * Le client de `base` avec le jeton personnel (BASALTE_TOKEN, sinon `basalte login`). Le refus 403 de l'équipe
    * dit ce qu'il faut : l'équipe HGDC, admin de l'organisation.
    * @param {Context} ctx
    * @param {Values} values
@@ -40,14 +44,15 @@ class BillingWriteCommand extends ApiCommand {
       userAgent: "basalte",
       trace: ctx.output.trace,
       ...organizationOf(ctx, values, token),
-      base: "/api/v1/org/billing",
+      base: this.base,
     })
     /** @param {string} path @param {import("../api.js").RequestOptions} [request] */
     return async (path, request) => {
       try {
         return await call(path, { retry: "refused", ...request })
       } catch (error) {
-        if (error instanceof ApiError && error.status === 403) error.remedy = STAFF_ONLY
+        // Le refus de l'équipe seulement : un refus de rôle (soi-même, une personne propriétaire) garde son message.
+        if (error instanceof ApiError && error.status === 403 && error.message.includes("équipe HGDC")) error.remedy = STAFF_ONLY
         throw error
       }
     }
@@ -139,7 +144,7 @@ function draftBody(ctx, values) {
   return { dueAt: Date.now() + 30 * DAY_MS, note: "", ...draft }
 }
 
-class InvoicesCreateCommand extends BillingWriteCommand {
+class InvoicesCreateCommand extends StaffWriteCommand {
   constructor() {
     super({
       name: "billing invoices create",
@@ -161,7 +166,7 @@ class InvoicesCreateCommand extends BillingWriteCommand {
   }
 }
 
-class InvoicesUpdateCommand extends BillingWriteCommand {
+class InvoicesUpdateCommand extends StaffWriteCommand {
   constructor() {
     super({
       name: "billing invoices update",
@@ -185,7 +190,7 @@ class InvoicesUpdateCommand extends BillingWriteCommand {
  * Un geste sans corps sur une ressource : `POST` ou `DELETE` sur son adresse, avec la confirmation s'il ne se rattrape
  * pas. `question` : sans elle, aucune confirmation.
  */
-class GestureCommand extends BillingWriteCommand {
+class GestureCommand extends StaffWriteCommand {
   /**
    * @param {{ name: string, summary: string, base: string, suffix?: string, method?: "POST" | "DELETE",
    *   what: string, question?: string, done: string, effect?: "write" | "destructive", result?: (answer: any) => [Record<string, unknown>, string] }} spec
@@ -278,7 +283,7 @@ const InvoicesCancelCommand = () =>
     done: "Facture {id} annulée.",
   })
 
-class ContractsRequestCommand extends BillingWriteCommand {
+class ContractsRequestCommand extends StaffWriteCommand {
   constructor() {
     super({
       name: "billing contracts request",
@@ -348,7 +353,7 @@ function scheduleBody(ctx, values) {
   return { note: "", ...body }
 }
 
-class SchedulesCreateCommand extends BillingWriteCommand {
+class SchedulesCreateCommand extends StaffWriteCommand {
   constructor() {
     super({
       name: "billing schedules create",
@@ -366,7 +371,7 @@ class SchedulesCreateCommand extends BillingWriteCommand {
   }
 }
 
-class SchedulesUpdateCommand extends BillingWriteCommand {
+class SchedulesUpdateCommand extends StaffWriteCommand {
   constructor() {
     super({
       name: "billing schedules update",
@@ -387,7 +392,7 @@ class SchedulesUpdateCommand extends BillingWriteCommand {
 }
 
 /** Met en pause ou reprend un abonnement (`PUT …/schedules/{id}/active`). */
-class ScheduleActiveCommand extends BillingWriteCommand {
+class ScheduleActiveCommand extends StaffWriteCommand {
   /** @param {boolean} active */
   constructor(active) {
     const name = `billing schedules ${active ? "enable" : "disable"}`
@@ -436,7 +441,7 @@ const SchedulesIssueCommand = () =>
     result: (/** @type {{ invoiceId: string }} */ answer) => [answer, answer.invoiceId],
   })
 
-class ProfileSetCommand extends BillingWriteCommand {
+class ProfileSetCommand extends StaffWriteCommand {
   constructor() {
     super({
       name: "billing profile set",
