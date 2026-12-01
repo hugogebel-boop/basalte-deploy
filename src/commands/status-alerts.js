@@ -88,7 +88,7 @@ export class ChannelsAddCommand extends ApiCommand {
       name: "status channels add",
       effect: "write",
       summary:
-        "Crée un canal d'alerte et écrit son identifiant ; un webhook signé écrit son secret de signature, montré cette fois seulement (POST /api/v1/status/channels).",
+        "Crée un canal d'alerte et écrit son identifiant ; un webhook écrit son secret de signature, montré cette fois seulement (POST /api/v1/status/channels).",
       options: {
         name: { type: "string", description: "nom, 100 caractères au plus" },
         kind: { type: "string", description: "email, ntfy, slack, teams ou webhook" },

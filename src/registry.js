@@ -266,6 +266,10 @@ export const COMMANDS = [
  * `mail account` (quota et envois du jour) : 17 outils. Les autres commandes de la 0.10.0 restent dehors : écritures
  * (domaines d'envoi, import, campagnes, essai qui envoie un vrai e-mail) ou lectures sans besoin constaté (`mail domains
  * get`, `mail contacts fields`, `mail webhooks deliveries`, `mail keys list`).
+ * La 0.11.0 n'en ajoute aucun : la liste fait 6 973 caractères pour un plafond de 7 000 (test de `mcp.test.js`), et
+ * `status channels list` en coûterait 280, `status pages get` 398. Ses autres commandes (pages, composants, domaine,
+ * abonnés, canaux, alertes entrantes, gestes sur un incident) écrivent, ou lisent des données personnelles (abonnés) ou
+ * sans besoin d'agent constaté (contrôles, pannes, clés).
  * Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
 const MCP_TOOLS = [

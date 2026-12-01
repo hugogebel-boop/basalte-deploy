@@ -205,7 +205,42 @@ le lien n'y change rien.
 | `basalte status incidents resolve <id>` | clôt un incident (`--body`, `--notify`) |
 | `basalte status maintenances list` | liste les maintenances (`--state`, `--limit`, `--cursor`) |
 | `basalte status maintenances create` | annonce une maintenance (`--page-id`, `--title`, `--body`, `--starts-at`, `--ends-at`, `--notify`) |
+| `basalte status monitors checks <id>` | liste les contrôles d'un moniteur : résultat, sonde, latence, statut HTTP, erreur (`--result`, `--status-code`, `--since`, `--limit`, `--cursor`) |
+| `basalte status monitors outages <id>` | liste les pannes d'un moniteur : début, fin, cause, sondes (`--limit`, `--cursor`) |
+| `basalte status incidents rename <id>` | change le titre d'un incident (`--title`) |
+| `basalte status incidents edit-update <id> <update-id>` | corrige le texte d'une mise à jour publiée, sans e-mail (`--body`) |
+| `basalte status incidents take-over <id>` | prend en main un incident ouvert seul par Surveillance |
+| `basalte status incidents merge <id>` | fond l'incident `<id>` dans celui de `--into`, qui seul reste (`--yes`) |
+| `basalte status incidents delete <id>` | supprime un incident et sa chronologie (`--yes`) |
 | `basalte status pages list` | liste les pages de statut et leurs composants |
+| `basalte status pages get <id>` | montre une page : adresse, publication, domaine, affichage, e-mails aux abonnés |
+| `basalte status pages create` | crée une page, pas encore publiée, et écrit son identifiant (`--name`, `--slug`, `--core-project-id`) |
+| `basalte status pages update <id>` | change une page (`--name`, `--slug`, `--theme`, `--accent-color`, `--template statut=texte`…, ou `--from-file`) |
+| `basalte status pages publish <id>` | publie une page |
+| `basalte status pages unpublish <id>` | retire une page du public (`--yes`) |
+| `basalte status pages delete <id>` | supprime une page, ses incidents et ses abonnés (`--yes`) |
+| `basalte status pages domain get <page>` | montre le domaine propre d'une page et ses enregistrements DNS |
+| `basalte status pages domain set <page> <nom>` | pose un domaine propre et écrit les enregistrements DNS à créer |
+| `basalte status pages domain verify <page>` | lance la vérification DNS ; code 0 si vérifié, 1 sinon (`--wait`, `--interval`, `--timeout`) |
+| `basalte status pages domain remove <page>` | retire le domaine propre (`--yes`) |
+| `basalte status components list <page>` | liste les composants d'une page, masqués compris |
+| `basalte status components add <page>` | ajoute un composant (`--name`, `--description`, `--group`, `--monitor-id` répétable) |
+| `basalte status components update <page> <composant>` | change un composant (mêmes options, plus `--hidden` ou `--visible`, `--move up` ou `down`) |
+| `basalte status components remove <page> <composant>` | retire un composant (`--yes`) |
+| `basalte status subscribers list <page>` | liste les abonnés : état, adresse e-mail, composants suivis (`--status`, `--search`, `--limit`, `--cursor`) |
+| `basalte status subscribers remove <page> <id>` | retire un abonné (`--yes`) |
+| `basalte status channels list` | liste les canaux d'alerte, cible masquée |
+| `basalte status channels add` | crée un canal (`--name`, `--kind`, `--target` ou `--target-stdin`, `--token-stdin` pour ntfy) ; un webhook écrit son secret, une seule fois |
+| `basalte status channels remove <id>` | supprime un canal (`--yes`) |
+| `basalte status channels test <id>` | envoie une vraie alerte de test et dit où elle part |
+| `basalte status channels deliveries <id>` | liste les alertes envoyées sur un canal (`--status`, `--limit`, `--cursor`) |
+| `basalte status inbound list` | liste les alertes entrantes |
+| `basalte status inbound get <id>` | montre une alerte entrante, ses alertes ouvertes et ses derniers messages |
+| `basalte status inbound add` | crée une alerte entrante et écrit son adresse, et son secret avec `--signed`, une seule fois (`--name`, `--channel-id`, `--level`, `--min-duration-seconds`) |
+| `basalte status inbound update <id>` | change une alerte entrante (mêmes options, plus `--live`, `--pause`, `--resume`) |
+| `basalte status inbound rotate <id>` | change l'adresse (`--address`) ou le secret (`--secret new` ou `none`) et écrit les nouveaux, une seule fois (`--yes`) |
+| `basalte status inbound remove <id>` | supprime une alerte entrante et son historique (`--yes`) |
+| `basalte status keys list` | liste les clés d'API de Surveillance ; « en usage » marque la tienne |
 | `basalte mcp`                    | serveur MCP en stdio pour un agent (voir [Pour un agent](#pour-un-agent-mcp))               |
 
 Toutes acceptent `--help`, `--json` et `--debug`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
@@ -255,6 +290,11 @@ quand même les domaines, les versions de retour arrière et le journal des vari
 Côté E-mails, une clé d'envoi ne fait qu'envoyer et relire ses e-mails. Domaines d'envoi, import et champs des
 contacts, suppression d'une liste, brouillons, essai d'une campagne, livraisons d'un webhook, compte et clés demandent
 une clé d'E-mails d'accès complet ; une clé d'envoi reçoit 403 (code 3), et le remède le dit.
+
+Côté Surveillance, une clé « Lecture » lit les moniteurs, les incidents, les pages, les composants, les canaux, les
+alertes entrantes, les contrôles et les pannes. Toute écriture demande une clé « Écriture », et aussi trois lectures :
+le domaine propre d'une page (sa réponse porte la valeur du TXT de preuve), ses abonnés (des adresses e-mail) et les
+clés. Une clé « Lecture » reçoit 403 (code 3), et le remède le dit.
 
 `projects create` écrit le slug du nouveau projet sur stdout, et rappelle sur stderr `basalte link --project <slug>`
 pour déployer depuis le dossier. Le slug, l'API le tire du nom : la CLI ne le choisit pas. `--framework` est
@@ -340,6 +380,36 @@ par défaut), puis sort en 1 (`wait_timeout`). L'état `failed` (la préparation
 arrête l'attente, code 1. `mail domains get` relit l'état sans relancer de contrôle. `mail domains remove` demande
 confirmation : plus aucun e-mail ne part de ce domaine. La pose automatique chez Cloudflare reste dans l'application.
 
+### Mettre une page de statut sur ton domaine
+
+```sh
+basalte status pages domain set <page> status.exemple.ch
+```
+
+La CLI écrit les enregistrements à créer chez ton fournisseur DNS, un par ligne : rôle, type, nom relatif à la zone
+(celui que la plupart des fournisseurs demandent), nom complet, valeur, état.
+
+```text
+RÔLE      TYPE   NOM                  NOM COMPLET                     VALEUR                    ÉTAT
+preuve    TXT    _hgdc-status.status  _hgdc-status.status.exemple.ch  hgdc-status-verify=…      en attente
+pointage  CNAME  status               status.exemple.ch               …
+```
+
+La preuve TXT montre que le domaine est à toi ; le CNAME l'envoie vers la page. Recopie les valeurs de ta sortie, pas
+celles de cet exemple. Une fois les enregistrements créés :
+
+```sh
+basalte status pages domain verify <page> --wait
+```
+
+`verify` lance une vérification, puis relit l'état du domaine et de chaque enregistrement. Il sort en 0 si le domaine
+est vérifié, en 1 sinon. Le contrôle tourne en tâche de fond et l'API limite les vérifications d'une page : la CLI en
+lance une seule, puis, avec `--wait`, relit l'état toutes les `--interval` secondes (15 par défaut) jusqu'à
+« verified », `--timeout` secondes au plus (600 par défaut), puis sort en 1 (`wait_timeout`). Un domaine en erreur
+peut encore passer une fois le DNS corrigé : l'attente continue. `status pages domain get` relit l'état sans relancer de
+contrôle. `status pages domain remove` demande confirmation : la page ne répond plus que sur son adresse
+`status.hgdc.ch`. Une page n'a qu'un domaine : pour en changer, retire l'ancien d'abord.
+
 ### Importer des contacts
 
 ```sh
@@ -377,11 +447,31 @@ identifiant par ligne.
 
 Une création écrit l'identifiant de ce qu'elle a créé sur stdout ; une mise à jour, une annulation ou une suppression
 écrit une phrase sur stderr. Une option correspond à un champ de l'API (`--first-name` pour `first_name`) ; un champ
-absent n'est pas envoyé, donc ne change pas. Deux valeurs ne sont rendues qu'une fois par l'API, à la création : le
-secret de signature d'un webhook (`mail webhooks add`) et l'adresse de ping d'un heartbeat (`status monitors create`).
-La CLI les écrit alors sur stdout, seuls, avec un avertissement sur stderr, et dans `--json`. Elles n'entrent jamais
-dans `--debug`. `status monitors create` et `update` acceptent tout le corps par `--from-file` ; les options données
-en plus le complètent. Un corps refusé sort en 5, avec le message du serveur champ par champ sur stderr.
+absent n'est pas envoyé, donc ne change pas. Un texte vide efface un champ facultatif (`status pages update <id>
+--support-url ""`). Certaines valeurs ne sont rendues qu'une fois par l'API, à la création ou à la rotation : le secret
+de signature d'un webhook (`mail webhooks add`, `status channels add --kind webhook`), l'adresse de ping d'un heartbeat
+(`status monitors create`), l'adresse et le secret d'une alerte entrante (`status inbound add`, `status inbound
+rotate`). La CLI les écrit alors sur stdout, une par ligne, avec un avertissement sur stderr, et dans `--json`. Elles
+n'entrent jamais dans `--debug`. `status monitors create`, `status monitors update` et `status pages update` acceptent
+tout le corps par `--from-file` ; les options données en plus le complètent. Un corps refusé sort en 5, avec le message
+du serveur champ par champ sur stderr.
+
+La cible d'un canal Slack, Teams ou ntfy vaut un mot de passe : `status channels add --target-stdin` la lit sur
+l'entrée standard, pour qu'elle reste hors de l'historique du shell, et `--token-stdin` fait de même pour le jeton d'un
+sujet ntfy. La CLI ne répète jamais la cible ; `status channels list` la rend masquée par l'API. `status channels test`
+envoie une vraie alerte et dit sur quel canal elle part. Les adresses e-mail des abonnés ne sortent que dans la sortie
+de `status subscribers list`, jamais dans `--debug`.
+
+```sh
+doppler secrets get SLACK_WEBHOOK --plain | basalte status channels add --name Slack --kind slack --target-stdin
+basalte status inbound add --name Grafana --signed
+basalte status incidents merge <doublon> --into <incident> --yes
+```
+
+Une alerte entrante naît en essai : elle reçoit les messages sans ouvrir de panne, jusqu'à `status inbound update <id>
+--live`. Seul le format générique est accepté (signature Standard Webhooks facultative, secret `whsec_…`). `status
+incidents merge <id> --into <autre>` fond `<id>` dans `<autre>`, qui seul reste. `status incidents get` montre
+l'identifiant de chaque mise à jour, celui que demande `status incidents edit-update`.
 
 `mail broadcasts update` n'envoie que les options données, comme `create` mais sans `--template-id` (l'API ne
 reprend pas un modèle dans un brouillon existant) ; seul un brouillon se change ou se supprime. `mail broadcasts test`
@@ -390,9 +480,13 @@ l'auteur de la clé. La CLI dit à qui il est parti. `mail account` résume le q
 la validation de l'organisation ; `--json` rend l'objet de l'API.
 
 Suppressions (`mail contacts remove`, `mail lists remove`, `mail broadcasts remove`, `mail domains remove`,
-`mail webhooks remove`, `status monitors delete`) et lancement d'une campagne
+`mail webhooks remove`, `status monitors delete`, `status pages delete`, `status pages domain remove`,
+`status components remove`, `status subscribers remove`, `status channels remove`, `status inbound remove`,
+`status incidents delete`), gestes qui coupent une adresse ou un réglage en service (`status pages unpublish`,
+`status inbound rotate`), fusion d'incidents (`status incidents merge`) et lancement d'une campagne
 (`mail broadcasts send`, qui écrit à chaque contact de sa liste) demandent une confirmation dans un terminal et `--yes`
-ailleurs. Avant de lancer une campagne, la CLI relit son objet et sa liste, et les montre dans la question. Un
+ailleurs. Avant de lancer une campagne, la CLI relit son objet et sa liste, et les montre dans la question ; avant de
+retirer une page du public ou de la supprimer, son nom et son adresse ; avant de retirer un domaine propre, son nom. Un
 incident ou une maintenance ne prévient les abonnés de la page que si `--notify` est donné : la CLI demande alors
 confirmation, ou `--yes`. Une création ou une suppression n'est rejouée qu'après un 429 : rejouée après une panne, elle
 risquerait de se faire deux fois.
@@ -417,15 +511,15 @@ La clé suit la même voie que la CLI : `basalte login` une fois, ou `BASALTE_TO
 Dans Claude Code :
 
 ```sh
-claude mcp add basalte -- npx -y basalte@0.10.0 mcp
+claude mcp add basalte -- npx -y basalte@0.11.0 mcp
 ```
 
-Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.10.0 mcp`.
+Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.11.0 mcp`.
 
 Dans Cursor, fichier `.cursor/mcp.json` du projet (ou `~/.cursor/mcp.json`) :
 
 ```json
-{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.10.0", "mcp"] } } }
+{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.11.0", "mcp"] } } }
 ```
 
 Restent hors du MCP, et donc dans la CLI :
@@ -438,12 +532,17 @@ Restent hors du MCP, et donc dans la CLI :
 - `mail send`, pour la même raison : un texte lu par l'agent ferait partir un e-mail du domaine vérifié du client, vers
   n'importe quel destinataire.
 - Toute autre écriture (domaines, domaines d'envoi, projets, `deployments cancel` et `redeploy`, contacts et leur
-  import, listes, campagnes et leur essai, webhooks, moniteurs, incidents, maintenances, `pause` et `resume`), pour
-  la même raison. `domains check` en fait
+  import, listes, campagnes et leur essai, webhooks, moniteurs, incidents et leurs gestes de la console, maintenances,
+  `pause` et `resume`, pages de statut, composants, domaine propre, abonnés, canaux et leur essai, alertes entrantes),
+  pour la même raison. `domains check` en fait
   partie : il relance une vérification et prend sur la limite de l'organisation.
 - Les lectures sans besoin d'agent constaté : `mail get`, modèles, listes, webhooks et leurs livraisons, pages,
   maintenances, `projects get`, `deployments rollback-targets`, `env audit`, `keys list`, `mail domains get`,
-  `mail contacts fields`, `mail keys list`. Et `login`, `logout`.
+  `mail contacts fields`, `mail keys list`, et celles de la 0.11.0 : `status pages get`, composants, domaine propre,
+  canaux et leurs envois, alertes entrantes, contrôles et pannes d'un moniteur, `status keys list`. Et `login`,
+  `logout`.
+- `status subscribers list` : des adresses e-mail, données personnelles, n'ont rien à faire dans le contexte d'un
+  modèle.
 - `link` et `unlink`, qui écrivent sur le poste.
 
 Les outils qui demandent un projet lisent aussi le lien du dossier où le serveur a été lancé.
@@ -451,7 +550,9 @@ Les outils qui demandent un projet lisent aussi le lien du dossier où le serveu
 Le serveur ne donne pas non plus `--api` (la clé partirait vers une autre adresse), `--html-file` (lirait un fichier
 du poste) ni `--follow` et `--wait` (ne finissent pas). Chaque outil coûte du contexte à chaque requête de l'agent : les dix-sept
 outils font environ 6 970 caractères (mesuré le 2026-12-01), soit 1 750 à 2 350 jetons, environ 100 de plus par outil.
-Le test garde la liste sous 7 000 caractères.
+Le test garde la liste sous 7 000 caractères. C'est pourquoi la 0.11.0 n'ajoute aucun outil : `status channels list`
+coûterait 280 caractères de plus, `status pages get` 398. Un outil de plus demande d'en retirer un, ou de relever ce
+plafond en connaissance de cause.
 
 Le serveur sert MCP 2026-07-28 (version et capacités dans `_meta` de chaque requête, `server/discover`) et les
 révisions 2025-11-25, 2025-06-18 et 2025-03-26 par `initialize`.
@@ -461,15 +562,18 @@ révisions 2025-11-25, 2025-06-18 et 2025-03-26 par `initialize`.
 La CLI appelle chaque route des API par clé de Basalte (état au 2026-12-01). Ce qui suit n'a pas encore de route : il
 faut passer par l'application, `app.hgdc.ch`. La liste raccourcira à mesure que les routes arrivent.
 
-- **Déploiements** : choisir le slug d'un projet ou changer sa branche de production ; son lien avec GitHub ; relire
-  la valeur d'une variable ; créer une clé d'API (la console, ou `basalte login`).
-- **E-mails** : écrire ou changer un modèle ; créer ou révoquer une clé d'API (`mail keys list` les lit) ; renommer
-  une liste, retirer un contact d'une liste ; les adresses supprimées (suppressions) ; poser les enregistrements d'un
-  domaine d'envoi chez Cloudflare.
-- **Surveillance** : créer ou régler une page de statut, ses composants, son domaine propre et ses abonnés ; les canaux
-  d'alerte ; les alertes entrantes ; changer ou supprimer une maintenance (`status incidents update` publie toutefois
-  ses mises à jour) ; les clés d'API.
-- **Statistiques, Documentation, Facturation, organisation et membres** : rien encore dans la CLI.
+- **Tous les modules** : créer une clé d'API (la console, ou `basalte login`) ; gérer l'organisation et ses membres.
+- **Déploiements** : choisir le slug d'un projet ou changer sa branche de production ; installer l'app GitHub et lier
+  un dépôt ; révéler la valeur d'une variable.
+- **E-mails** : écrire ou changer un modèle ; révoquer une clé d'API (`mail keys list` les lit) ; renommer une liste,
+  retirer un contact d'une liste ; les adresses supprimées (suppressions) ; poser les enregistrements d'un domaine
+  d'envoi chez Cloudflare.
+- **Surveillance** : les images d'une page de statut (logo, icône) ; changer ou supprimer une maintenance (`status
+  incidents update` publie toutefois ses mises à jour, `rename` change son titre) ; révoquer une clé d'API (`status
+  keys list` les lit). Une page n'a pas de champ de description dans l'API ; un composant se déplace d'un cran
+  (`--move up` ou `down`), pas à une position donnée.
+- **Facturation** : signer un contrat, et le reste du module.
+- **Statistiques, Documentation** : rien dans la CLI.
 
 ## Clé
 
