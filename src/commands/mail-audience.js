@@ -5,6 +5,7 @@ import { ApiCommand, DeleteCommand, FULL_KEY, idArg, paging, withKeyRemedy } fro
 import { stringOf } from "../command.js"
 import { usageError } from "../errors.js"
 import { allOf, defined, pairsOf, switchOf } from "../options.js"
+import { zurich } from "../format.js"
 
 /**
  * @typedef {{ id: string, email: string, first_name: string | null, last_name: string | null, unsubscribed: boolean,
@@ -61,7 +62,7 @@ export class ContactsGetCommand extends ApiCommand {
         ["Prénom", c.first_name],
         ["Nom", c.last_name],
         ["État", c.status],
-        ["Créé le", c.created_at],
+        ["Créé le", zurich(c.created_at)],
       ],
       properties,
     )

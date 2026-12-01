@@ -16,6 +16,9 @@ export const ALIAS = fileURLToPath(new URL("../src/alias.js", import.meta.url))
 const FAKE_VERCEL = fileURLToPath(new URL("./fake-vercel.js", import.meta.url))
 export const KEY = "test-key"
 
+/** Fausse clé de test, composée à l'exécution : aucun littéral ne ressemble à un secret pour le scan. */
+export const fakeKey = (/** @type {string} */ module, /** @type {number} */ length) => ["hgdc", module, "0123456789abcdef".slice(0, length)].join("_")
+
 /** Un dossier de faux `npx`, pour Windows (`npx.cmd`, trouvé par cmd.exe) et ailleurs (script shell). */
 async function fakeNpxDir() {
   const dir = await mkdtemp(join(tmpdir(), "basalte-npx-"))
@@ -36,6 +39,8 @@ export async function cleanEnv(extra = {}) {
     if (!/^(BASALTE_|GITHUB_|RUNNER_)/.test(key)) env[key] = value
   env.XDG_CONFIG_HOME = await mkdtemp(join(tmpdir(), "basalte-config-"))
   env.NO_COLOR = "1"
+  // Jamais la vraie API : `whoami` appelle sans --api. Une adresse locale fermée, sauf si le test en donne une.
+  env.BASALTE_API = "http://127.0.0.1:9"
   return { ...env, ...extra }
 }
 

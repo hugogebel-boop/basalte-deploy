@@ -20,7 +20,7 @@ const CASES = [
   {
     args: ["status", "pages", "domain", "get", "pg_1"],
     path: DOMAIN,
-    text: /^Domaine +: status\.exemple\.ch\nÉtat +: pending\nAjouté le +: 2026-11-30T10:00:00\.000Z\n\nRÔLE +TYPE +NOM +NOM COMPLET +VALEUR +ÉTAT\npreuve +TXT +_hgdc-status\.status +_hgdc-status\.status\.exemple\.ch +hgdc-status-verify=abc123 +en attente\npointage +CNAME +status +status\.exemple\.ch +edge\.host\.hgdc\.ch\n$/,
+    text: /^Domaine +: status\.exemple\.ch\nÉtat +: pending\nAjouté le +: 2026-11-30 11:00\n\nRÔLE +TYPE +NOM +NOM COMPLET +VALEUR +ÉTAT\npreuve +TXT +_hgdc-status\.status +_hgdc-status\.status\.exemple\.ch +hgdc-status-verify=abc123 +en attente\npointage +CNAME +status +status\.exemple\.ch +edge\.host\.hgdc\.ch\n$/,
     json: json({ available: true, domain: PAGE_DOMAIN.domain }),
     usage: ["status", "pages", "domain", "get"],
   },

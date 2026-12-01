@@ -10,6 +10,7 @@ import { stringOf } from "../command.js"
 import { EXIT, usageError } from "../errors.js"
 import { allOf, defined, intOf, switchOf } from "../options.js"
 import { confirm, readStdin, YES } from "../stdin.js"
+import { zurich } from "../format.js"
 
 /**
  * @typedef {{ id: string, name: string, kind: string, target: string, verified: boolean, reminder_hours: number,
@@ -170,7 +171,7 @@ export class ChannelsDeliveriesCommand extends ApiCommand {
     const page = /** @type {{ data: Delivery[], has_more: boolean, next_cursor: string | null }} */ (
       await this.http(ctx, values)(`/channels/${encodeURIComponent(id)}/deliveries`, { query })
     )
-    const rows = page.data.map((d) => [d.id, d.created_at ?? "", d.status, d.event, `${d.attempts} essai${d.attempts > 1 ? "s" : ""}`, d.last_error ?? "", d.title])
+    const rows = page.data.map((d) => [d.id, zurich(d.created_at) ?? "", d.status, d.event, `${d.attempts} essai${d.attempts > 1 ? "s" : ""}`, d.last_error ?? "", d.title])
     ctx.output.list(page, rows, "--cursor")
     return EXIT.ok
   }
@@ -217,8 +218,8 @@ export class InboundGetCommand extends ApiCommand {
   async run(ctx, values) {
     const i = /** @type {InboundDetail} */ (await this.http(ctx, values)(inboundPath(this.need(values, "id"))))
     const more = [
-      ...i.open_alerts.map((a) => `En cours depuis ${a.first_at ?? "?"} : ${a.title}`),
-      ...i.messages.map((m) => `${m.at ?? ""}  HTTP ${m.http_status}  ${m.outcome}${m.reason ? ` (${m.reason})` : ""}  ${m.firing} en alerte, ${m.resolved} résolues${m.titles.length ? `  ${m.titles.join(", ")}` : ""}`),
+      ...i.open_alerts.map((a) => `En cours depuis ${zurich(a.first_at) ?? "?"} : ${a.title}`),
+      ...i.messages.map((m) => `${zurich(m.at) ?? ""}  HTTP ${m.http_status}  ${m.outcome}${m.reason ? ` (${m.reason})` : ""}  ${m.firing} en alerte, ${m.resolved} résolues${m.titles.length ? `  ${m.titles.join(", ")}` : ""}`),
     ]
     ctx.output.fields(
       i,

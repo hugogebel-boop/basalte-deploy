@@ -96,15 +96,26 @@ commandCases([
 
 const FORBIDDEN = { status: 403, json: { type: "https://hgdc.ch/problems/insufficient_scope", title: "Refusé", status: 403, detail: "Cette clé ne lit pas l'organisation." } }
 
+const NO_WHOAMI = { status: 404, json: { title: "Introuvable", status: 404 } }
+
 /**
- * Une fausse API où seule la clé KEY lit l'organisation ; toute autre clé reçoit 403 sous `/api/v1/org`.
+ * Une fausse API où seule la clé KEY lit l'organisation ; toute autre clé reçoit 403 sous `/api/v1/org`. Sans
+ * `whoami`, la route `GET /api/v1/whoami` répond 404 (une API d'avant) : l'ordre des clés reste celui des modules.
  * @param {Record<string, string>} keys les variables de clés de l'environnement
+ * @param {{ whoami?: boolean }} [options]
  */
-async function orgSetup(keys) {
-  const server = await api({ override: (req) => (req.path.startsWith(ORG) && req.auth !== `Bearer ${KEY}` ? FORBIDDEN : undefined) })
+async function orgSetup(keys, options = {}) {
+  const server = await api({
+    override: (req) => {
+      if (req.path === WHOAMI_PATH) return options.whoami ? undefined : NO_WHOAMI
+      return req.path.startsWith(ORG) && req.auth !== `Bearer ${KEY}` ? FORBIDDEN : undefined
+    },
+  })
   return { server, env: await cleanEnv({ ...keys, BASALTE_API: server.api }) }
 }
-const authsOf = (/** @type {Awaited<ReturnType<typeof api>>} */ server) => server.calls.map((call) => call.auth)
+const WHOAMI_PATH = "/api/v1/whoami"
+/** Les clés des appels à l'organisation, sans ceux de whoami. */
+const authsOf = (/** @type {Awaited<ReturnType<typeof api>>} */ server) => server.calls.filter((call) => call.path.startsWith(ORG)).map((call) => call.auth)
 
 describe("choix de la clé de org et billing", () => {
   it("403 sur la première clé, 200 sur la suivante : code 0 ; --debug dit le module essayé, jamais la clé", async () => {
@@ -128,7 +139,7 @@ describe("choix de la clé de org et billing", () => {
     const org = await runCli(["org", "members", "--json"], { env })
     assert.equal(org.code, 3)
     assert.equal(onlyJson(org.stdout).error.remedy, "Aucune de tes clés ne peut lire l'organisation. Reconnecte-toi avec `basalte login`, choisis l'accès complet et coche « Lire l'organisation ».")
-    assert.equal(server.calls.length, 2)
+    assert.equal(authsOf(server).length, 2)
     const billing = await runCli(["billing", "invoices", "list"], { env })
     assert.equal(billing.code, 3)
     assert.match(billing.stderr, /Aucune de tes clés ne peut lire la facturation\. .*coche « Lire la facturation »\./)
@@ -139,13 +150,25 @@ describe("choix de la clé de org et billing", () => {
     assert.equal((await runCli(["org", "show", "--module", "host"], { env })).code, 3)
     assert.deepEqual(authsOf(server), ["Bearer hgdc_host_a"])
     assert.equal((await runCli(["org", "show", "--module", "mail"], { env })).code, 0)
-    const expired = await api()
+    assert.equal(server.calls.length, 2, "--module : aucun appel à whoami")
+    const expired = await api({ override: (req) => (req.path === WHOAMI_PATH ? NO_WHOAMI : undefined) })
     const unknown = await runCli(["org", "show"], { env: await cleanEnv({ BASALTE_TOKEN: "hgdc_host_echue", BASALTE_MAIL_TOKEN: KEY, BASALTE_API: expired.api }) })
     assert.equal(unknown.code, 3)
-    assert.equal(expired.calls.length, 1)
+    assert.equal(authsOf(expired).length, 1)
     const none = await runCli(["org", "show", "--json"], { env: await cleanEnv({ BASALTE_API: expired.api }) })
     assert.equal(none.code, 3)
     assert.match(onlyJson(none.stdout).error.remedy, /BASALTE_TOKEN, BASALTE_MAIL_TOKEN, BASALTE_STATUS_TOKEN, BASALTE_ANALYTICS_TOKEN, BASALTE_DOCS_TOKEN/)
+  })
+
+  it("whoami dit quelle clé lit : elle passe devant, un seul appel à l'organisation ; une seule clé : pas de whoami", async () => {
+    const { server, env } = await orgSetup({ BASALTE_TOKEN: "hgdc_host_partielle", BASALTE_STATUS_TOKEN: KEY }, { whoami: true })
+    const out = await runCli(["billing", "invoices", "list"], { env })
+    assert.equal(out.code, 0, out.stderr)
+    assert.deepEqual(authsOf(server), [`Bearer ${KEY}`])
+    assert.equal(server.calls.filter((call) => call.path === WHOAMI_PATH).length, 2)
+    const single = await orgSetup({ BASALTE_TOKEN: KEY }, { whoami: true })
+    assert.equal((await runCli(["org", "show"], { env: single.env })).code, 0)
+    assert.deepEqual(single.server.calls.map((call) => call.path), [ORG])
   })
 
   it("membres : les adresses dans la sortie, jamais dans --debug ; facture inconnue : 4", async () => {
@@ -174,6 +197,22 @@ describe("téléchargements de la facturation", () => {
     const piped = await runCli(["billing", "invoices", "download", "inv_1", "-o", "-"], { env })
     assert.deepEqual(piped.bytes, PDF)
     assert.equal((await runCli(["billing", "invoices", "download", "inv_1", "-o", "-", "--json"], { env })).code, 2)
+  })
+
+  it("contrat : l'original par défaut (copy=original), la copie signée avec --signed, « pas encore signé » sur 404", async () => {
+    const { server, env } = await orgSetup({ BASALTE_TOKEN: KEY })
+    const cwd = await mkdtemp(join(tmpdir(), "basalte-contract-"))
+    const first = await runCli(["billing", "contracts", "download", "ctr_1"], { env, cwd })
+    assert.equal(first.code, 0, first.stderr)
+    assert.deepEqual(await readFile(join(cwd, "Contrat de service.pdf")), PDF)
+    assert.equal(server.calls.at(-1)?.query.get("copy"), "original")
+    assert.equal((await runCli(["billing", "contracts", "download", "ctr_1"], { env, cwd })).code, 2, "jamais par-dessus sans --force")
+    const signed = await runCli(["billing", "contracts", "download", "ctr_1", "--signed", "--json"], { env, cwd })
+    assert.equal(signed.code, 4)
+    assert.equal(server.calls.at(-1)?.query.get("copy"), "signed")
+    assert.match(onlyJson(signed.stdout).error.message, /pas encore signé/)
+    const piped = await runCli(["billing", "contracts", "download", "ctr_1", "-o", "-"], { env })
+    assert.deepEqual(piped.bytes, PDF)
   })
 
   it("fichier déposé : son nom sans dossier (« ../ » retiré)", async () => {

@@ -7,6 +7,7 @@
 import { ApiError, createClient, createHttp, DEFAULT_API } from "./api.js"
 import { Command, stringOf } from "./command.js"
 import { BasalteError, EXIT, usageError } from "./errors.js"
+import { checkKey } from "./key-check.js"
 import { resolveProject } from "./link.js"
 import { ask, canAsk, confirm, YES } from "./stdin.js"
 import { KEY_MODULES, keysByModule, requireToken, tokenVariable } from "./token.js"
@@ -71,9 +72,10 @@ const SCOPE_REMEDY = {
 
 /**
  * Mère des commandes `org` et `billing` : `/api/v1/org` et `/api/v1/org/billing`, en lecture seule. Ces routes
- * demandent une clé qui porte `org.read` ou `billing.read`, cochés à sa création ; la CLI ne peut pas le savoir
- * d'avance. Elle essaie donc les clés du poste dans l'ordre de `KEY_MODULES` (`keysByModule`), passe à la suivante
- * sur un 403 et garde la première acceptée pour la suite de la commande. `--module` n'en essaie qu'une.
+ * demandent une clé qui porte `org.read` ou `billing.read`, cochés à sa création. Avec plusieurs clés, la CLI le
+ * demande d'abord à `GET /api/v1/whoami` et met devant celles qui lisent ; puis elle les essaie dans cet ordre (sinon
+ * celui de `KEY_MODULES`, `keysByModule`), passe à la suivante sur un 403 et garde la première acceptée pour la suite
+ * de la commande. `--module` n'en essaie qu'une, sans appel de plus.
  */
 export class OrgCommand extends ApiCommand {
   /** @param {"org" | "billing"} family @param {ConstructorParameters<typeof Command>[0]} spec */
@@ -90,12 +92,25 @@ export class OrgCommand extends ApiCommand {
   http(ctx, values) {
     const base = this.family === "org" ? "/api/v1/org" : "/api/v1/org/billing"
     const api = this.apiOf(ctx, values)
-    const keys = orgKeys(ctx.env, stringOf(values.module)).map(({ module, token }) => ({
-      module,
-      call: createHttp({ token, api, userAgent: "basalte", trace: ctx.output.trace, base }),
-    }))
+    const found = orgKeys(ctx.env, stringOf(values.module))
+    const flag = this.family === "org" ? "org_reads" : "billing_reads"
+    /** @type {{ module: string, call: ReturnType<typeof createHttp> }[] | undefined} */
+    let keys
     let first = 0
     return async (path, request) => {
+      // Plusieurs clés : celles que `GET /api/v1/whoami` dit lire l'organisation (ou la facturation) passent devant,
+      // une seule fois par commande. Une clé qui n'a pas pu être vérifiée garde sa place. --module : une clé, aucun appel.
+      if (!keys) {
+        const checks = found.length > 1 ? await Promise.all(found.map(({ token }) => checkKey({ token, api, trace: ctx.output.trace }))) : []
+        const reads = found.filter((_, index) => {
+          const check = checks[index]
+          return check?.status === "valid" && check.whoami[flag]
+        })
+        keys = [...reads, ...found.filter((key) => !reads.includes(key))].map(({ module, token }) => ({
+          module,
+          call: createHttp({ token, api, userAgent: "basalte", trace: ctx.output.trace, base }),
+        }))
+      }
       /** @type {unknown} */
       let refused
       for (let index = first; index < keys.length; index++) {

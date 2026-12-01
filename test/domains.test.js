@@ -97,7 +97,7 @@ describe("domains check", () => {
     assert.equal(verified.code, 1, "dom_1 n'est pas surchargé : encore pending")
     const ok = await runCli(["domains", "check", "exemple.ch"], { env: done.env })
     assert.equal(ok.code, 0, ok.stderr)
-    assert.match(ok.stdout, /^Certificat +: issued, Let's Encrypt, jusqu'au 2027-03-01 00:00$/m)
+    assert.match(ok.stdout, /^Certificat +: issued, Let's Encrypt, jusqu'au 2027-03-01 01:00$/m)
     assert.match(ok.stdout, /^ok +TXT /m)
   })
 

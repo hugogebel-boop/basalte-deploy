@@ -5,6 +5,7 @@ import { ApiCommand, DeleteCommand, FULL_KEY, idArg, paging, withKeyRemedy } fro
 import { stringOf } from "../command.js"
 import { usageError } from "../errors.js"
 import { allOf, defined } from "../options.js"
+import { zurich } from "../format.js"
 
 /**
  * @typedef {{ id: string, created_at: string, status: string, endpoint: string, events: string[],
@@ -73,7 +74,7 @@ export class WebhooksGetCommand extends ApiCommand {
       ["Description", w.description],
       ["Formulaires", w.form_ids],
       ["Secret", `…${w.signing_secret_last4}`],
-      ["Créé le", w.created_at],
+      ["Créé le", zurich(w.created_at)],
     ])
     return 0
   }
@@ -162,12 +163,12 @@ export class WebhooksDeliveriesCommand extends ApiCommand {
     const page = /** @type {{ data: Delivery[], has_more: boolean, next_cursor: string | null }} */ (await withKeyRemedy(call, FULL_KEY.mail))
     const rows = page.data.map((d) => [
       d.id,
-      d.created_at,
+      zurich(d.created_at) ?? "",
       d.status,
       d.event,
       `${d.attempts} essai${d.attempts > 1 ? "s" : ""}`,
       d.response_status === null ? "" : `HTTP ${d.response_status}`,
-      d.error ?? (d.next_attempt_at ? `prochain essai ${d.next_attempt_at}` : ""),
+      d.error ?? (d.next_attempt_at ? `prochain essai ${zurich(d.next_attempt_at)}` : ""),
     ])
     ctx.output.list(page, rows, "--after")
     return 0

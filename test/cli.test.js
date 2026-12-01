@@ -7,6 +7,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, it } from "node:test"
 
+import { WHOAMI } from "./fake-org.js"
 import { ALIAS, api, cleanEnv, deployEnv, KEY, onlyJson, runCli } from "./helpers.js"
 
 describe("aide", () => {
@@ -73,11 +74,11 @@ describe("aide", () => {
         "status inbound list", "status inbound get", "status inbound add", "status inbound update",
         "status inbound rotate", "status inbound remove", "status keys list", "analytics sites list", "analytics sites get",
         "analytics sites add", "analytics sites update", "analytics sites retry", "analytics sites snippet",
-        "analytics sites remove", "analytics report", "analytics realtime", "analytics export", "docs projects list",
+        "analytics sites remove", "analytics report", "analytics realtime", "analytics export", "analytics keys list", "docs projects list",
         "docs projects get", "docs projects create", "docs projects update", "docs projects remove", "docs sync",
-        "docs publications", "docs feedback", "docs onboarding step", "docs onboarding finish", "org show", "org members",
+        "docs publications", "docs feedback", "docs onboarding step", "docs onboarding finish", "docs keys list", "org show", "org members",
         "org projects", "org activity", "billing invoices list", "billing invoices get", "billing invoices download",
-        "billing contracts list", "billing contracts get", "billing files list", "billing files download", "billing profile",
+        "billing contracts list", "billing contracts get", "billing contracts download", "billing files list", "billing files download", "billing profile",
         "billing schedules", "mcp",
       ],
     )
@@ -142,13 +143,14 @@ describe("erreurs et codes de sortie", () => {
     assert.match(error.message, /Branche trop longue/)
     assert.match(error.message, /branch : 200 caractères/)
 
-    const denied = await runCli(["whoami", "--project", "site", "--api", server.api], { env: { ...env, BASALTE_TOKEN: "autre" } })
+    const denied = await runCli(["whoami", "--api", server.api], { env: { ...env, BASALTE_TOKEN: "autre" } })
     assert.equal(denied.code, 3)
-    assert.match(denied.stderr, /Clé inconnue/)
+    assert.match(denied.stdout, /Refusée par l'API/)
 
     const missing = await api({ override: () => ({ status: 404, json: { title: "Introuvable", status: 404 } }) })
-    const notFound = await runCli(["whoami", "--project", "x", "--api", missing.api], { env })
-    assert.equal(notFound.code, 4)
+    const notFound = await runCli(["whoami", "--api", missing.api], { env })
+    assert.equal(notFound.code, 0, "une API sans la route : clé non vérifiée, pas refusée")
+    assert.match(notFound.stdout, /Pas vérifiée/)
   })
 })
 
@@ -212,9 +214,11 @@ describe("--debug", () => {
 })
 
 describe("login, whoami, logout", () => {
-  it("enregistre la clé (600), la montre masquée, l'éprouve sur un projet, puis la retire", async () => {
+  it("enregistre la clé (600), la montre masquée, l'éprouve par /api/v1/whoami, puis la retire", async () => {
     const server = await api()
-    const env = await cleanEnv()
+    const env = await cleanEnv({ BASALTE_API: server.api })
+    const offline = await cleanEnv({ BASALTE_API: "http://127.0.0.1:9" })
+    offline.XDG_CONFIG_HOME = env.XDG_CONFIG_HOME
     const token = "hgdc_host_0123456789abcdef"
     const login = await runCli(["login", "--token-stdin"], { env, input: `${token}\n` })
     assert.equal(login.code, 0, login.stderr)
@@ -222,29 +226,40 @@ describe("login, whoami, logout", () => {
     // Sous Windows, Node ne règle que la lecture seule : le mode n'y dit rien (README).
     if (process.platform !== "win32") assert.equal((await stat(file)).mode & 0o777, 0o600)
 
-    const local = await runCli(["whoami", "--json"], { env })
+    // API injoignable : ce que le poste sait, et la clé dite non vérifiée.
+    const local = await runCli(["whoami", "--json"], { env: offline })
     assert.equal(local.code, 0)
-    assert.deepEqual(onlyJson(local.stdout), {
-      ok: true,
-      key: "hgdc_host_…cdef",
-      source: file,
-      verified: false,
-      keys: [{ module: "host", key: "hgdc_host_…cdef", source: file }],
-    })
-    assert.equal(server.calls.length, 0)
+    const [unchecked] = onlyJson(local.stdout).keys
+    assert.deepEqual({ ...unchecked }, { module: "host", key: "hgdc_host_…cdef", source: file, status: "unchecked", whoami: null })
+    const localText = await runCli(["whoami"], { env: offline })
+    assert.match(localText.stdout, /^Déploiements : clé hgdc_host_…cdef, lue dans .*\.\n {2}Pas vérifiée : l'API n'a pas répondu/)
 
-    const saved = await runCli(["whoami", "--project", "site", "--api", server.api], { env })
+    const saved = await runCli(["whoami"], { env })
     assert.equal(saved.code, 3, "la clé enregistrée n'est pas celle de la fausse API")
+    assert.match(saved.stdout, /Refusée par l'API : clé inconnue, révoquée ou échue\./)
 
     const checked = await runCli(["login", "--token-stdin"], { env, input: KEY })
     assert.equal(checked.code, 0)
-    const verified = await runCli(["whoami", "--project", "site", "--api", server.api, "--json"], { env })
+    const verified = await runCli(["whoami", "--json"], { env })
     assert.equal(verified.code, 0, verified.stderr)
-    const result = onlyJson(verified.stdout)
-    assert.equal(result.verified, true)
-    assert.equal(result.route, "GET /api/v1/host/projects/{project}")
-    assert.equal(result.project.slug, "site")
-    for (const output of [login, local, verified]) assert.ok(!output.stdout.includes(token) && !output.stderr.includes(token))
+    const [valid] = onlyJson(verified.stdout).keys
+    assert.equal(valid.status, "valid")
+    assert.deepEqual(valid.whoami, WHOAMI, "--json : la réponse de l'API telle quelle")
+    const text = await runCli(["whoami"], { env })
+    assert.equal(
+      text.stdout,
+      [
+        `Déploiements : clé …, lue dans ${file}.`,
+        "  Organisation       : Acme SA",
+        "  Nom de la clé      : Poste de travail (test-…-key)",
+        "  Accès              : accès complet",
+        "  Lit l'organisation : oui",
+        "  Lit la facturation : oui",
+        "  Expire le          : jamais",
+        "",
+      ].join("\n"),
+    )
+    for (const output of [login, local, verified, text]) assert.ok(!output.stdout.includes(token) && !output.stderr.includes(token))
 
     const logout = await runCli(["logout", "--api", server.api], { env })
     assert.equal(logout.code, 0)

@@ -8,7 +8,7 @@ import { ApiCommand } from "../api-command.js"
 import { stringOf } from "../command.js"
 import { downloadOptions, downloadTarget, saveDownload } from "../download.js"
 import { usageError } from "../errors.js"
-import { durationOf, grouped, percentOf } from "../format.js"
+import { durationOf, grouped, percentOf, zurichTime } from "../format.js"
 import { intOf } from "../options.js"
 import { align } from "../output.js"
 import { seconds } from "../wait.js"
@@ -161,7 +161,7 @@ export class RealtimeCommand extends ApiCommand {
     const http = this.http(ctx, values)
     const read = async () => /** @type {{ active: number, at: string }} */ (await http(`${sitePath(id)}/realtime`))
     const line = (/** @type {{ active: number, at: string }} */ now) =>
-      `${grouped(now.active)} visiteur${now.active > 1 ? "s" : ""} en ce moment (${new Date(now.at).toLocaleTimeString("fr-CH", { timeZone: "Europe/Zurich" })})`
+      `${grouped(now.active)} visiteur${now.active > 1 ? "s" : ""} en ce moment (${zurichTime(now.at)})`
     const first = await read()
     ctx.output.result(first, line(first))
     if (!values.watch) return 0

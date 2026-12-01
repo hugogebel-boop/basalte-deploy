@@ -17,7 +17,7 @@ import {
 import { DomainsAddCommand, DomainsCheckCommand, DomainsGetCommand, DomainsListCommand, DomainsRemoveCommand, DomainsSetCommand } from "./commands/domains.js"
 import { ProjectsCreateCommand, ProjectsDeleteCommand, ProjectsGetCommand, ProjectsListCommand, ProjectsUpdateCommand } from "./commands/projects.js"
 import { EnvAuditCommand, EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
-import { KeysListCommand, KeysRevokeCommand } from "./commands/keys.js"
+import { KeysListCommand, KeysRevokeCommand, ModuleKeysListCommand } from "./commands/keys.js"
 import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
@@ -132,6 +132,7 @@ import {
 } from "./commands/docs.js"
 import { OrgActivityCommand, OrgMembersCommand, OrgProjectsCommand, OrgShowCommand } from "./commands/org.js"
 import {
+  ContractsDownloadCommand,
   ContractsGetCommand,
   ContractsListCommand,
   FilesDownloadCommand,
@@ -282,6 +283,7 @@ export const COMMANDS = [
   new ReportCommand(),
   new RealtimeCommand(),
   new ExportCommand(),
+  new ModuleKeysListCommand("analytics"),
   new DocsListCommand(),
   new DocsGetCommand(),
   new DocsCreateCommand(),
@@ -292,6 +294,7 @@ export const COMMANDS = [
   new DocsFeedbackCommand(),
   new OnboardingStepCommand(),
   new OnboardingFinishCommand(),
+  new ModuleKeysListCommand("docs"),
   new OrgShowCommand(),
   new OrgMembersCommand(),
   new OrgProjectsCommand(),
@@ -301,6 +304,7 @@ export const COMMANDS = [
   new InvoicesDownloadCommand(),
   new ContractsListCommand(),
   new ContractsGetCommand(),
+  new ContractsDownloadCommand(),
   new FilesListCommand(),
   new FilesDownloadCommand(),
   new ProfileCommand(),
@@ -329,7 +333,8 @@ export const COMMANDS = [
  * `status channels list` en coûterait 280, `status pages get` 398. Ses autres commandes (pages, composants, domaine,
  * abonnés, canaux, alertes entrantes, gestes sur un incident) écrivent, ou lisent des données personnelles (abonnés) ou
  * sans besoin d'agent constaté (contrôles, pannes, clés).
- * La 0.12.0 n'en ajoute aucun non plus, pour le même plafond. Les lectures les plus utiles à un agent, et leur coût :
+ * La 0.12.0 n'en ajoute aucun non plus, pour le même plafond, ni la 0.13.0 (`analytics keys list`, `docs keys list`,
+ * `billing contracts download`). Les lectures les plus utiles à un agent, et leur coût :
  * `org show` 237 caractères, `analytics sites list` 445, `docs publications` 588, `analytics report` 1 192 (ses
  * options de période et de filtre). Les ajouter demande de relever le plafond en connaissance de cause (README).
  * `org members` et `org activity` n'y entreront pas : des adresses e-mail. Les téléchargements écrivent sur le poste.
@@ -432,6 +437,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
     [
       ["analytics sites", "sites suivis, réglages, balise à coller"],
       ["analytics", "tableau de bord, visiteurs en ce moment, export CSV"],
+      ["analytics keys", "clés d'API de Statistiques, en lecture"],
     ],
   ],
   [
@@ -440,6 +446,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["docs projects", "docs : création, réglages, suppression"],
       ["docs", "synchronisation, publications, retours des lecteurs"],
       ["docs onboarding", "mise en route d'une doc"],
+      ["docs keys", "clés d'API de Documentation, en lecture"],
     ],
   ],
   [

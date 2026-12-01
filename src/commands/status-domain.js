@@ -12,6 +12,7 @@ import { align } from "../output.js"
 import { confirm, YES } from "../stdin.js"
 import { pollUntil, waitOptions, waitPlan } from "../wait.js"
 import { PAGE_ARG, pagePath } from "./status-pages.js"
+import { zurich, zurichDay } from "../format.js"
 
 /**
  * @typedef {{ type: string, name: string, fqdn: string, value: string,
@@ -61,8 +62,8 @@ function showDomain(ctx, view, d) {
       ["État", d.status],
       ["Erreur", d.error],
       ["Contrôles ratés", d.failures || null],
-      ["Ajouté le", d.added_at],
-      ["Dernier contrôle", d.last_checked_at],
+      ["Ajouté le", zurich(d.added_at)],
+      ["Dernier contrôle", zurich(d.last_checked_at)],
     ],
     recordsTable(d.records),
   )
@@ -227,7 +228,7 @@ export class SubscribersListCommand extends ApiCommand {
       s.id,
       s.status === "confirmed" ? "confirmé" : "à confirmer",
       s.email,
-      (s.confirmed_at ?? s.created_at ?? "").slice(0, 10),
+      zurichDay(s.confirmed_at ?? s.created_at) ?? "",
       s.components === null ? "tous les composants" : `${s.components} composant${s.components > 1 ? "s" : ""}`,
     ])
     ctx.output.list(list, rows, "--cursor")

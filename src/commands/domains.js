@@ -9,6 +9,7 @@ import { intOf } from "../options.js"
 import { align } from "../output.js"
 import { confirm, YES } from "../stdin.js"
 import { pollUntil, waitOptions, waitPlan } from "../wait.js"
+import { zurich } from "../format.js"
 
 /**
  * @typedef {{ type: string, name: string, value: string, ok: boolean, state: "ok" | "wrong" | "optional" | "missing" }} DnsRecord
@@ -29,7 +30,6 @@ const targetOf = (d) => (d.redirectTo ? `redirection → ${d.redirectTo} (${d.re
 /** L'état du certificat, en un mot. @param {Domain} d */
 const certificateOf = (d) => (d.certificate ? d.certificate.status : "pas encore")
 
-const day = (/** @type {number | null | undefined} */ ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace("T", " ") : null)
 
 const STATES = { ok: "ok", wrong: "faux", optional: "facultatif", missing: "absent" }
 
@@ -54,8 +54,8 @@ function showDomain(ctx, d) {
       ["Identifiant", d.id],
       ["État", d.status],
       ["Sert", targetOf(d)],
-      ["Certificat", cert ? [cert.status, cert.issuer, cert.expiresAt ? `jusqu'au ${day(cert.expiresAt)}` : null].filter(Boolean).join(", ") : "pas encore"],
-      ["Vérifié le", day(d.lastCheckedAt)],
+      ["Certificat", cert ? [cert.status, cert.issuer, cert.expiresAt ? `jusqu'au ${zurich(cert.expiresAt)}` : null].filter(Boolean).join(", ") : "pas encore"],
+      ["Vérifié le", zurich(d.lastCheckedAt)],
     ],
     dnsTable([d]),
   )

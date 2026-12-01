@@ -7,6 +7,7 @@ import { ApiCommand, DeleteCommand, idArg, paging } from "../api-command.js"
 import { isInUse } from "./keys.js"
 import { stringOf } from "../command.js"
 import { allOf, bodyFromFile, defined, FROM_FILE, intOf } from "../options.js"
+import { zurich, zurichDay } from "../format.js"
 
 /** @template T @typedef {{ data: T[], has_more: boolean, next_cursor: string | null }} Page */
 
@@ -64,7 +65,7 @@ export class MonitorsGetCommand extends ApiCommand {
       ["Identifiant", m.id],
       ["Nom", m.name],
       ["Type", m.kind],
-      ["État", m.since ? `${m.status} depuis ${m.since}` : m.status],
+      ["État", m.since ? `${m.status} depuis ${zurich(m.since)}` : m.status],
       ["Adresse", m.url],
       ["Méthode", m.http?.method],
       ["Statuts attendus", m.http?.expected_status],
@@ -73,8 +74,8 @@ export class MonitorsGetCommand extends ApiCommand {
       ["Période", m.period_seconds === null ? null : `${m.period_seconds} s`],
       ["Cron", m.cron && `${m.cron} (${m.timezone ?? "Europe/Zurich"})`],
       ["Tolérance", m.grace_seconds === null ? null : `${m.grace_seconds} s`],
-      ["Prochain ping", m.next_expected_at],
-      ["Dernier contrôle", m.last_check_at ?? m.last_ping_at],
+      ["Prochain ping", zurich(m.next_expected_at)],
+      ["Dernier contrôle", zurich(m.last_check_at ?? m.last_ping_at)],
       ["Latence", m.last_latency_ms === null ? null : `${m.last_latency_ms} ms`],
       ["Dernière erreur", m.last_error],
       ["Dispo. 30 j", percent(m.uptime_30d)],
@@ -245,7 +246,7 @@ export class MonitorChecksCommand extends ApiCommand {
     const query = { result: stringOf(values.result), status_code: stringOf(values["status-code"]), since: stringOf(values.since), limit: stringOf(values.limit), cursor: stringOf(values.cursor) }
     const page = /** @type {Page<Check>} */ (await this.http(ctx, values)(`/monitors/${encodeURIComponent(id)}/checks`, { query }))
     const rows = page.data.map((c) => [
-      c.at ?? "",
+      zurich(c.at) ?? "",
       c.ok ? "ok" : "échec",
       c.probe,
       c.latency_ms === null ? "" : `${c.latency_ms} ms`,
@@ -274,7 +275,7 @@ export class MonitorOutagesCommand extends ApiCommand {
     const id = this.need(values, "id")
     const query = { limit: stringOf(values.limit), cursor: stringOf(values.cursor) }
     const page = /** @type {Page<Outage>} */ (await this.http(ctx, values)(`/monitors/${encodeURIComponent(id)}/outages`, { query }))
-    const rows = page.data.map((o) => [o.id, o.started_at ?? "", o.resolved_at ?? "en cours", o.cause ?? "", o.confirmed_by.join(","), o.imported_from ? `importée de ${o.imported_from}` : ""])
+    const rows = page.data.map((o) => [o.id, zurich(o.started_at) ?? "", zurich(o.resolved_at) ?? "en cours", o.cause ?? "", o.confirmed_by.join(","), o.imported_from ? `importée de ${o.imported_from}` : ""])
     ctx.output.list(page, rows, "--cursor")
     return 0
   }
@@ -300,7 +301,7 @@ export class StatusKeysListCommand extends ApiCommand {
   async run(ctx, values) {
     const { token } = this.access(ctx, values)
     const page = /** @type {{ data: StatusKey[] }} */ (await this.http(ctx, values)("/keys"))
-    const rows = page.data.map((k) => [k.id, k.preview, k.status, k.name, k.scopes.join(","), (k.last_used_at ?? "").slice(0, 10), isInUse(k.preview, token) ? "en usage" : ""])
+    const rows = page.data.map((k) => [k.id, k.preview, k.status, k.name, k.scopes.join(","), zurichDay(k.last_used_at) ?? "", isInUse(k.preview, token) ? "en usage" : ""])
     ctx.output.list(page, rows, "")
     return 0
   }

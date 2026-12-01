@@ -5,6 +5,7 @@
 import { ApiCommand, FULL_KEY, withKeyRemedy } from "../api-command.js"
 import { EXIT } from "../errors.js"
 import { isInUse } from "./keys.js"
+import { zurichDay } from "../format.js"
 
 /**
  * @typedef {{ object: "account", brand_name: string, review: "pending" | "approved",
@@ -85,7 +86,7 @@ export class MailKeysListCommand extends ApiCommand {
       k.permission === "full_access" ? "accès complet" : "envoi",
       k.name,
       k.domain_id === null ? "" : (k.domain_name ?? "domaine retiré"),
-      (k.last_used_at ?? "").slice(0, 10),
+      zurichDay(k.last_used_at) ?? "",
       isInUse(k.preview, token) ? "en usage" : "",
     ])
     ctx.output.list(page, rows, "")

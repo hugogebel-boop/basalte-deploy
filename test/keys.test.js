@@ -8,6 +8,20 @@ import { api, cleanEnv, commandCases, KEY, onlyJson, runCli } from "./helpers.js
 
 commandCases([
   { args: ["keys", "list"], path: "/api/v1/host/keys", text: /^key_cli +test-…-key +active +CLI basalte +host:write +organisation +2026-12-01 +en usage\nkey_repo +hgdc_host_…9Qa1 +active +GitHub site +host:deploy,host:env_read +site\n$/, json: (/** @type {any} */ r) => assert.equal(r.data.length, 2), usage: ["keys", "list", "x"] },
+  {
+    args: ["analytics", "keys", "list"],
+    path: "/api/v1/analytics/keys",
+    text: /^key_1 +test-…-key +active +Tableau de bord +lecture et écriture +lit l'organisation et la facturation +\d{4}-\d{2}-\d{2} +en usage\n$/,
+    json: (/** @type {any} */ r) => assert.deepEqual(r.data[0].orgReads, ["org.read", "billing.read"]),
+    usage: ["analytics", "keys", "list", "x"],
+  },
+  {
+    args: ["docs", "keys", "list"],
+    path: "/api/v1/docs/keys",
+    text: /^key_1 +test-…-key +active +Tableau de bord +synchronisation +\d{4}-\d{2}-\d{2} +en usage\n$/,
+    json: (/** @type {any} */ r) => assert.equal(r.data[0].access, "sync"),
+    usage: ["docs", "keys", "list", "x"],
+  },
   { args: ["keys", "revoke", "key_repo", "--yes"], path: ["/api/v1/host/keys", "/api/v1/host/keys/key_repo"], text: /^$/, json: (/** @type {any} */ r) => assert.deepEqual(r, { ok: true, id: "key_repo", revoked: true }), usage: ["keys", "revoke", "--yes"] },
 ])
 

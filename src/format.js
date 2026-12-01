@@ -48,3 +48,6 @@ export function zurich(time) {
 
 /** Le jour seul, à Zurich : `2026-12-01`. @param {number | string | null | undefined} time */
 export const zurichDay = (time) => zurich(time)?.slice(0, 10) ?? null
+
+/** L'heure seule, à Zurich : `14:05`. @param {number | string | null | undefined} time */
+export const zurichTime = (time) => zurich(time)?.slice(11) ?? null

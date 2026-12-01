@@ -7,6 +7,7 @@ import { ApiCommand, idArg, paging } from "../api-command.js"
 import { stringOf } from "../command.js"
 import { usageError } from "../errors.js"
 import { HTML_FILE, htmlOf, readJson } from "../options.js"
+import { zurich } from "../format.js"
 
 /**
  * @typedef {{ id: string, from: string, to: string[], subject: string, created_at: string, last_event: string,
@@ -103,7 +104,7 @@ export class MailListCommand extends ApiCommand {
     const page = /** @type {{ data: Email[], has_more: boolean, next_cursor: string | null }} */ (
       await this.http(ctx, values)("/emails", { query })
     )
-    const rows = page.data.map((email) => [email.id, email.created_at, email.last_event, email.to.join(", "), email.subject])
+    const rows = page.data.map((email) => [email.id, zurich(email.created_at) ?? "", email.last_event, email.to.join(", "), email.subject])
     ctx.output.list(page, rows, "--after")
     return 0
   }
@@ -131,8 +132,8 @@ export class MailGetCommand extends ApiCommand {
       [
         ["Identifiant", email.id],
         ["État", email.last_event],
-        ["Envoyé le", email.created_at],
-        ["Prévu le", email.scheduled_at],
+        ["Envoyé le", zurich(email.created_at)],
+        ["Prévu le", zurich(email.scheduled_at)],
         ["De", email.from],
         ["À", email.to],
         ["Objet", email.subject],
