@@ -171,7 +171,8 @@ export function createHttp(options) {
           retryable: true,
         })
       }
-      if (response.ok) return request.raw ? response : await response.json()
+      // 204 : un geste sans réponse (écritures de Facturation).
+      if (response.ok) return request.raw ? response : response.status === 204 ? null : await response.json()
       const problem = await problemOf(response)
       const retryAfter = retryAfterOf(response)
       const again =

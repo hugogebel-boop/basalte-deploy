@@ -304,6 +304,22 @@ le lien n'y change rien.
 | `basalte billing files download <id>` | télécharge un fichier (`-o`, `--force`, `--module`) |
 | `basalte billing profile` | montre le profil de facturation : adresse, e-mail, contact, IDE (`--module`) |
 | `basalte billing schedules` | liste les abonnements : rythme, montant, état, prochaine facture (`--module`) |
+| `basalte billing invoices create` | crée un brouillon de facture (`--line`, `--deposit`, `--due`, `--note`, `--subject`, `--reference`, `--period`, `--from-file`) ; équipe HGDC |
+| `basalte billing invoices update <id>` | remplace un brouillon entier (mêmes options) ; équipe HGDC |
+| `basalte billing invoices delete <id>` | supprime un brouillon (`--yes`) ; équipe HGDC |
+| `basalte billing invoices publish <id>` | publie un brouillon : numéro légal, PDF, envoi au client (`--yes`) ; équipe HGDC |
+| `basalte billing invoices render <id>` | refait le PDF d'une facture publiée qui n'en a pas ; équipe HGDC |
+| `basalte billing invoices paid <id>` | marque une facture payée ; `unpaid` annule le paiement ; équipe HGDC |
+| `basalte billing invoices cancel <id>` | annule une facture publiée, son numéro reste pris (`--yes`) ; équipe HGDC |
+| `basalte billing contracts request <id>` | demande la signature d'un contrat à un admin du client (`--signer`) ; équipe HGDC |
+| `basalte billing contracts cancel <id>` | annule un contrat pas encore signé (`--yes`) ; équipe HGDC |
+| `basalte billing schedules create` | crée un abonnement (`--cadence`, `--due-days`, `--line`, `--day`, `--start`, `--end`, `--no-email`, `--from-file`) ; équipe HGDC |
+| `basalte billing schedules update <id>` | remplace le modèle d'un abonnement pour les périodes à venir ; équipe HGDC |
+| `basalte billing schedules enable <id>` | reprend un abonnement ; `disable` le met en pause ; équipe HGDC |
+| `basalte billing schedules delete <id>` | supprime un abonnement, les factures émises restent (`--yes`) ; équipe HGDC |
+| `basalte billing schedules issue <id>` | émet et publie maintenant la facture de la période en cours (`--yes`) ; équipe HGDC |
+| `basalte billing profile set` | écrit le profil de facturation entier (`--name`, `--street`, `--number`, `--postal-code`, `--locality`, `--email`, `--contact`, `--uid`) ; équipe HGDC |
+| `basalte billing files delete <id>` | supprime un fichier de l'onglet Fichiers (`--yes`) ; équipe HGDC |
 | `basalte mcp`                    | serveur MCP en stdio pour un agent (voir [Pour un agent](#pour-un-agent-mcp))               |
 
 Toutes acceptent `--help`, `--json` et `--debug`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
@@ -659,6 +675,28 @@ La liste donne le numéro, l'état, le montant et l'échéance. `download` écri
 l'API) dans le dossier courant, et son chemin sur stdout. Un brouillon n'existe pas pour une clé (code 4). Un PDF
 encore en préparation répond aussi 404 (code 4), avec ce motif : réessaie dans un moment.
 
+### Écrire la facturation (équipe HGDC)
+
+Les écritures de `billing` sont réservées à l'équipe HGDC : seulement par le jeton personnel d'un compte de l'équipe
+(`basalte login`, sans `--module`), et la personne doit être admin de l'organisation visée. Une clé de module, même
+d'accès complet avec « Lire la facturation », reçoit 403 : la CLI n'appelle rien sans jeton personnel (code 3), et le
+remède le dit. Le serveur revérifie l'équipe à chaque geste.
+
+```sh
+basalte billing profile set --org kfisa --name "KFI SA" --street "Rue du Lac" --number 1   --postal-code 1000 --locality Lausanne --email compta@kfi.ch
+basalte billing invoices create --org kfisa --line "Site web;1;1500" --line "Hébergement;12;49" --due 2026-12-31
+basalte billing invoices publish inv_123 --org kfisa --yes
+basalte billing invoices paid inv_123 --org kfisa
+basalte billing schedules create --org kfisa --cadence 1 --due-days 30 --line "Hébergement;1;49"
+```
+
+Une ligne s'écrit « libellé;quantité;prix unitaire en CHF » ; le détail et l'unité d'une ligne passent par
+`--from-file`, un fichier JSON aux champs de la console (`lines`, `deposits`, `dueAt` en millisecondes, montants en
+centimes). `create` et `update` envoient le brouillon entier, pas un changement : un champ absent s'efface. Publier une
+facture ou émettre celle d'un abonnement prend le prochain numéro légal : sans retour, donc `--yes` hors terminal,
+comme supprimer et annuler. Restent à la console : déposer un fichier ou un contrat, et la signature elle-même, qui
+appartient à un admin du client.
+
 ## Pour un agent (MCP)
 
 `basalte mcp` est un serveur MCP en stdio. Ses outils sont des commandes de la CLI : `whoami`, `projects_list`,
@@ -737,8 +775,8 @@ récente, et une clé posée sur un serveur ou dans un dépôt ne doit pas pouvo
 - Écrire ou changer un modèle d'e-mail.
 - Les images d'une page de statut (logo, icône).
 - Gérer l'organisation : nom, membres, rôles, invitations, suppression. `org` ne fait que lire.
-- Toute écriture de la facturation (profil, dépôt d'un fichier, paiement) et la signature d'un contrat. `billing` ne
-  fait que lire.
+- Déposer un fichier ou un contrat dans la facturation, et signer un contrat (un admin du client). Les autres
+  écritures de `billing` sont réservées à l'équipe HGDC (voir [Écrire la facturation](#écrire-la-facturation-équipe-hgdc)).
 - « Vérifier mon site » de Statistiques : c'est le serveur de l'application qui lit la page d'accueil du site.
 
 Pas encore de route ; la liste raccourcira à mesure qu'elles arrivent :
