@@ -391,7 +391,8 @@ function verbsOf(family) {
 
 const KEY_HELP = [
   "Clé : BASALTE_TOKEN, BASALTE_TOKEN_FILE, ou le fichier écrit par `basalte login`. Jamais en option.",
-  "Les commandes mail et status lisent d'abord BASALTE_MAIL_TOKEN et BASALTE_STATUS_TOKEN.",
+  "Les commandes mail, status, analytics et docs lisent d'abord BASALTE_MAIL_TOKEN, BASALTE_STATUS_TOKEN,",
+  "BASALTE_ANALYTICS_TOKEN et BASALTE_DOCS_TOKEN. org et billing essaient chaque clé trouvée (--module : une seule).",
   "Projet : --project, sinon BASALTE_PROJECT, sinon le .basalte/project.json le plus proche (`basalte link`).",
 ].join("\n")
 
@@ -458,6 +459,6 @@ export function describeAll() {
     version: VERSION,
     commands: COMMANDS.map((command) => command.describe()),
     exitCodes: EXIT_HELP.map(([code, meaning]) => ({ code, meaning })),
-    env: ["BASALTE_TOKEN", "BASALTE_TOKEN_FILE", "BASALTE_MAIL_TOKEN", "BASALTE_STATUS_TOKEN", "BASALTE_PROJECT", "BASALTE_API", "BASALTE_BRANCH", "BASALTE_DEBUG", "XDG_CONFIG_HOME", "NO_COLOR"],
+    env: ["BASALTE_TOKEN", "BASALTE_TOKEN_FILE", "BASALTE_MAIL_TOKEN", "BASALTE_STATUS_TOKEN", "BASALTE_ANALYTICS_TOKEN", "BASALTE_DOCS_TOKEN", "BASALTE_PROJECT", "BASALTE_API", "BASALTE_BRANCH", "BASALTE_DEBUG", "XDG_CONFIG_HOME", "NO_COLOR"],
   }
 }

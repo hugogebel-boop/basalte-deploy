@@ -216,7 +216,13 @@ describe("login, whoami, logout", () => {
 
     const local = await runCli(["whoami", "--json"], { env })
     assert.equal(local.code, 0)
-    assert.deepEqual(onlyJson(local.stdout), { ok: true, key: "hgdc_host_…cdef", source: file, verified: false })
+    assert.deepEqual(onlyJson(local.stdout), {
+      ok: true,
+      key: "hgdc_host_…cdef",
+      source: file,
+      verified: false,
+      keys: [{ module: "host", key: "hgdc_host_…cdef", source: file }],
+    })
     assert.equal(server.calls.length, 0)
 
     const saved = await runCli(["whoami", "--project", "site", "--api", server.api], { env })
