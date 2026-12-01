@@ -137,7 +137,7 @@ le lien n'y change rien.
 | Commande                         | Rôle                                                                                       |
 | -------------------------------- | ------------------------------------------------------------------------------------------ |
 | `basalte deploy`                 | construit et déploie (`--project`, `--prod`, `--branch`, `--cwd`, `--api`)                 |
-| `basalte whoami`                 | dit quelle clé sert à chaque module, masquée, et d'où elle vient                            |
+| `basalte whoami`                 | éprouve chaque clé trouvée : organisation, accès, lecture de l'organisation et de la facturation, échéance |
 | `basalte login`                  | se connecte par l'application et enregistre la clé reçue (`--module`, `--no-browser`, `--token-stdin`) |
 | `basalte logout`                 | révoque la clé enregistrée et la retire du poste (`--api`)                                 |
 | `basalte link`                   | lie le dossier à un projet, `.basalte/project.json` (`--project`, `--api`)                 |
@@ -267,6 +267,7 @@ le lien n'y change rien.
 | `basalte analytics report <site>` | résume le tableau de bord : métriques, pages, sources, pays (`--period`, `--from` et `--to`, `--compare`, `--page`, `--source`, `--country`, `--device`, `--top`) |
 | `basalte analytics realtime <site>` | dit combien de visiteurs sont sur le site en ce moment (`--watch`, `--interval`) |
 | `basalte analytics export <site>` | exporte le tableau de bord en CSV, sur stdout ou dans un fichier (mêmes filtres que `report`, `-o`, `--force`) |
+| `basalte analytics keys list` | liste les clés d'API de Statistiques, leur accès et ce qu'elles lisent de l'organisation ; « en usage » marque la tienne |
 | `basalte docs projects list` | liste les docs et leur dernière publication (`--limit`, `--cursor`) |
 | `basalte docs projects get <doc>` | montre une doc : adresse, dépôt, lien avec Déploiements, publication, mise en route |
 | `basalte docs projects create` | crée une doc et écrit son identifiant (`--name`, `--site-url`, `--repository`, `--core-project-id`) |
@@ -277,6 +278,7 @@ le lien n'y change rien.
 | `basalte docs feedback <doc>` | liste les avis des lecteurs (`--limit`, `--cursor`), ou le tableau des retours avec `--summary` |
 | `basalte docs onboarding step <doc>` | coche une étape de la mise en route (`--step`, `--undone` pour la décocher) |
 | `basalte docs onboarding finish <doc>` | termine la mise en route (`--reopen` pour la rouvrir) |
+| `basalte docs keys list` | liste les clés d'API de Documentation, leur accès et ce qu'elles lisent de l'organisation ; « en usage » marque la tienne |
 | `basalte org show` | montre l'organisation : nom, slug, IDE, nombre de membres et de projets (`--module`) |
 | `basalte org members` | liste les membres : nom, adresse e-mail, rôle (`--module`) |
 | `basalte org projects` | liste les projets de l'organisation et leurs modules (`--module`) |
@@ -286,6 +288,7 @@ le lien n'y change rien.
 | `basalte billing invoices download <id>` | télécharge le PDF d'une facture (`-o`, `--force`, `--module`) |
 | `basalte billing contracts list` | liste les contrats et leur état de signature (`--limit`, `--cursor`, `--module`) |
 | `basalte billing contracts get <id>` | montre un contrat, ses empreintes et l'historique de la signature (`--module`) |
+| `basalte billing contracts download <id>` | télécharge l'original d'un contrat, ou sa copie signée avec `--signed` (`-o`, `--force`, `--module`) |
 | `basalte billing files list` | liste les fichiers de l'onglet Fichiers (`--limit`, `--cursor`, `--module`) |
 | `basalte billing files download <id>` | télécharge un fichier (`-o`, `--force`, `--module`) |
 | `basalte billing profile` | montre le profil de facturation : adresse, e-mail, contact, IDE (`--module`) |
@@ -348,14 +351,16 @@ clés. Une clé « Lecture » reçoit 403 (code 3), et le remède le dit.
 Côté Statistiques, une clé « Lecture » lit les sites, le tableau de bord, le temps réel et l'export. Ajouter, régler,
 relancer et supprimer un site demandent « Lecture et écriture ». Côté Documentation, « Lecture » lit les docs, les
 publications et les retours ; « Synchroniser » lance `docs sync` et coche la mise en route ; créer, régler et supprimer
-une doc demandent « Lecture et écriture ». Une clé trop courte reçoit 403 (code 3), et le remède le dit.
+une doc demandent « Lecture et écriture », comme `analytics keys list` et `docs keys list`. Une clé trop courte reçoit
+403 (code 3), et le remède le dit.
 
 `org` et `billing` lisent avec la clé de n'importe quel module, si elle a l'accès complet de son module et la case
 cochée à sa création : « Lire l'organisation » pour `org`, « Lire la facturation » pour `billing` (voir
-[Se connecter](#se-connecter)). La CLI ne peut pas savoir d'avance quelle clé porte la case. Elle essaie donc chaque clé
-trouvée, dans l'ordre Déploiements, E-mails, Surveillance, Statistiques, Documentation, et passe à la suivante sur un
-refus 403. Pour chaque module : sa variable (`BASALTE_TOKEN` pour Déploiements), sinon la clé de `basalte login` si elle
-est de ce module. `--module <module>` n'essaie que la clé de ce module. Si toutes refusent, la commande sort en 3 et
+[Se connecter](#se-connecter)). Avec plusieurs clés, la CLI demande d'abord à `GET /api/v1/whoami` ce que chacune lit
+(un appel par clé, une fois par commande) et met devant celles qui portent la case. Puis elle les essaie dans cet ordre,
+sinon dans l'ordre Déploiements, E-mails, Surveillance, Statistiques, Documentation, et passe à la suivante sur un
+refus 403. Une clé que `whoami` n'a pas pu vérifier garde sa place. Pour chaque module : sa variable (`BASALTE_TOKEN` pour Déploiements), sinon la clé de `basalte login` si elle
+est de ce module. `--module <module>` n'essaie que la clé de ce module, sans appel à `whoami`. Si toutes refusent, la commande sort en 3 et
 dit quelle case cocher. Un 401 (clé échue ou révoquée) arrête tout de suite : c'est la clé qu'il faut corriger. Avec
 `--debug`, une ligne dit le module de chaque clé essayée, jamais la clé.
 
@@ -557,16 +562,21 @@ risquerait de se faire deux fois.
 `basalte --help` groupe les commandes par famille ; `basalte mail --help` ou `basalte mail contacts --help` liste
 celles d'une famille.
 
-`whoami` sans `--project` ne fait aucun appel réseau : il écrit une ligne par module dont il trouve une clé, avec
-d'où elle vient (en `--json`, la liste `keys`). Il ne dit pas si une clé peut lire l'organisation ou la facturation :
-aucune route ne rend les portées de la clé qui appelle, et la CLI ne devine pas. Une clé de Déploiements est liée à un
-projet : avec `--project`, `whoami` l'éprouve par `GET /api/v1/host/projects/{project}` et donne le nom du projet.
+`whoami` éprouve chaque clé trouvée (variables et fichier de `basalte login`) par `GET /api/v1/whoami`, qui répond
+pour la clé qui appelle et elle seule. Un bloc par clé : le module, la clé masquée et d'où elle vient, puis
+l'organisation, le nom et l'aperçu de la clé, son accès en mots, « Lit l'organisation : oui/non », « Lit la
+facturation : oui/non », le projet pour une clé de dépôt et l'échéance, signalée quand elle tombe dans moins de
+14 jours. Une clé refusée (inconnue, révoquée ou échue) est dite refusée, et `whoami` sort avec le code 3. Si l'API ne
+répond pas, il écrit ce que le poste sait (module, clé masquée, source) et dit que la clé n'a pas pu être vérifiée.
+`--json` rend la liste `keys` : pour chaque clé, `module`, `key`, `source`, `status` (`valid`, `invalid` ou
+`unchecked`) et `whoami`, la réponse de l'API telle quelle.
 
 `analytics`, `docs`, `org` et `billing` appellent `/api/v1/analytics/…`, `/api/v1/docs/…` et `/api/v1/org/…`.
 Statistiques et Documentation répondent en snake_case, comme Surveillance. Le tableau de bord (`analytics report
 --json`) et la facturation gardent les formes de la console : camelCase, montants en centimes, dates en millisecondes.
 En texte, la CLI écrit les montants en francs (`1'000.00 CHF`), les nombres avec l'apostrophe des milliers (`1'250`) et
-les dates à l'heure de Zurich (`2026-11-30 10:00`).
+toutes les dates à l'heure de Zurich (`2026-11-30 10:00`), quel que soit le module. En `--json`, les dates sont celles
+de l'API, telles quelles (ISO 8601 en UTC ou millisecondes).
 
 `analytics sites remove` et `docs projects remove` suivent `projects delete` : dans un terminal, tu recopies le domaine
 du site ou le nom de la doc ; hors terminal, il faut `--yes` et `--confirm`. Le serveur compare et refuse s'ils
@@ -583,10 +593,11 @@ secondes (5 par défaut) jusqu'à « publiée » ou « en échec », `--timeout`
 Les adresses e-mail des membres ne sortent que dans la sortie de `org members` et de `org activity`, jamais dans
 `--debug`.
 
-Téléchargements (`analytics export`, `billing invoices download`, `billing files download`) : les octets de l'API, tels
-quels. `analytics export` écrit sur stdout par défaut ; les deux autres écrivent un fichier dans le dossier courant,
-sous le nom que donne l'API (le numéro de la facture, le nom du fichier déposé), sans dossier, et écrivent son chemin
-sur stdout. `-o <fichier>` choisit le fichier, `-o -` stdout. La CLI ne remplace jamais un fichier existant sans
+Téléchargements (`analytics export`, `billing invoices download`, `billing contracts download`, `billing files
+download`) : les octets de l'API, tels quels. `analytics export` écrit sur stdout par défaut ; les autres écrivent un
+fichier dans le dossier courant, sous le nom que donne l'API (le numéro de la facture, le titre du contrat, le nom du
+fichier déposé), sans dossier, et écrivent son chemin sur stdout. `billing contracts download` prend l'original ;
+`--signed` prend la copie signée, qui n'existe qu'une fois le contrat signé (avant : « pas encore signé », code 4). `-o <fichier>` choisit le fichier, `-o -` stdout. La CLI ne remplace jamais un fichier existant sans
 `--force`, n'écrit pas un fichier binaire dans un terminal, et refuse stdout avec `--json` (code 2, avant tout appel).
 
 ### Lire les statistiques d'un site
@@ -647,15 +658,15 @@ La clé suit la même voie que la CLI : `basalte login` une fois, ou `BASALTE_TO
 Dans Claude Code :
 
 ```sh
-claude mcp add basalte -- npx -y basalte@0.12.0 mcp
+claude mcp add basalte -- npx -y basalte@0.13.0 mcp
 ```
 
-Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.12.0 mcp`.
+Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.13.0 mcp`.
 
 Dans Cursor, fichier `.cursor/mcp.json` du projet (ou `~/.cursor/mcp.json`) :
 
 ```json
-{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.12.0", "mcp"] } } }
+{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.13.0", "mcp"] } } }
 ```
 
 Restent hors du MCP, et donc dans la CLI :
@@ -687,9 +698,9 @@ Les outils qui demandent un projet lisent aussi le lien du dossier où le serveu
 
 Le serveur ne donne pas non plus `--api` (la clé partirait vers une autre adresse), `--html-file` (lirait un fichier
 du poste) ni `--follow` et `--wait` (ne finissent pas). Chaque outil coûte du contexte à chaque requête de l'agent : les dix-sept
-outils font environ 6 970 caractères (mesuré le 2026-12-01), soit 1 750 à 2 350 jetons, environ 100 de plus par outil.
+outils font environ 6 930 caractères (mesuré le 2026-12-01, 0.13.0), soit 1 750 à 2 350 jetons, environ 100 de plus par outil.
 Le test garde la liste sous 7 000 caractères. C'est pourquoi la 0.11.0 n'ajoute aucun outil : `status channels list`
-coûterait 280 caractères de plus, `status pages get` 398. La 0.12.0 n'en ajoute aucun non plus. Les lectures qui
+coûterait 280 caractères de plus, `status pages get` 398. La 0.12.0 n'en ajoute aucun non plus, ni la 0.13.0. Les lectures qui
 serviraient le plus à un agent, et ce qu'elles coûteraient : `org show` 237 caractères, `analytics sites list` 445,
 `docs publications` 588, `analytics report` 1 192 (ses options de période et de filtre). Un outil de plus demande d'en
 retirer un, ou de relever ce plafond en connaissance de cause.
@@ -723,10 +734,8 @@ Pas encore de route ; la liste raccourcira à mesure qu'elles arrivent :
 - **Surveillance** : changer ou supprimer une maintenance (`status incidents update` publie toutefois ses mises à jour,
   `rename` change son titre) ; révoquer une clé d'API (`status keys list` les lit). Une page n'a pas de champ de
   description dans l'API ; un composant se déplace d'un cran (`--move up` ou `down`), pas à une position donnée.
-- **Statistiques, Documentation** : lister ou révoquer leurs clés d'API ; le thème d'une doc (couleur, logo) se lit
-  dans `docs projects get --json`, sans route pour le changer.
-- **Facturation** : télécharger l'original ou la copie signée d'un contrat (`billing contracts get` en donne les
-  empreintes SHA-256).
+- **Statistiques, Documentation** : révoquer une clé d'API (`analytics keys list` et `docs keys list` les lisent) ;
+  le thème d'une doc (couleur, logo) se lit dans `docs projects get --json`, sans route pour le changer.
 
 ## Clé
 
