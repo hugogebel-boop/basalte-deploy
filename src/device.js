@@ -16,9 +16,10 @@ const REQUEST_TIMEOUT_MS = 30_000
 /**
  * @typedef {{ device_code: string, user_code: string, verification_uri: string, verification_uri_complete?: string,
  *   expires_in: number, interval?: number }} DeviceStart
- * @typedef {{ token: string, module: string, organizationId?: string, organizationName?: string }} DeviceGrant
+ * @typedef {{ token: string, module: string, kind?: string, organizationId?: string, organizationName?: string }} DeviceGrant
  * @typedef {{ api: string, fetch?: typeof fetch, sleep?: (ms: number) => Promise<void>, now?: () => number,
- *   onCode: (start: DeviceStart) => void, userAgent?: string, trace?: (line: string) => void }} DeviceOptions
+ *   onCode: (start: DeviceStart) => void, userAgent?: string, trace?: (line: string) => void, personal?: boolean }} DeviceOptions
+ * `personal` : demander un jeton personnel (toutes les organisations) au lieu de la clé d'un module.
  */
 
 const wait = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -76,7 +77,9 @@ export async function deviceLogin(options) {
   const network = (/** @type {string} */ what) =>
     new BasalteError("network", `L'API ne répond pas (${what}).`, { remedy: "Vérifie ta connexion, puis relance `basalte login`.", exit: EXIT.network })
 
-  const opened = await post(options, "/api/v1/device/code", { client_id: "basalte-cli" }).catch(() => undefined)
+  // `scope=personal` (RFC 8628, 3.1) : un jeton personnel ; sans, la clé d'un module (`login --module`).
+  const body = options.personal ? { client_id: "basalte-cli", scope: "personal" } : { client_id: "basalte-cli" }
+  const opened = await post(options, "/api/v1/device/code", body).catch(() => undefined)
   if (!opened) throw network("demande de code")
   if (opened.status === 429) throw new BasalteError("rate_limited", "Trop de demandes de code depuis ton adresse.", { remedy: `Réessaie dans ${opened.retryAfter || 60} s.`, exit: EXIT.network })
   if (opened.status !== 200 || !isStart(opened.json)) throw network(`demande de code, statut ${opened.status}`)
@@ -104,9 +107,11 @@ export async function deviceLogin(options) {
       const text = (/** @type {unknown} */ value) => (typeof value === "string" && value ? value : undefined)
       const organizationId = text(info.organization_id)
       const organizationName = text(info.organization_name)
+      const kind = text(info.kind)
       return {
         token: body.access_token,
         module: text(info.module) ?? "",
+        ...(kind ? { kind } : {}),
         ...(organizationId ? { organizationId } : {}),
         ...(organizationName ? { organizationName } : {}),
       }

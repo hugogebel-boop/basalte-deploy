@@ -40,7 +40,10 @@ export class LinkCommand extends ApiCommand {
     const api = normalApi(this.apiOf(ctx, values))
     const file = join(ctx.cwd, LINK_FILE)
     mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(file, `${JSON.stringify({ project: project.id, ...(api === DEFAULT_API ? {} : { api }) }, null, 2)}\n`)
+    // Avec un jeton personnel, l'organisation du projet suit le dossier : les commandes lancées ici la prennent.
+    const { organization } = this.access(ctx, values)
+    const record = { project: project.id, ...(api === DEFAULT_API ? {} : { api }), ...(organization ? { organization } : {}) }
+    writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`)
     const gitignore = ignoreLinkDir(ctx.cwd)
     const note = { added: `${LINK_DIR}/ ajouté à .gitignore.`, present: `.gitignore ignore déjà ${LINK_DIR}/.`, absent: `Pas de .gitignore ici : ajoute ${LINK_DIR}/ à celui du dépôt.` }
     ctx.output.done(

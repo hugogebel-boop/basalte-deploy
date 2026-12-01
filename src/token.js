@@ -42,6 +42,8 @@ export function findToken(env, product) {
   if (fromEnv) return { token: fromEnv, source: env.BASALTE_TOKEN_FILE ? "BASALTE_TOKEN_FILE" : "BASALTE_TOKEN" }
   if (env.BASALTE_TOKEN_FILE) return undefined // l'action a donné un fichier vide : ne pas chercher ailleurs
   const saved = savedKey(env)
+  // Un jeton personnel sert pour tous les modules, dans l'organisation choisie (`organizationFor`).
+  if (saved?.token && isPersonal(saved.token)) return { token: saved.token, source: authFile(env) }
   // Une clé reçue par `basalte login` dit son module : elle ne sert pas pour un autre.
   // Sans module demandé, la commande est de Déploiements.
   if (!saved?.token || (saved.module && saved.module !== (product ?? "host"))) return undefined
@@ -51,7 +53,7 @@ export function findToken(env, product) {
 /**
  * Ce que `basalte login` a enregistré : la clé et son module, chacun s'il est lisible. `undefined` sans fichier.
  * @param {NodeJS.ProcessEnv} env
- * @returns {{ token?: string, module?: string } | undefined}
+ * @returns {{ token?: string, module?: string, organization?: string } | undefined}
  */
 export function savedKey(env) {
   /** @type {unknown} */
@@ -65,7 +67,8 @@ export function savedKey(env) {
   const text = (/** @type {unknown} */ value) => (typeof value === "string" && value ? value : undefined)
   const token = text(record.token)
   const module = text(record.module)
-  return { ...(token ? { token } : {}), ...(module ? { module } : {}) }
+  const organization = text(record.organization)
+  return { ...(token ? { token } : {}), ...(module ? { module } : {}), ...(organization ? { organization } : {}) }
 }
 
 /**
@@ -88,6 +91,8 @@ export function keysByModule(env) {
   const fromFile = Boolean(env.BASALTE_TOKEN_FILE)
   const host = tokenOf(env)
   const saved = savedKey(env)
+  // Un jeton personnel lit l'organisation et la facturation de toute organisation dont la personne est admin.
+  if (!host && saved?.token && isPersonal(saved.token)) return [{ module: "host", token: saved.token, source: authFile(env) }]
   return Object.keys(KEY_MODULES).flatMap((module) => {
     const own = module === "host" ? host : env[tokenVariable(module)]
     if (own) return [{ module, token: own, source: module === "host" && fromFile ? "BASALTE_TOKEN_FILE" : tokenVariable(module) }]
@@ -122,9 +127,18 @@ export function missingKey(env, product) {
  * @param {string} [module]
  */
 export function saveToken(env, token, module) {
+  return saveAuth(env, module ? { token, module } : { token })
+}
+
+/**
+ * Écrit l'enregistrement de la connexion tel quel (dossier 700, fichier 600).
+ * @param {NodeJS.ProcessEnv} env
+ * @param {{ token: string, module?: string, organization?: string }} record
+ */
+export function saveAuth(env, record) {
   const file = authFile(env)
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
-  writeFileSync(file, `${JSON.stringify(module ? { token, module } : { token })}\n`, { mode: 0o600 })
+  writeFileSync(file, `${JSON.stringify(record)}\n`, { mode: 0o600 })
   chmodSync(file, 0o600) // un fichier déjà là garde ses droits à l'écriture
   return file
 }
@@ -163,3 +177,28 @@ export function outputLines(values) {
     })
     .join("")
 }
+
+/** Préfixe d'un jeton personnel (`basalte login` sans `--module`) : toutes les organisations de la personne. */
+export const PERSONAL_PREFIX = "hgdc_pat_"
+
+/** @param {string} token */
+export const isPersonal = (token) => token.startsWith(PERSONAL_PREFIX)
+
+/**
+ * L'organisation d'un jeton personnel : `--org`, sinon BASALTE_ORG, sinon celle du lien du dossier (`basalte link`),
+ * sinon celle choisie par `basalte switch`. Le jeton n'agit que là où la personne est admin : une organisation lue
+ * dans un fichier du dossier ne lui ouvre rien de plus.
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string | undefined} option
+ * @param {string} [linked] l'organisation du lien du dossier
+ */
+export function organizationFor(env, option, linked) {
+  return option || env.BASALTE_ORG || linked || savedKey(env)?.organization || undefined
+}
+
+/** L'erreur d'un jeton personnel sans organisation choisie (code 2). */
+export const noOrganization = () =>
+  new BasalteError("organization_missing", "Ton jeton personnel vaut pour toutes tes organisations : choisis-en une.", {
+    remedy: "Ajoute --org <slug>, pose BASALTE_ORG, ou choisis-la une fois : `basalte switch <slug>` (liste : `basalte orgs`).",
+    exit: EXIT.usage,
+  })

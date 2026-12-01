@@ -10,7 +10,8 @@ import { BasalteError, EXIT, usageError } from "./errors.js"
 import { checkKey } from "./key-check.js"
 import { resolveProject } from "./link.js"
 import { ask, canAsk, confirm, YES } from "./stdin.js"
-import { KEY_MODULES, keysByModule, requireToken, tokenVariable } from "./token.js"
+import { findLink } from "./link.js"
+import { isPersonal, KEY_MODULES, keysByModule, noOrganization, organizationFor, requireToken, tokenVariable } from "./token.js"
 
 /** @typedef {"host" | "mail" | "status" | "analytics" | "docs" | "org"} Product */
 
@@ -21,7 +22,7 @@ export class ApiCommand extends Command {
    */
   constructor(product, spec) {
     const api = { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "BASALTE_API", mcp: false }
-    super({ ...spec, options: { ...spec.options, api: /** @type {import("./command.js").OptionSpec} */ (api) } })
+    super({ ...spec, options: { ...spec.options, api: /** @type {import("./command.js").OptionSpec} */ (api), org: ORG } })
     this.product = product
   }
 
@@ -33,7 +34,7 @@ export class ApiCommand extends Command {
    */
   access(ctx, values) {
     const { token } = requireToken(ctx.env, this.product === "host" ? undefined : this.product)
-    return { token, api: this.apiOf(ctx, values), userAgent: "basalte", trace: ctx.output.trace }
+    return { token, api: this.apiOf(ctx, values), userAgent: "basalte", trace: ctx.output.trace, ...organizationOf(ctx, values, token) }
   }
 
   /** L'adresse de l'API. @param {import("./command.js").Context} ctx @param {import("./command.js").Values} values */
@@ -55,6 +56,36 @@ export class ApiCommand extends Command {
     if (!remedy) return call
     return (path, request) => withKeyRemedy(call(path, request), remedy)
   }
+}
+
+/** Option `--org` de toute commande de l'API : l'organisation d'un jeton personnel. */
+const ORG = /** @type {import("./command.js").OptionSpec} */ ({
+  type: "string",
+  description: "organisation (slug ou identifiant) d'un jeton personnel ; défaut : BASALTE_ORG, le lien du dossier, puis `basalte switch`",
+  env: "BASALTE_ORG",
+  // Absente des outils de `basalte mcp` : l'agent prend BASALTE_ORG ou l'organisation par défaut (`basalte switch`).
+  mcp: false,
+})
+
+/**
+ * L'organisation à envoyer avec un jeton personnel, ou rien pour une clé de module (elle porte la sienne).
+ * @param {import("./command.js").Context} ctx
+ * @param {import("./command.js").Values} values
+ * @param {string} token
+ * @returns {{ organization?: string }}
+ */
+export function organizationOf(ctx, values, token) {
+  if (!isPersonal(token)) return {}
+  let linked
+  try {
+    linked = findLink(ctx.cwd)?.organization
+  } catch {
+    linked = undefined // un lien illisible ne bloque que les commandes qui lisent le projet
+  }
+  const organization = organizationFor(ctx.env, stringOf(values.org), linked)
+  if (!organization) throw noOrganization()
+  if (!ctx.output.json) ctx.output.trace(`organisation ${organization}`)
+  return { organization }
 }
 
 /** Option `--module` des commandes `org` et `billing`. */
@@ -92,6 +123,9 @@ export class OrgCommand extends ApiCommand {
   http(ctx, values) {
     const base = this.family === "org" ? "/api/v1/org" : "/api/v1/org/billing"
     const api = this.apiOf(ctx, values)
+    // Un jeton personnel lit l'organisation et la facturation de toute organisation dont la personne est admin.
+    const personal = stringOf(values.module) ? undefined : keysByModule(ctx.env).find((key) => isPersonal(key.token))
+    if (personal) return createHttp({ ...this.access(ctx, values), token: personal.token, base })
     const found = orgKeys(ctx.env, stringOf(values.module))
     const flag = this.family === "org" ? "org_reads" : "billing_reads"
     /** @type {{ module: string, call: ReturnType<typeof createHttp> }[] | undefined} */

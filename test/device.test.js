@@ -126,3 +126,19 @@ describe("clé enregistrée avec son module", () => {
     assert.throws(() => requireToken(env), /clé mail, pas host/)
   })
 })
+
+describe("jeton personnel", () => {
+  it("demande scope=personal seulement quand on le lui dit", async () => {
+    for (const personal of [true, false]) {
+      const api = await deviceApi([{ status: 200, json: { access_token: `hgdc_pat_${"a".repeat(38)}`, basalte: { kind: "personal" } } }])
+      try {
+        const grant = await deviceLogin({ api: api.url, personal, sleep: async () => {}, onCode: () => {} })
+        assert.equal(grant.kind, "personal")
+        const opened = api.calls.find((call) => call.path === "/api/v1/device/code")
+        assert.deepEqual(opened?.body, personal ? { client_id: "basalte-cli", scope: "personal" } : { client_id: "basalte-cli" })
+      } finally {
+        await api.close()
+      }
+    }
+  })
+})

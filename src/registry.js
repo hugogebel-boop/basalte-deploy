@@ -21,6 +21,7 @@ import { KeysListCommand, KeysRevokeCommand, ModuleKeysListCommand } from "./com
 import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
+import { OrgsCommand, SwitchCommand } from "./commands/orgs.js"
 import { McpCommand } from "./commands/mcp.js"
 import { MailCancelCommand, MailGetCommand, MailListCommand, MailRescheduleCommand, MailSendCommand } from "./commands/mail.js"
 import { MailAccountCommand, MailKeysListCommand } from "./commands/mail-account.js"
@@ -156,6 +157,8 @@ export const COMMANDS = [
   new WhoamiCommand(),
   new LoginCommand(),
   new LogoutCommand(),
+  new OrgsCommand(),
+  new SwitchCommand(),
   new LinkCommand(),
   new UnlinkCommand(),
   new ProjectsListCommand(),
@@ -462,9 +465,11 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
   [
     "Clé, dossier et agent",
     [
-      ["whoami", "la clé utilisée"],
+      ["whoami", "la personne ou la clé utilisée"],
       ["login", "se connecter"],
       ["logout", "se déconnecter"],
+      ["orgs", "tes organisations (jeton personnel)"],
+      ["switch", "l'organisation par défaut (jeton personnel)"],
       ["link", "lier le dossier à un projet"],
       ["unlink", "retirer le lien"],
       ["mcp", "serveur MCP pour un agent"],

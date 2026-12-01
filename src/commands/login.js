@@ -3,7 +3,8 @@ import { Command, stringOf } from "../command.js"
 import { deviceLogin, openBrowser, revokeKey } from "../device.js"
 import { BasalteError, EXIT, usageError } from "../errors.js"
 import { readStdin } from "../stdin.js"
-import { KEY_MODULES, maskToken, removeToken, savedKey, saveToken } from "../token.js"
+import { fetchMe } from "../me.js"
+import { isPersonal, KEY_MODULES, maskToken, removeToken, saveAuth, savedKey, saveToken } from "../token.js"
 
 /** Taille au-delà de laquelle l'entrée n'est pas une clé : on s'arrête de lire. */
 const MAX_TOKEN_BYTES = 4096
@@ -14,11 +15,11 @@ export class LoginCommand extends Command {
       name: "login",
       effect: "write",
       summary:
-        "Se connecte : affiche un code à valider dans l'application, puis enregistre la clé d'API reçue dans ~/.config/basalte/auth.json (lisible par toi seul). Hors terminal : --token-stdin.",
+        "Se connecte : affiche un code à valider dans l'application, puis enregistre un jeton personnel, valable dans toutes tes organisations (90 jours renouvelés à l'usage), dans ~/.config/basalte/auth.json (lisible par toi seul). Avec --module, une clé d'un seul module et d'une seule organisation (pour la CI). Hors terminal : --token-stdin.",
       options: {
         module: {
           type: "string",
-          description: `module attendu : ${Object.keys(KEY_MODULES).join(", ")} ; une clé reçue d'un autre module est révoquée, rien n'est enregistré`,
+          description: `une clé d'un seul module au lieu du jeton personnel : ${Object.keys(KEY_MODULES).join(", ")} ; une clé reçue d'un autre module est révoquée, rien n'est enregistré`,
         },
         "token-stdin": { type: "boolean", description: "lit une clé existante sur l'entrée standard, au lieu de la validation dans l'application" },
         "no-browser": { type: "boolean", description: "n'ouvre pas le navigateur, affiche seulement l'adresse et le code" },
@@ -26,7 +27,7 @@ export class LoginCommand extends Command {
       },
       examples: [
         "basalte login",
-        "basalte login --module analytics",
+        "basalte login --module analytics   # clé d'un module, pour la CI",
         "basalte login --no-browser",
         "doppler secrets get BASALTE_TOKEN --plain | basalte login --token-stdin",
         "doppler secrets get BASALTE_DOCS_TOKEN --plain | basalte login --token-stdin --module docs",
@@ -66,9 +67,12 @@ export class LoginCommand extends Command {
     const api = stringOf(values.api) ?? env.BASALTE_API ?? DEFAULT_API
     const grant = await deviceLogin({
       api,
+      personal: !expected,
       trace: output.trace,
       onCode: (start) => {
-        const page = start.verification_uri_complete ?? start.verification_uri
+        const complete = start.verification_uri_complete ?? start.verification_uri
+        // La page propose la clé d'un module avec `mode=cle`, sinon le jeton personnel.
+        const page = expected ? `${complete}${complete.includes("?") ? "&" : "?"}mode=cle` : complete
         output.info(`Ouvre ${start.verification_uri} et saisis le code ${output.paint("1", start.user_code)}.`)
         output.info(`Le code vaut ${Math.round(start.expires_in / 60)} minutes. Ne valide que si tu viens de lancer cette commande.`)
         if (expected) output.info(`Dans l'application, choisis le module ${KEY_MODULES[expected]}.`)
@@ -76,6 +80,7 @@ export class LoginCommand extends Command {
         else output.info("En attente de la validation…")
       },
     })
+    if (!expected && isPersonal(grant.token)) return await this.personal(ctx, api, grant.token)
     if (expected && grant.module !== expected) {
       // La clé d'un autre module ne reste ni sur le poste ni active : elle n'a été demandée pour rien d'autre.
       const outcome = await revokeKey({ api, token: grant.token, trace: output.trace })
@@ -94,6 +99,27 @@ export class LoginCommand extends Command {
     output.done(
       { key, file, module: grant.module || null, organization: grant.organizationName ?? null },
       `Connecté. Clé${module} ${key}${where} enregistrée dans ${file}.`,
+    )
+    return 0
+  }
+
+  /**
+   * Jeton personnel reçu : enregistré, puis l'organisation par défaut posée s'il n'y en a qu'une où la personne est admin.
+   * @param {import("../command.js").Context} ctx @param {string} api @param {string} token
+   */
+  async personal(ctx, api, token) {
+    const { output, env } = ctx
+    const me = await fetchMe({ api, token, trace: output.trace })
+    const admin = me.organizations.filter((org) => org.admin)
+    const only = admin.length === 1 ? admin[0]?.slug : undefined
+    const file = saveAuth(env, { token, ...(only ? { organization: only } : {}) })
+    const key = maskToken(token)
+    const where = only
+      ? `Organisation par défaut : ${only}.`
+      : `${admin.length} organisations où tu es admin. Choisis celle par défaut : \`basalte switch <slug>\` (liste : \`basalte orgs\`).`
+    output.done(
+      { key, file, kind: "personal", user: me.user.name, organizations: admin.map((org) => org.slug), organization: only ?? null },
+      `Connecté en tant que ${me.user.name}. Jeton personnel ${key} enregistré dans ${file}.\n${where}`,
     )
     return 0
   }
@@ -122,8 +148,11 @@ export class LogoutCommand extends Command {
     const revoked = outcome === "revoked" || outcome === "invalid"
     const still = env.BASALTE_TOKEN ? " BASALTE_TOKEN reste posée dans l'environnement." : ""
     const data = { removed, revoked }
+    const personal = Boolean(saved?.token && isPersonal(saved.token))
     if (outcome === "unknown") {
-      const where = `app.hgdc.ch, page « Clés d'API » du module ${KEY_MODULES[saved?.module ?? ""] ?? "de la clé"}`
+      const where = personal
+        ? "app.hgdc.ch, ton compte, page Appareils, carte « CLI connectées »"
+        : `app.hgdc.ch, page « Clés d'API » du module ${KEY_MODULES[saved?.module ?? ""] ?? "de la clé"}`
       const message = `Clé retirée de ce poste, mais toujours active : l'API n'a pas pu la révoquer. Révoque-la dans l'application (${where}).${still}`
       if (output.json) output.result(data)
       else output.info(output.paint("33", message))
@@ -131,7 +160,9 @@ export class LogoutCommand extends Command {
     }
     const message =
       outcome === "revoked"
-        ? "Clé révoquée et retirée de ce poste."
+        ? personal
+          ? "Jeton personnel révoqué dans toutes tes organisations, et retiré de ce poste."
+          : "Clé révoquée et retirée de ce poste."
         : outcome === "invalid"
           ? "La clé n'était déjà plus valable. Retirée de ce poste."
           : removed

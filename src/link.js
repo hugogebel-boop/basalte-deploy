@@ -30,7 +30,7 @@ export function findLinkFile(dir) {
 /**
  * Le lien le plus proche, lu, ou `undefined`.
  * @param {string} dir
- * @returns {{ project: string, api?: string, file: string } | undefined}
+ * @returns {{ project: string, api?: string, organization?: string, file: string } | undefined}
  */
 export function findLink(dir) {
   const file = findLinkFile(dir)
@@ -50,7 +50,8 @@ function readLink(file) {
   const record = saved && typeof saved === "object" ? /** @type {Record<string, unknown>} */ (saved) : {}
   if (typeof record.project !== "string" || !record.project) throw broken
   if (record.api !== undefined && (typeof record.api !== "string" || !record.api)) throw broken
-  return { project: record.project, ...(record.api ? { api: record.api } : {}), file }
+  const organization = typeof record.organization === "string" && record.organization ? record.organization : undefined
+  return { project: record.project, ...(record.api ? { api: record.api } : {}), ...(organization ? { organization } : {}), file }
 }
 
 /**

@@ -3,7 +3,8 @@ import { Command, stringOf } from "../command.js"
 import { EXIT } from "../errors.js"
 import { zurich } from "../format.js"
 import { checkKey } from "../key-check.js"
-import { KEY_MODULES, keysByModule, maskToken, missingKey } from "../token.js"
+import { fetchMe } from "../me.js"
+import { isPersonal, KEY_MODULES, keysByModule, maskToken, missingKey, savedKey } from "../token.js"
 
 /** Une échéance plus proche que ceci est signalée. */
 const SOON_MS = 14 * 24 * 3600 * 1000
@@ -69,6 +70,8 @@ export class WhoamiCommand extends Command {
     const found = keysByModule(env)
     if (!found.length) throw missingKey(env)
     const api = stringOf(values.api) ?? env.BASALTE_API ?? DEFAULT_API
+    const personal = found.find((key) => isPersonal(key.token))
+    if (personal) return await personalWhoami(ctx, api, personal)
     const checks = await Promise.all(found.map(({ token }) => checkKey({ token, api, trace: output.trace })))
     const now = Date.now()
     const keys = found.map(({ module, token, source }, index) => {
@@ -97,4 +100,26 @@ export class WhoamiCommand extends Command {
     output.result({ keys }, blocks.join("\n\n"))
     return keys.some((k) => k.status === "invalid") ? EXIT.auth : EXIT.ok
   }
+}
+
+/**
+ * Un jeton personnel : la personne, l'échéance du jeton, ses organisations et celle par défaut.
+ * @param {import("../command.js").Context} ctx @param {string} api @param {{ token: string, source: string }} found
+ */
+async function personalWhoami(ctx, api, found) {
+  const me = await fetchMe({ api, token: found.token, trace: ctx.output.trace })
+  const current = ctx.env.BASALTE_ORG || savedKey(ctx.env)?.organization || null
+  const admin = me.organizations.filter((org) => org.admin)
+  const lines = [
+    `Jeton personnel ${maskToken(found.token)}, lu dans ${found.source}`,
+    `  Personne          : ${me.user.name} (${me.user.email})${me.user.staff ? ", équipe HGDC" : ""}`,
+    `  Expire le         : ${expiryOf(me.token.expires_at, Date.now())}, renouvelé à chaque usage`,
+    `  Organisations     : ${admin.map((org) => org.slug).join(", ") || "aucune où tu es admin"}`,
+    `  Par défaut        : ${current ?? "aucune (basalte switch <slug>)"}`,
+  ]
+  ctx.output.result(
+    { kind: "personal", key: maskToken(found.token), source: found.source, user: me.user, expires_at: me.token.expires_at, organizations: me.organizations, organization: current },
+    lines.join("\n"),
+  )
+  return EXIT.ok
 }
