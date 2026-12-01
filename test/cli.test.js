@@ -27,13 +27,13 @@ describe("aide", () => {
     const env = await cleanEnv()
     const top = await runCli(["--help"], { env })
     assert.match(top.stdout, /E-mails :\n {2}mail +e-mails envoyés ou programmés, compte du jour \(send, list, get, cancel, reschedule, account\)\n {2}mail domains +domaines d'envoi et enregistrements DNS \(list, get, add, verify, remove\)\n/)
-    assert.match(top.stdout, /status monitors +moniteurs \(list, get, create, update, delete, pause, resume\)/)
+    assert.match(top.stdout, /status monitors +moniteurs, leurs contrôles et leurs pannes \(list, get, create, update, delete, pause, resume, checks, outages\)/)
     const family = await runCli(["mail", "contacts", "--help"], { env })
     assert.equal(family.code, 0)
     assert.match(family.stdout, /mail contacts remove <id> +Supprime le contact/)
     assert.doesNotMatch(family.stdout, /mail webhooks/)
     const json = await runCli(["status", "--help", "--json"], { env })
-    assert.equal(onlyJson(json.stdout).commands.length, 15)
+    assert.equal(onlyJson(json.stdout).commands.length, 50)
     assert.equal((await runCli(["nope", "--help"], { env })).code, 2, "famille inconnue")
   })
 
@@ -59,15 +59,29 @@ describe("aide", () => {
         "mail broadcasts send", "mail broadcasts cancel", "mail webhooks list", "mail webhooks get", "mail webhooks add",
         "mail webhooks update", "mail webhooks remove", "mail webhooks deliveries", "mail keys list",
         "status monitors list", "status monitors get", "status monitors create", "status monitors update",
-        "status monitors delete", "status monitors pause", "status monitors resume", "status incidents list",
+        "status monitors delete", "status monitors pause", "status monitors resume", "status monitors checks",
+        "status monitors outages", "status incidents list",
         "status incidents get", "status incidents create", "status incidents update", "status incidents resolve",
-        "status maintenances list", "status maintenances create", "status pages list", "mcp",
+        "status incidents rename", "status incidents edit-update", "status incidents take-over", "status incidents merge",
+        "status incidents delete",
+        "status maintenances list", "status maintenances create", "status pages list", "status pages get",
+        "status pages create", "status pages update", "status pages publish", "status pages unpublish",
+        "status pages delete", "status pages domain get", "status pages domain set", "status pages domain verify",
+        "status pages domain remove", "status subscribers list", "status subscribers remove", "status components list",
+        "status components add", "status components update", "status components remove", "status channels list",
+        "status channels add", "status channels remove", "status channels test", "status channels deliveries",
+        "status inbound list", "status inbound get", "status inbound add", "status inbound update",
+        "status inbound rotate", "status inbound remove", "status keys list", "mcp",
       ],
     )
     const effect = (/** @type {string} */ name) => all.commands.find((/** @type {{ name: string }} */ command) => command.name === name).effect
     assert.deepEqual(["projects list", "mail send", "deployments promote", "env set"].map(effect), ["read", "write", "destructive", "destructive"])
-    const destructive = ["mail contacts remove", "mail webhooks remove", "mail broadcasts send", "status monitors delete"]
-    assert.deepEqual(destructive.map(effect), ["destructive", "destructive", "destructive", "destructive"])
+    const destructive = [
+      "mail contacts remove", "mail webhooks remove", "mail broadcasts send", "status monitors delete", "status pages unpublish",
+      "status pages delete", "status pages domain remove", "status subscribers remove", "status components remove",
+      "status channels remove", "status inbound rotate", "status inbound remove", "status incidents merge", "status incidents delete",
+    ]
+    assert.deepEqual(destructive.map(effect), destructive.map(() => "destructive"))
     for (const command of all.commands) {
       assert.ok(command.summary.length > 20, `${command.name} : résumé`)
       assert.ok(command.examples.length >= 1, `${command.name} : au moins un exemple`)

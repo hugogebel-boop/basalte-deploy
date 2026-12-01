@@ -8,8 +8,39 @@ export const EMAIL = { object: "email", id: "em_1", from: "Agence <bonjour@exemp
 const MONITOR = { id: "mon_1", name: "Site", kind: "http", url: "https://exemple.ch", status: "up", since: "2026-11-01T00:00:00.000Z", last_check_at: "2026-11-30T10:00:00.000Z", last_ping_at: null, last_latency_ms: 120, last_error: null, interval_seconds: 60, uptime_30d: 0.9995, tls_expires_at: null, domain_expires_at: null, channel_ids: [], external_id: null }
 const MONITOR_DETAIL = { ...MONITOR, period_seconds: null, grace_seconds: null, cron: null, timezone: null, next_expected_at: null, failure_threshold: 2, recovery_threshold: 2, http: { method: "GET", expected_status: ["2xx"], keyword: null, keyword_absent: false, timeout_ms: 10000, follow_redirects: true, verify_tls: true }, domain: "exemple.ch", uptime_90d: 0.999, outages_90d: 1, recent_outages: [] }
 const INCIDENT = { id: "inc_1", kind: "incident", title: "Lenteurs", status: "investigating", open: true, severity: "minor", test: false, automatic: false, page_id: "pg_1", page_name: "Statut", affected: [], hidden_affected: 0, excerpt: "Nous regardons.", created_at: "2026-11-30T09:00:00.000Z", updated_at: null, resolved_at: null, scheduled_for: null, scheduled_until: null }
-const INCIDENT_DETAIL = { id: "inc_1", kind: "incident", title: "Lenteurs", status: "investigating", open: true, severity: "minor", test: false, automatic: false, merged_into: null, created_at: "2026-11-30T09:00:00.000Z", resolved_at: null, scheduled_for: null, scheduled_until: null, page: { id: "pg_1", name: "Statut", published: true }, affected: [{ component_id: "cmp_1", name: "Site", status: "degraded_performance" }], hidden_affected: 0, updates: [{ created_at: "2026-11-30T09:00:00.000Z", status: "investigating", body: "Nous regardons.", emailed: false }] }
+const INCIDENT_DETAIL = { id: "inc_1", kind: "incident", title: "Lenteurs", status: "investigating", open: true, severity: "minor", test: false, automatic: false, merged_into: null, created_at: "2026-11-30T09:00:00.000Z", resolved_at: null, scheduled_for: null, scheduled_until: null, page: { id: "pg_1", name: "Statut", published: true }, affected: [{ component_id: "cmp_1", name: "Site", status: "degraded_performance" }], hidden_affected: 0, updates: [{ id: "upd_1", created_at: "2026-11-30T09:00:00.000Z", status: "investigating", body: "Nous regardons.", emailed: false }] }
 const PAGE = { id: "pg_1", name: "Statut", url: "https://status.hgdc.ch/exemple", published: true, subscriptions_enabled: true, hidden_components: 0, components: [{ id: "cmp_1", name: "Site", group: null }] }
+const PAGE_DETAIL = { id: "pg_1", name: "Statut", slug: "exemple", url: "https://status.hgdc.ch/exemple", published: true, subscriptions_enabled: true, website: null, accent_color: "#0f62fe", theme: "system", component_history: "bars_percent", incident_history_layout: "list", incident_history_days: 90, no_incident_message: null, support_url: "mailto:aide@exemple.ch", email_sender_name: null, email_reply_to: null, message_templates: [{ status: "resolved", body: "Tout est rentré dans l'ordre." }], core_project_id: null, custom_domain: { hostname: "status.exemple.ch", status: "pending" }, component_count: 2, created_at: "2026-11-01T10:00:00.000Z" }
+const COMPONENT = { id: "cmp_1", name: "Site", description: null, group: "Services", position: 0, hidden: false, monitor_ids: ["mon_1"] }
+const pageRecord = (/** @type {string} */ purpose, /** @type {string} */ type, /** @type {string} */ name, /** @type {string} */ fqdn, /** @type {string} */ value, status = /** @type {string | null} */ ("pending")) => ({ type, name, fqdn, value, status, purpose })
+/** Le domaine propre d'une page, en attente : la preuve TXT, puis le CNAME (`domainSchema` de `apiPageSchemas.ts`). */
+export const PAGE_DOMAIN = {
+  available: true,
+  domain: {
+    hostname: "status.exemple.ch",
+    status: "pending",
+    added_at: "2026-11-30T10:00:00.000Z",
+    last_checked_at: null,
+    error: null,
+    failures: 0,
+    records: [
+      pageRecord("verification", "TXT", "_hgdc-status.status", "_hgdc-status.status.exemple.ch", "hgdc-status-verify=abc123"),
+      pageRecord("pointing", "CNAME", "status", "status.exemple.ch", "edge.host.hgdc.ch", null),
+    ],
+  },
+}
+export const PAGE_DOMAIN_VERIFIED = { ...PAGE_DOMAIN, domain: { ...PAGE_DOMAIN.domain, status: "verified", last_checked_at: "2026-11-30T10:05:00.000Z", records: PAGE_DOMAIN.domain.records.map((r) => ({ ...r, status: "verified" })) } }
+/** Une adresse d'abonné : une donnée personnelle, absente de `--debug`. */
+export const SUBSCRIBER_EMAIL = "lea@client.ch"
+const SUBSCRIBER = { id: "sub_1", email: SUBSCRIBER_EMAIL, status: "confirmed", created_at: "2026-11-02T10:00:00.000Z", confirmed_at: "2026-11-02T10:05:00.000Z", components: null }
+/** Les trois valeurs rendues une fois par Surveillance : les tests vérifient qu'elles ne sortent qu'au bon endroit. */
+export const CHANNEL_SECRET = "whsec_secretducanal"
+export const HOOK_URL = "https://actions.status.hgdc.ch/hooks/jetondelalerteentrante"
+export const INBOUND_SECRET = "whsec_secretdelalerte"
+const CHANNEL = { id: "ch_1", name: "Slack ops", kind: "slack", target: "hooks.slack.com/•••", verified: true, reminder_hours: 0, signed: false, monitor_count: 3 }
+const CHANNEL_DELIVERY = { id: "dl_1", event: "monitor.down", title: "Site en panne", status: "failed", attempts: 3, created_at: "2026-11-30T09:00:00.000Z", sent_at: null, last_error: "Réponse 500" }
+const INBOUND = { id: "in_1", name: "Grafana prod", status: "up", trial: true, signed: true, level: "degraded_performance", min_duration_seconds: 60, channel_ids: ["ch_1"] }
+const INBOUND_DETAIL = { ...INBOUND, open_alerts: [{ title: "CPU haut", first_at: "2026-11-30T09:00:00.000Z", last_at: "2026-11-30T09:05:00.000Z" }], messages: [{ at: "2026-11-30T09:00:00.000Z", http_status: 202, outcome: "trial", reason: null, firing: 1, resolved: 0, titles: ["CPU haut"] }] }
 const CONTACT = { object: "contact", id: "ct_1", email: "anne@exemple.ch", first_name: "Anne", last_name: "Martin", unsubscribed: false, status: "subscribed", properties: { entreprise: "Exemple" }, created_at: "2026-11-30T10:00:00.000Z" }
 const LIST = { object: "list", id: "li_1", name: "Clients", contacts_count: 120, created_at: "2026-11-01T10:00:00.000Z" }
 const TEMPLATE = { object: "template", id: "tp_1", name: "Bienvenue", subject: "Bienvenue {{prenom}}", preview_text: null, from: null, reply_to: null, variables: [{ key: "prenom", type: "string", fallback_value: "toi" }], created_at: "2026-11-01T10:00:00.000Z", updated_at: "2026-11-02T10:00:00.000Z" }
@@ -129,6 +160,61 @@ const ROUTES = {
   "POST /api/v1/status/incidents/inc_1/resolve": () => ok({ id: "inc_1", message: "Incident résolu." }),
   "GET /api/v1/status/maintenances": () => page({ ...INCIDENT, id: "inc_3", kind: "maintenance", status: "scheduled", severity: null, title: "Migration" }),
   "POST /api/v1/status/maintenances": () => ok({ id: "inc_3", message: "Maintenance annoncée." }),
+  // Pages et composants (`apiPageSchemas.ts`, `keyPages.ts`).
+  "GET /api/v1/status/pages/pg_1": () => ok(PAGE_DETAIL),
+  "POST /api/v1/status/pages": (req) => {
+    const body = bodyOf(req)
+    if (body.slug === "prise") return { status: 422, json: { type: "https://hgdc.ch/problems/validation_failed", title: "Invalide", status: 422, detail: "Cette adresse est déjà prise, choisis-en une autre." } }
+    return body.name ? ok({ id: "pg_2", message: `Page « ${body.name} » créée (identifiant pg_2), pas encore publiée.` }) : invalid({ name: "Too small: expected string to have >=1 characters" })
+  },
+  "PATCH /api/v1/status/pages/pg_1": (req) => (bodyOf(req).accent_color === "rouge" ? invalid({ accent_color: "Couleur attendue au format #rrggbb." }) : ok({ id: "pg_1", message: "Page « Statut » modifiée." })),
+  "POST /api/v1/status/pages/pg_1/publish": () => ok({ id: "pg_1", message: "Page « Statut » publiée." }),
+  "POST /api/v1/status/pages/pg_1/unpublish": () => ok({ id: "pg_1", message: "Page « Statut » retirée du public." }),
+  "DELETE /api/v1/status/pages/pg_1": () => ok({ id: "pg_1", message: "Page « Statut » supprimée avec ses incidents et ses abonnés." }),
+  "GET /api/v1/status/pages/pg_1/components": () => ok({ data: [COMPONENT, { ...COMPONENT, id: "cmp_2", name: "Ancien", position: 1, hidden: true, group: null, monitor_ids: [] }] }),
+  "POST /api/v1/status/pages/pg_1/components": () => ok({ id: "cmp_3", message: "Composant « Paiement » ajouté (identifiant cmp_3)." }),
+  "PATCH /api/v1/status/pages/pg_1/components/cmp_1": () => ok({ id: "cmp_1", message: "Composant « Site » modifié." }),
+  "DELETE /api/v1/status/pages/pg_1/components/cmp_1": () => ok({ id: "cmp_1", message: "Composant « Site » retiré de la page." }),
+  // Domaine propre et abonnés (`keyDomains.ts`, `keySubscribers.ts`) ; la page pg_2 n'a pas de domaine.
+  "GET /api/v1/status/pages/pg_1/domain": () => ok(PAGE_DOMAIN),
+  "GET /api/v1/status/pages/pg_2/domain": () => ok({ available: true, domain: null }),
+  "PUT /api/v1/status/pages/pg_1/domain": (req) =>
+    bodyOf(req).hostname.includes(".") ? ok({ id: "pg_1", message: "Domaine ajouté : crée les enregistrements de GET …/domain, la vérification part d'elle-même." }) : invalid({ hostname: "Nom de domaine invalide, par exemple status.ton-entreprise.ch." }),
+  "POST /api/v1/status/pages/pg_1/domain/verify": () => ok({ id: "pg_1", message: "Vérification lancée : relis GET …/domain dans une minute." }),
+  "POST /api/v1/status/pages/pg_2/domain/verify": () => ({ status: 422, json: { type: "https://hgdc.ch/problems/validation_failed", title: "Invalide", status: 422, detail: "Cette page n'a pas de domaine." } }),
+  "DELETE /api/v1/status/pages/pg_1/domain": () => ok({ id: "pg_1", message: "Domaine retiré : la page ne répond plus qu'à son adresse status.hgdc.ch." }),
+  "GET /api/v1/status/pages/pg_1/subscribers": () => ({ json: { data: [SUBSCRIBER], has_more: true, next_cursor: "c2" } }),
+  "DELETE /api/v1/status/pages/pg_1/subscribers/sub_1": () => ok({ id: "sub_1", message: "Abonné retiré de la page." }),
+  // Canaux et alertes entrantes (`keyChannels.ts`, `keyInbound.ts`) : le secret d'un webhook, l'adresse et le secret
+  // d'une alerte entrante ne sortent qu'à la création ou à la rotation.
+  "GET /api/v1/status/channels": () => ok({ data: [CHANNEL] }),
+  "POST /api/v1/status/channels": (req) => {
+    const body = bodyOf(req)
+    if (!["email", "ntfy", "slack", "teams", "webhook"].includes(body.kind)) return invalid({ kind: "Invalid option: expected one of \"email\"|\"ntfy\"|\"webhook\"|\"slack\"|\"teams\"" })
+    if (body.kind === "email") return ok({ id: "ch_2", message: `Canal « ${body.name} » créé : le destinataire doit confirmer par le lien reçu par e-mail.` })
+    return ok({ id: "ch_2", message: `Canal « ${body.name} » créé (identifiant ch_2).`, ...(body.kind === "webhook" ? { secret: CHANNEL_SECRET } : {}) })
+  },
+  "DELETE /api/v1/status/channels/ch_1": () => ok({ id: "ch_1", message: "Canal « Slack ops » supprimé, retiré de ses moniteurs." }),
+  "POST /api/v1/status/channels/ch_1/test": () => ok({ id: "ch_1", message: "Alerte de test envoyée sur « Slack ops »." }),
+  "GET /api/v1/status/channels/ch_1/deliveries": () => ({ json: { data: [CHANNEL_DELIVERY], has_more: true, next_cursor: "c2" } }),
+  "GET /api/v1/status/inbound": () => ok({ data: [INBOUND] }),
+  "GET /api/v1/status/inbound/in_1": () => ok(INBOUND_DETAIL),
+  "POST /api/v1/status/inbound": (req) => ok({ id: "in_2", message: `Alerte externe « ${bodyOf(req).name} » créée, en essai : envoie un message, puis passe-la en service.`, hook_url: HOOK_URL, ...(bodyOf(req).signed ? { secret: INBOUND_SECRET } : {}) }),
+  "PATCH /api/v1/status/inbound/in_1": (req) => (bodyOf(req).min_duration_seconds > 3600 ? invalid({ min_duration_seconds: "Too big: expected number to be <=3600" }) : ok({ id: "in_1", message: "Alerte externe « Grafana prod » modifiée." })),
+  "POST /api/v1/status/inbound/in_1/rotate": (req) => {
+    const { address, secret } = bodyOf(req)
+    return ok({ id: "in_1", message: [address ? "Nouvelle adresse." : null, secret === "none" ? "Secret retiré." : secret ? "Nouveau secret." : null].filter(Boolean).join(" "), ...(address ? { hook_url: HOOK_URL } : {}), ...(secret === "new" ? { secret: INBOUND_SECRET } : {}) })
+  },
+  "DELETE /api/v1/status/inbound/in_1": () => ok({ id: "in_1", message: "Alerte externe « Grafana prod » supprimée avec son historique." }),
+  // Contrôles, pannes, gestes de la console sur un incident, clés (`keyHistory.ts`, `keyIncidents.ts`, `keyList.ts`).
+  "GET /api/v1/status/monitors/mon_1/checks": () => ({ json: { data: [{ at: "2026-11-30T10:00:00.000Z", ok: false, probe: "forge", latency_ms: 812, status_code: 503, error: "Réponse 503" }], has_more: true, next_cursor: "c2" } }),
+  "GET /api/v1/status/monitors/mon_1/outages": () => ({ json: { data: [{ id: "out_1", started_at: "2026-11-29T08:00:00.000Z", resolved_at: null, cause: "Réponse 503", confirmed_by: ["forge", "edge"], imported_from: null }], has_more: false, next_cursor: null } }),
+  "PATCH /api/v1/status/incidents/inc_1": (req) => (bodyOf(req).title?.length > 120 ? invalid({ title: "Too big: expected string to have <=120 characters" }) : ok({ id: "inc_1", message: "Titre modifié." })),
+  "PATCH /api/v1/status/incidents/inc_1/updates/upd_1": () => ok({ id: "inc_1", message: "Mise à jour corrigée (« Modifié le … »), sans e-mail." }),
+  "POST /api/v1/status/incidents/inc_1/take-over": () => ok({ id: "inc_1", message: "Incident pris en main : il n'avance plus seul." }),
+  "POST /api/v1/status/incidents/inc_1/merge": () => ok({ id: "inc_1", message: "Incidents fusionnés." }),
+  "DELETE /api/v1/status/incidents/inc_1": () => ok({ id: "inc_1", message: "Incident supprimé avec sa chronologie." }),
+  "GET /api/v1/status/keys": () => ok({ data: [{ id: "key_1", name: "CLI basalte", preview: "test-…-key", scopes: ["status.write"], status: "active", created_at: "2026-11-01T10:00:00.000Z", created_by: "Anne", expires_at: null, last_used_at: "2026-11-30T10:00:00.000Z" }] }),
   "GET /api/v1/host/projects": () => ok({ data: [{ id: "prj_1", name: "Site", slug: "site", productionDeploymentId: "dpl_1", createdAt: 1 }] }),
 }
 

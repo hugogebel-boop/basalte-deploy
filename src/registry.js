@@ -61,20 +61,61 @@ import {
 import {
   MonitorActionCommand,
   MonitorsCreateCommand,
+  MonitorChecksCommand,
   monitorsDelete,
   MonitorsGetCommand,
   MonitorsListCommand,
+  MonitorOutagesCommand,
   MonitorsUpdateCommand,
+  StatusKeysListCommand,
 } from "./commands/status.js"
 import {
   EventsListCommand,
   IncidentsCreateCommand,
+  incidentsDelete,
+  IncidentsEditUpdateCommand,
   IncidentsGetCommand,
+  IncidentsMergeCommand,
+  IncidentsRenameCommand,
+  IncidentsTakeOverCommand,
   IncidentsResolveCommand,
   IncidentsUpdateCommand,
   MaintenancesCreateCommand,
   PagesListCommand,
 } from "./commands/status-incidents.js"
+import {
+  ComponentsAddCommand,
+  ComponentsListCommand,
+  ComponentsRemoveCommand,
+  ComponentsUpdateCommand,
+  PagesCreateCommand,
+  pagesDelete,
+  PagesGetCommand,
+  PagesPublishCommand,
+  pagesUnpublish,
+  PagesUpdateCommand,
+} from "./commands/status-pages.js"
+import {
+  PageDomainGetCommand,
+  PageDomainRemoveCommand,
+  PageDomainSetCommand,
+  PageDomainVerifyCommand,
+  SubscribersListCommand,
+  SubscribersRemoveCommand,
+} from "./commands/status-domain.js"
+import {
+  ChannelsAddCommand,
+  ChannelsDeliveriesCommand,
+  ChannelsListCommand,
+  channelsRemove,
+  ChannelsTestCommand,
+  InboundAddCommand,
+  InboundGetCommand,
+  InboundListCommand,
+  inboundRemove,
+  InboundRotateCommand,
+  InboundUpdateCommand,
+} from "./commands/status-alerts.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
@@ -162,14 +203,49 @@ export const COMMANDS = [
   monitorsDelete(),
   new MonitorActionCommand("pause", "Met un moniteur en pause : plus de contrôle ni d'alerte"),
   new MonitorActionCommand("resume", "Reprend la surveillance d'un moniteur en pause"),
+  new MonitorChecksCommand(),
+  new MonitorOutagesCommand(),
   new EventsListCommand("incidents"),
   new IncidentsGetCommand(),
   new IncidentsCreateCommand(),
   new IncidentsUpdateCommand(),
   new IncidentsResolveCommand(),
+  new IncidentsRenameCommand(),
+  new IncidentsEditUpdateCommand(),
+  new IncidentsTakeOverCommand(),
+  new IncidentsMergeCommand(),
+  incidentsDelete(),
   new EventsListCommand("maintenances"),
   new MaintenancesCreateCommand(),
   new PagesListCommand(),
+  new PagesGetCommand(),
+  new PagesCreateCommand(),
+  new PagesUpdateCommand(),
+  new PagesPublishCommand(),
+  pagesUnpublish(),
+  pagesDelete(),
+  new PageDomainGetCommand(),
+  new PageDomainSetCommand(),
+  new PageDomainVerifyCommand(),
+  new PageDomainRemoveCommand(),
+  new SubscribersListCommand(),
+  new SubscribersRemoveCommand(),
+  new ComponentsListCommand(),
+  new ComponentsAddCommand(),
+  new ComponentsUpdateCommand(),
+  new ComponentsRemoveCommand(),
+  new ChannelsListCommand(),
+  new ChannelsAddCommand(),
+  channelsRemove(),
+  new ChannelsTestCommand(),
+  new ChannelsDeliveriesCommand(),
+  new InboundListCommand(),
+  new InboundGetCommand(),
+  new InboundAddCommand(),
+  new InboundUpdateCommand(),
+  new InboundRotateCommand(),
+  inboundRemove(),
+  new StatusKeysListCommand(),
 ]
 
 /**
@@ -190,6 +266,10 @@ export const COMMANDS = [
  * `mail account` (quota et envois du jour) : 17 outils. Les autres commandes de la 0.10.0 restent dehors : écritures
  * (domaines d'envoi, import, campagnes, essai qui envoie un vrai e-mail) ou lectures sans besoin constaté (`mail domains
  * get`, `mail contacts fields`, `mail webhooks deliveries`, `mail keys list`).
+ * La 0.11.0 n'en ajoute aucun : la liste fait 6 973 caractères pour un plafond de 7 000 (test de `mcp.test.js`), et
+ * `status channels list` en coûterait 280, `status pages get` 398. Ses autres commandes (pages, composants, domaine,
+ * abonnés, canaux, alertes entrantes, gestes sur un incident) écrivent, ou lisent des données personnelles (abonnés) ou
+ * sans besoin d'agent constaté (contrôles, pannes, clés).
  * Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
 const MCP_TOOLS = [
@@ -272,10 +352,16 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
   [
     "Surveillance",
     [
-      ["status monitors", "moniteurs"],
-      ["status incidents", "incidents et leurs mises à jour"],
+      ["status monitors", "moniteurs, leurs contrôles et leurs pannes"],
+      ["status incidents", "incidents et leurs mises à jour, fusion, suppression"],
       ["status maintenances", "maintenances"],
-      ["status pages", "pages de statut"],
+      ["status pages", "pages de statut : création, réglages, publication"],
+      ["status pages domain", "domaine propre d'une page et enregistrements DNS"],
+      ["status components", "composants d'une page"],
+      ["status subscribers", "abonnés d'une page"],
+      ["status channels", "canaux d'alerte et leurs envois"],
+      ["status inbound", "alertes entrantes (format générique)"],
+      ["status keys", "clés d'API de Surveillance, en lecture"],
     ],
   ],
   [

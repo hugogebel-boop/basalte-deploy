@@ -124,6 +124,17 @@ export class Command {
     throw usageError(`Option manquante : --${name}.`, `Lance \`basalte ${this.name} --help\`.`)
   }
 
+  /**
+   * Le corps d'une mise à jour, ou une erreur d'usage (code 2) s'il est vide.
+   * @template {Record<string, unknown>} T
+   * @param {T} body
+   * @returns {T}
+   */
+  changes(body) {
+    if (!Object.keys(body).length) throw usageError("Rien à changer : donne au moins une option.", `Lance \`basalte ${this.name} --help\`.`)
+    return body
+  }
+
   usageArgs() {
     return this.args.map((arg) => ` <${arg.name}>`).join("")
   }

@@ -36,9 +36,17 @@ export class ApiCommand extends Command {
     return stringOf(values.api) ?? ctx.env.BASALTE_API ?? DEFAULT_API
   }
 
-  /** Le client du module. @param {import("./command.js").Context} ctx @param {import("./command.js").Values} values */
+  /**
+   * Le client du module. Surveillance : un refus 403 vient toujours d'une clé « Lecture » (écriture, domaine, abonnés,
+   * clés), le remède le dit pour chaque appel.
+   * @param {import("./command.js").Context} ctx
+   * @param {import("./command.js").Values} values
+   * @returns {ReturnType<typeof createHttp>}
+   */
   http(ctx, values) {
-    return createHttp({ ...this.access(ctx, values), base: `/api/v1/${this.product}` })
+    const call = createHttp({ ...this.access(ctx, values), base: `/api/v1/${this.product}` })
+    if (this.product !== "status") return call
+    return (path, request) => withKeyRemedy(call(path, request), FULL_KEY.status)
   }
 }
 
@@ -97,11 +105,13 @@ export class DeleteCommand extends ApiCommand {
 /**
  * Ce qu'une clé ne peut pas faire, et la clé qu'il faut. Déploiements : la clé d'un dépôt (celle que Basalte pose dans
  * GitHub) et une clé « Déployer » reçoivent 403 sur ces gestes. E-mails : une clé d'envoi reçoit 403 hors de l'envoi.
+ * Surveillance : une clé « Lecture » reçoit 403 sur toute écriture, et sur le domaine, les abonnés et les clés.
  */
 export const FULL_KEY = {
   full: "Il faut une clé d'accès complet : `basalte login` puis choisis « Accès complet ». Une clé de dépôt ou une clé « Déployer » ne fait pas ce geste.",
   deploy: "Il faut une clé « Déployer » ou d'accès complet : `basalte login`. La clé d'un dépôt ne fait pas ce geste.",
   mail: "Il faut une clé d'E-mails d'accès complet : `basalte login` puis choisis « Accès complet », ou pose-la dans BASALTE_MAIL_TOKEN. Une clé d'envoi ne fait pas ce geste.",
+  status: "Il faut une clé de Surveillance « Écriture » : `basalte login` puis choisis « Écriture », ou pose-la dans BASALTE_STATUS_TOKEN. Une clé « Lecture » ne fait pas ce geste.",
 }
 
 /**
