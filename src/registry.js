@@ -130,6 +130,18 @@ import {
   OnboardingFinishCommand,
   OnboardingStepCommand,
 } from "./commands/docs.js"
+import { OrgActivityCommand, OrgMembersCommand, OrgProjectsCommand, OrgShowCommand } from "./commands/org.js"
+import {
+  ContractsGetCommand,
+  ContractsListCommand,
+  FilesDownloadCommand,
+  FilesListCommand,
+  InvoicesDownloadCommand,
+  InvoicesGetCommand,
+  InvoicesListCommand,
+  ProfileCommand,
+  SchedulesCommand,
+} from "./commands/billing.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
@@ -280,6 +292,19 @@ export const COMMANDS = [
   new DocsFeedbackCommand(),
   new OnboardingStepCommand(),
   new OnboardingFinishCommand(),
+  new OrgShowCommand(),
+  new OrgMembersCommand(),
+  new OrgProjectsCommand(),
+  new OrgActivityCommand(),
+  new InvoicesListCommand(),
+  new InvoicesGetCommand(),
+  new InvoicesDownloadCommand(),
+  new ContractsListCommand(),
+  new ContractsGetCommand(),
+  new FilesListCommand(),
+  new FilesDownloadCommand(),
+  new ProfileCommand(),
+  new SchedulesCommand(),
 ]
 
 /**
@@ -411,6 +436,16 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["docs projects", "docs : création, réglages, suppression"],
       ["docs", "synchronisation, publications, retours des lecteurs"],
       ["docs onboarding", "mise en route d'une doc"],
+    ],
+  ],
+  [
+    "Organisation et facturation, en lecture",
+    [
+      ["org", "organisation, membres, projets, journal"],
+      ["billing invoices", "factures et leur PDF"],
+      ["billing contracts", "contrats et leur signature"],
+      ["billing files", "fichiers de l'onglet Fichiers"],
+      ["billing", "profil de facturation, abonnements"],
     ],
   ],
   [

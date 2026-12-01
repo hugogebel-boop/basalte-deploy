@@ -75,7 +75,10 @@ describe("aide", () => {
         "analytics sites add", "analytics sites update", "analytics sites retry", "analytics sites snippet",
         "analytics sites remove", "analytics report", "analytics realtime", "analytics export", "docs projects list",
         "docs projects get", "docs projects create", "docs projects update", "docs projects remove", "docs sync",
-        "docs publications", "docs feedback", "docs onboarding step", "docs onboarding finish", "mcp",
+        "docs publications", "docs feedback", "docs onboarding step", "docs onboarding finish", "org show", "org members",
+        "org projects", "org activity", "billing invoices list", "billing invoices get", "billing invoices download",
+        "billing contracts list", "billing contracts get", "billing files list", "billing files download", "billing profile",
+        "billing schedules", "mcp",
       ],
     )
     const effect = (/** @type {string} */ name) => all.commands.find((/** @type {{ name: string }} */ command) => command.name === name).effect

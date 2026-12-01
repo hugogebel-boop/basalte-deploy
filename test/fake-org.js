@@ -87,6 +87,41 @@ const SUMMARY = {
   codeReports: [{ page: "/api", title: null, comment: "La commande a changé.", code: "npx basalte", at: 1796022000000 }],
 }
 
+/** Une adresse de membre : une donnée personnelle, absente de `--debug`. */
+export const MEMBER_EMAIL = "mia@exemple.ch"
+export const ORG = { id: "org_1", name: "Acme", slug: "acme", ide: "CHE-123.456.789", verified: true, member_count: 2, project_count: 1 }
+// Sans `user_id` ni `actor_id` : le serveur ne rend plus d'identifiant interne d'une personne.
+const MEMBERS = { data: [{ name: "Ada", email: "ada@exemple.ch", role: "owner" }, { name: "Mia", email: MEMBER_EMAIL, role: "member" }] }
+const ORG_PROJECTS = { data: [{ id: "cp_1", slug: "site", name: "Site", kind: "website", modules: ["host", "analytics"] }] }
+const ACTIVITY = { data: [{ id: "act_1", kind: "invitation.sent", at: "2026-11-30T09:00:00.000Z", actor_name: "Ada", target: MEMBER_EMAIL, role: "member", user_agent: null, test_account: false }], has_more: true, next_cursor: "c2" }
+export const INVOICE = { id: "inv_1", status: "published", number: "HGDC-2026-001", totalCents: 100000, dueAt: 1796022000000, publishedAt: 1793430000000, paidAt: null, hasPdf: true, fromSchedule: false, scheduleId: null }
+const INVOICE_DETAIL = {
+  ...INVOICE,
+  lines: [{ label: "Hébergement", detail: "décembre", quantity: 1, unit: "mois", unitPriceCents: 120000 }],
+  deposits: [{ label: "Acompte d'octobre", amountCents: 20000 }],
+  note: null,
+  subject: "Hébergement",
+  reference: null,
+  period: "Décembre 2026",
+  cancelledAt: null,
+}
+/** Les octets d'un PDF, rendus tels quels (`keyInvoicePdf` de `convex/billing/downloads.ts`). */
+export const PDF = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37, 0x0a, 0x00, 0xff, 0xfe, 0x80, 0x0d, 0x0a])
+const CONTRACT = { id: "ctr_1", title: "Contrat de service", status: "awaiting_signature", signerName: "Ada", requestedAt: 1793430000000, signedAt: null }
+const BILLING_FILE = { id: "fil_1", name: "../offre 2026.pdf", contentType: "application/pdf", size: 20480, byStaff: true, createdAt: 1793430000000 }
+const PROFILE = {
+  address: { name: "Acme SA", street: "Rue du Lac", number: "12", extra: "", postalCode: "1110", locality: "Morges", country: "CH" },
+  email: "compta@acme.ch",
+  contactName: "Ada",
+  uid: "CHE-123.456.789",
+  updatedAt: 1793430000000,
+}
+const SCHEDULE = { id: "sch_1", subject: "Hébergement", cadenceMonths: 1, issueDay: 1, totalCents: 120000, state: "active", nextIssueAt: 1796022000000, endMonth: null }
+const pdf = (/** @type {Buffer} */ bytes, /** @type {string} */ type, /** @type {string} */ name) => ({
+  bytes,
+  headers: { "content-type": type, "content-disposition": `attachment; filename="${name.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(name)}` },
+})
+
 const invalid = (/** @type {Record<string, string>} */ errors) => ({
   status: 422,
   json: { type: "https://hgdc.ch/problems/validation_failed", title: "Invalide", status: 422, detail: "Corps refusé.", errors },
@@ -121,6 +156,21 @@ const ROUTES = {
   "GET /api/v1/docs/projects/doc_1/feedback/summary": () => ({ json: SUMMARY }),
   "POST /api/v1/docs/projects/doc_1/onboarding/steps": (req) => ({ json: { ...DOC_DETAIL, onboarding: { done: [...DOC.onboarding.done, bodyOf(req).step], completed_at: null } } }),
   "POST /api/v1/docs/projects/doc_1/onboarding/finish": () => ({ json: { ...DOC_DETAIL, onboarding: { done: ["identify", "configure", "content", "preview", "publish"], completed_at: "2026-11-30T10:00:00.000Z" } } }),
+  "GET /api/v1/org": () => ({ json: ORG }),
+  "GET /api/v1/org/members": () => ({ json: MEMBERS }),
+  "GET /api/v1/org/projects": () => ({ json: ORG_PROJECTS }),
+  "GET /api/v1/org/activity": () => ({ json: ACTIVITY }),
+  "GET /api/v1/org/billing/invoices": () => ({ json: { data: [INVOICE], has_more: false, next_cursor: null } }),
+  "GET /api/v1/org/billing/invoices/inv_1": () => ({ json: INVOICE_DETAIL }),
+  "GET /api/v1/org/billing/invoices/inv_1/pdf": () => pdf(PDF, "application/pdf", "hgdc-2026-001.pdf"),
+  "GET /api/v1/org/billing/contracts": () => ({ json: { data: [CONTRACT], has_more: false, next_cursor: null } }),
+  "GET /api/v1/org/billing/contracts/ctr_1": () => ({
+    json: { contract: { ...CONTRACT, originalSha256: "a".repeat(64), signedSha256: null }, events: [{ kind: "requested", at: 1793430000000, who: "Équipe HGDC" }] },
+  }),
+  "GET /api/v1/org/billing/files": () => ({ json: { data: [BILLING_FILE], has_more: false, next_cursor: null } }),
+  "GET /api/v1/org/billing/files/fil_1/content": () => pdf(PDF, "application/pdf", BILLING_FILE.name),
+  "GET /api/v1/org/billing/profile": () => ({ json: { profile: PROFILE } }),
+  "GET /api/v1/org/billing/schedules": () => ({ json: { data: [SCHEDULE] } }),
 }
 
 /** La réponse d'une route, ou `undefined` (404). @param {Request} req */
