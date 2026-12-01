@@ -8,6 +8,7 @@ import { ProjectCommand } from "../api-command.js"
 import { stringOf } from "../command.js"
 import { BasalteError, EXIT, usageError } from "../errors.js"
 import { confirm, readStdin, YES } from "../stdin.js"
+import { zurich } from "../format.js"
 
 /** @typedef {{ id: string, key: string, targets: string[], type: string, comment: string | null }} EnvVar */
 
@@ -56,8 +57,7 @@ export class EnvAuditCommand extends ProjectCommand {
   /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
   async run(ctx, values) {
     const page = /** @type {{ data: AuditEntry[] }} */ (await this.client(ctx, values).envAudit())
-    const at = (/** @type {number} */ ms) => new Date(ms).toISOString().slice(0, 16).replace("T", " ")
-    ctx.output.list(page, page.data.map((e) => [at(e.at), e.action, e.key, e.actor, e.detail ?? ""]), "")
+    ctx.output.list(page, page.data.map((e) => [zurich(e.at) ?? "", e.action, e.key, e.actor, e.detail ?? ""]), "")
     return 0
   }
 }

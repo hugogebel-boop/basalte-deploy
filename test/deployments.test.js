@@ -9,7 +9,7 @@ import { api, cleanEnv, commandCases, KEY, onlyJson, runCli } from "./helpers.js
 const PROJECT = ["--project", "site"]
 
 commandCases([
-  { args: ["deployments", "rollback-targets", ...PROJECT], path: "/rollback-targets", text: /^dpl_1 +1970-01-01 00:00 +ready +en ligne +main +https:\/\/site\.hgdc\.cloud\ndpl_0 +1970-01-01 00:00 +ready +main/, json: (/** @type {any} */ r) => assert.equal(r.data.length, 3), usage: ["deployments", "rollback-targets", "x", ...PROJECT] },
+  { args: ["deployments", "rollback-targets", ...PROJECT], path: "/rollback-targets", text: /^dpl_1 +1970-01-01 01:00 +ready +en ligne +main +https:\/\/site\.hgdc\.cloud\ndpl_0 +1970-01-01 01:00 +ready +main/, json: (/** @type {any} */ r) => assert.equal(r.data.length, 3), usage: ["deployments", "rollback-targets", "x", ...PROJECT] },
   { args: ["deployments", "cancel", "dpl_1", ...PROJECT], path: "/deployments/dpl_1/cancel", text: /^$/, json: (/** @type {any} */ r) => assert.equal(r.status, "canceled"), usage: ["deployments", "cancel", ...PROJECT] },
   { args: ["deployments", "redeploy", "dpl_1", ...PROJECT], path: "/deployments/dpl_1/redeploy", text: /^https:\/\/site-2\.hgdc\.cloud\n$/, json: (/** @type {any} */ r) => assert.equal(r.deployment.id, "dpl_2"), usage: ["deployments", "redeploy", ...PROJECT] },
   { args: ["deployments", "delete", "dpl_old", "--yes", ...PROJECT], path: "/deployments/dpl_old", text: /^$/, json: (/** @type {any} */ r) => assert.deepEqual(r, { ok: true, id: "dpl_old", deleted: true }), usage: ["deployments", "delete", "--yes", ...PROJECT] },

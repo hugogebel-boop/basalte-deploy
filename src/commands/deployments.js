@@ -7,6 +7,7 @@ import { EXIT, usageError } from "../errors.js"
 import { align } from "../output.js"
 import { ask, canAsk, confirm, YES } from "../stdin.js"
 import { pollUntil, waitOptions, waitPlan } from "../wait.js"
+import { zurich } from "../format.js"
 
 /**
  * @typedef {{ id: string, url: string, target: string, status: string, done: boolean, createdAt: number,
@@ -15,7 +16,6 @@ import { pollUntil, waitOptions, waitPlan } from "../wait.js"
  *   de `GET …/deployments`
  */
 
-const day = (/** @type {number} */ ms) => new Date(ms).toISOString().slice(0, 16).replace("T", " ")
 
 export class DeploymentsListCommand extends ProjectCommand {
   constructor() {
@@ -38,7 +38,7 @@ export class DeploymentsListCommand extends ProjectCommand {
     const page = /** @type {{ data: Deployment[], has_more: boolean, next_cursor: string | null }} */ (
       await this.client(ctx, values).deployments(query)
     )
-    const rows = page.data.map((d) => [d.id, day(d.createdAt), d.target, d.status, d.production ? "en ligne" : "", d.branch ?? "", d.url])
+    const rows = page.data.map((d) => [d.id, (zurich(d.createdAt) ?? ""), d.target, d.status, d.production ? "en ligne" : "", d.branch ?? "", d.url])
     ctx.output.list(page, rows, "--cursor")
     return 0
   }
@@ -104,7 +104,7 @@ function showDeployment(ctx, deployment) {
     ["adresse", deployment.url],
     ["branche", deployment.branch ?? "inconnue"],
     ["commit", deployment.commitSha ?? "inconnu"],
-    ["créé", day(deployment.createdAt)],
+    ["créé", zurich(deployment.createdAt) ?? ""],
     ...(deployment.errorMessage ? /** @type {[string, string][]} */ ([["erreur", deployment.errorMessage]]) : []),
   ]
   ctx.output.result(deployment, rows.map(([key, value]) => `${key.padEnd(8)} ${value}`).join("\n"))
@@ -157,7 +157,7 @@ export class RollbackCommand extends ProjectCommand {
 }
 
 /** Une version, en une ligne. @param {Deployment} d */
-const versionRow = (d) => [d.id, day(d.createdAt), d.status, d.production ? "en ligne" : "", d.branch ?? "", d.url]
+const versionRow = (d) => [d.id, (zurich(d.createdAt) ?? ""), d.status, d.production ? "en ligne" : "", d.branch ?? "", d.url]
 
 /**
  * Montre les versions de retour possibles et demande laquelle ; Entrée garde la précédente (`undefined`). Avec une

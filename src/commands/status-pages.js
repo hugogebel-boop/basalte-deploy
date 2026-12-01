@@ -8,6 +8,7 @@ import { stringOf } from "../command.js"
 import { usageError } from "../errors.js"
 import { allOf, bodyFromFile, clearable, defined, FROM_FILE, intOf, pairsOf, switchOf } from "../options.js"
 import { confirm, YES } from "../stdin.js"
+import { zurich } from "../format.js"
 
 /**
  * @typedef {{ id: string, name: string, slug: string, url: string, published: boolean, subscriptions_enabled: boolean,
@@ -68,7 +69,7 @@ export class PagesGetCommand extends ApiCommand {
       ["Réponse à", p.email_reply_to],
       ["Modèles", p.message_templates.map((t) => t.status)],
       ["Projet", p.core_project_id],
-      ["Créée le", p.created_at],
+      ["Créée le", zurich(p.created_at)],
     ])
     return 0
   }

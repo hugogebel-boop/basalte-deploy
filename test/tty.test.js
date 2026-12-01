@@ -50,7 +50,7 @@ describe("deployments rollback dans un terminal", () => {
     const server = await api()
     const out = await inTerminal(["deployments", "rollback", "--project", "site"], { api: server.api, answers: ["2", "o"] })
     assert.equal(out.code, 0, out.stderr)
-    assert.match(out.stderr, / {3}1 {2}dpl_0 +1970-01-01 00:00 +ready/)
+    assert.match(out.stderr, / {3}1 {2}dpl_0 +1970-01-01 01:00 +ready/)
     assert.match(out.stderr, / {3}2 {2}dpl_00 /)
     assert.doesNotMatch(out.stderr, /dpl_1 /, "la version en ligne n'est pas proposée")
     assert.match(out.stderr, /Remettre en production dpl_00 \? \[o\/N\]/)

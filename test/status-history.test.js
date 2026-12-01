@@ -16,8 +16,8 @@ const INCIDENT = "/api/v1/status/incidents/inc_1"
 
 /** @type {import("./helpers.js").Case[]} */
 const CASES = [
-  { args: ["status", "monitors", "checks", "mon_1"], path: `${MONITOR}/checks`, text: /^2026-11-30T10:00:00\.000Z +échec +forge +812 ms +HTTP 503 +Réponse 503\n$/, json: json({ next_cursor: "c2" }), usage: ["status", "monitors", "checks", "mon_1", "--cursor"] },
-  { args: ["status", "monitors", "outages", "mon_1"], path: `${MONITOR}/outages`, text: /^out_1 +2026-11-29T08:00:00\.000Z +en cours +Réponse 503 +forge,edge\n$/, json: json({ has_more: false }), usage: ["status", "monitors", "outages"] },
+  { args: ["status", "monitors", "checks", "mon_1"], path: `${MONITOR}/checks`, text: /^2026-11-30 11:00 +échec +forge +812 ms +HTTP 503 +Réponse 503\n$/, json: json({ next_cursor: "c2" }), usage: ["status", "monitors", "checks", "mon_1", "--cursor"] },
+  { args: ["status", "monitors", "outages", "mon_1"], path: `${MONITOR}/outages`, text: /^out_1 +2026-11-29 09:00 +en cours +Réponse 503 +forge,edge\n$/, json: json({ has_more: false }), usage: ["status", "monitors", "outages"] },
   { args: ["status", "incidents", "rename", "inc_1", "--title", "Paiements lents"], path: INCIDENT, text: /^$/, json: json({ message: "Titre modifié." }), usage: ["status", "incidents", "rename", "inc_1"] },
   { args: ["status", "incidents", "edit-update", "inc_1", "upd_1", "--body", "Corrigé."], path: `${INCIDENT}/updates/upd_1`, text: /^$/, json: json({ id: "inc_1" }), usage: ["status", "incidents", "edit-update", "inc_1", "--body", "Corrigé."] },
   { args: ["status", "incidents", "take-over", "inc_1"], path: `${INCIDENT}/take-over`, text: /^$/, json: json({ id: "inc_1" }), usage: ["status", "incidents", "take-over"] },

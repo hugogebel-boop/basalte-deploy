@@ -21,7 +21,7 @@ const CASES = [
   {
     args: ["mail", "list", "--limit", "1"],
     path: "/api/v1/mail/emails",
-    text: /^em_1 +2026-11-30T10:00:00\.000Z +delivered +client@exemple\.ch +Devis\n$/,
+    text: /^em_1 +2026-11-30 11:00 +delivered +client@exemple\.ch +Devis\n$/,
     json: (result) => assert.equal(result.data[0].id, "em_1"),
     usage: ["mail", "list", "--limit"],
   },

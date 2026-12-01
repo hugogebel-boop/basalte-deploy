@@ -34,7 +34,7 @@ describe("projets et déploiements", () => {
     const env = await envOf(server.api)
     const listed = await runCli(["deployments", "list", ...PROJECT, "--target", "production", "--limit", "1"], { env })
     assert.equal(listed.code, 0, listed.stderr)
-    assert.match(listed.stdout, /^dpl_1 +1970-01-01 00:00 +production +ready +en ligne +main +https:\/\/site\.hgdc\.cloud\n$/)
+    assert.match(listed.stdout, /^dpl_1 +1970-01-01 01:00 +production +ready +en ligne +main +https:\/\/site\.hgdc\.cloud\n$/)
     assert.match(listed.stderr, /--cursor c2/)
     const query = callsTo(server, "GET", "/deployments")[0]?.query
     assert.equal(query?.get("target"), "production")
@@ -166,7 +166,7 @@ describe("env audit", () => {
     const env = await envOf(server.api)
     const text = await runCli(["env", "audit", ...PROJECT], { env })
     assert.equal(text.code, 0, text.stderr)
-    assert.match(text.stdout, /^2026-11-30 10:00 +update +API_KEY +anne@exemple\.ch +production\n2026-11-29 08:00 +create +SITE_URL +CLI basalte\n$/)
+    assert.match(text.stdout, /^2026-11-30 11:00 +update +API_KEY +anne@exemple\.ch +production\n2026-11-29 09:00 +create +SITE_URL +CLI basalte\n$/)
     const json = onlyJson((await runCli(["env", "audit", ...PROJECT, "--json"], { env })).stdout)
     assert.equal(json.data[0].key, "API_KEY")
     assert.deepEqual([...new Set(server.calls.map((call) => call.path))], ["/env/audit"])

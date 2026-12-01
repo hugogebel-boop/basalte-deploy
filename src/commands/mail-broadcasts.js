@@ -6,6 +6,7 @@ import { stringOf } from "../command.js"
 import { usageError } from "../errors.js"
 import { confirm, YES } from "../stdin.js"
 import { defined, HTML_FILE, htmlOf } from "../options.js"
+import { zurich } from "../format.js"
 
 /**
  * @typedef {{ id: string, name: string, subject: string, preview_text: string | null, from: string | null,
@@ -33,7 +34,7 @@ export class TemplatesListCommand extends ApiCommand {
     const page = /** @type {{ data: Template[], has_more: boolean, next_cursor: string | null }} */ (
       await this.http(ctx, values)("/templates", { query })
     )
-    ctx.output.list(page, page.data.map((t) => [t.id, t.updated_at, t.name, t.subject]), "--after")
+    ctx.output.list(page, page.data.map((t) => [t.id, zurich(t.updated_at) ?? "", t.name, t.subject]), "--after")
     return 0
   }
 }
@@ -63,7 +64,7 @@ export class TemplatesGetCommand extends ApiCommand {
         ["De", t.from],
         ["Répondre à", t.reply_to],
         ["Variables", variables],
-        ["Modifié le", t.updated_at],
+        ["Modifié le", zurich(t.updated_at)],
       ],
       t.text ? [t.text] : [],
     )
@@ -122,8 +123,8 @@ export class BroadcastsGetCommand extends ApiCommand {
       ["Objet", b.subject],
       ["Destinataires", b.recipients],
       ["Désabonnements", b.unsubscribes],
-      ["Prévue le", b.scheduled_at],
-      ["Envoyée le", b.sent_at],
+      ["Prévue le", zurich(b.scheduled_at)],
+      ["Envoyée le", zurich(b.sent_at)],
       ["Erreur", b.error],
     ])
     return 0

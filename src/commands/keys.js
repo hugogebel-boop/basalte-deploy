@@ -14,7 +14,6 @@ import { maskToken } from "../token.js"
  *   status: "active" | "expired" | "orphaned" }} Key
  */
 
-const day = (/** @type {number | null} */ ms) => (ms ? new Date(ms).toISOString().slice(0, 10) : "")
 
 /**
  * La clé de l'appel est-elle celle-ci ? L'API ne rend que l'aperçu : préfixe et quatre derniers caractères pour une
@@ -38,7 +37,7 @@ export class KeysListCommand extends ApiCommand {
   async run(ctx, values) {
     const { token } = this.access(ctx, values)
     const page = /** @type {{ data: Key[] }} */ (await withKeyRemedy(this.http(ctx, values)("/keys")))
-    const rows = page.data.map((k) => [k.id, k.prefix, k.status, k.name, k.scopes.join(","), k.projectSlug ?? "organisation", day(k.lastUsedAt), isInUse(k.prefix, token) ? "en usage" : ""])
+    const rows = page.data.map((k) => [k.id, k.prefix, k.status, k.name, k.scopes.join(","), k.projectSlug ?? "organisation", zurichDay(k.lastUsedAt) ?? "", isInUse(k.prefix, token) ? "en usage" : ""])
     ctx.output.list(page, rows, "")
     return EXIT.ok
   }

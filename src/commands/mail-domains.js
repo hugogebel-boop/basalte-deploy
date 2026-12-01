@@ -8,6 +8,7 @@ import { EXIT } from "../errors.js"
 import { align } from "../output.js"
 import { confirm, YES } from "../stdin.js"
 import { pollUntil, waitOptions, waitPlan } from "../wait.js"
+import { zurich } from "../format.js"
 
 /**
  * @typedef {{ purpose: "ownership" | "dkim" | "mx" | "spf" | "dmarc", type: string, name: string, value: string,
@@ -53,9 +54,9 @@ function showDomain(ctx, d) {
       ["Erreur", d.error],
       ["Fournisseur DNS", d.provider],
       ["Mode test", d.test_mode ? "oui" : null],
-      ["Créé le", d.created_at],
-      ["Dernier contrôle", d.last_checked_at],
-      ["Vérifié le", d.verified_at],
+      ["Créé le", zurich(d.created_at)],
+      ["Dernier contrôle", zurich(d.last_checked_at)],
+      ["Vérifié le", zurich(d.verified_at)],
     ],
     recordsTable(d.records),
   )

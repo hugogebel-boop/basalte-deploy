@@ -70,7 +70,7 @@ commandCases([
   {
     args: ["analytics", "realtime", "site_1"],
     path: `${SITES}/site_1/realtime`,
-    text: /^3 visiteurs en ce moment \(10:00:00\)$/m,
+    text: /^3 visiteurs en ce moment \(10:00\)$/m,
     json: (r) => assert.deepEqual(r, { ok: true, active: 3, at: "2026-11-30T09:00:00.000Z" }),
     usage: ["analytics", "realtime", "site_1", "--interval", "5"],
   },

@@ -7,6 +7,7 @@ import { ApiCommand, DeleteCommand, idArg, paging } from "../api-command.js"
 import { stringOf } from "../command.js"
 import { confirm, YES } from "../stdin.js"
 import { defined, pairsOf } from "../options.js"
+import { zurich } from "../format.js"
 
 /**
  * @typedef {{ id: string, status: string, severity: string | null, page_name: string, title: string }} Incident
@@ -83,7 +84,7 @@ export class IncidentsGetCommand extends ApiCommand {
     const id = this.need(values, "id")
     const i = /** @type {IncidentDetail} */ (await this.http(ctx, values)(`/incidents/${encodeURIComponent(id)}`))
     // L'identifiant d'une mise à jour sert à `status incidents edit-update`.
-    const updates = i.updates.map((u) => `${u.created_at ?? ""}  ${u.status}${u.emailed ? " (e-mail)" : ""}  ${u.id}\n  ${u.body}`)
+    const updates = i.updates.map((u) => `${zurich(u.created_at) ?? ""}  ${u.status}${u.emailed ? " (e-mail)" : ""}  ${u.id}\n  ${u.body}`)
     ctx.output.fields(
       i,
       [
@@ -94,10 +95,10 @@ export class IncidentsGetCommand extends ApiCommand {
         ["Gravité", i.severity],
         ["Page", i.page?.name],
         ["Composants", i.affected.map((a) => `${a.name} (${a.status})`)],
-        ["Prévue du", i.scheduled_for],
-        ["Prévue au", i.scheduled_until],
-        ["Ouvert le", i.created_at],
-        ["Résolu le", i.resolved_at],
+        ["Prévue du", zurich(i.scheduled_for)],
+        ["Prévue au", zurich(i.scheduled_until)],
+        ["Ouvert le", zurich(i.created_at)],
+        ["Résolu le", zurich(i.resolved_at)],
       ],
       updates,
     )
