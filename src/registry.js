@@ -144,6 +144,7 @@ import {
   ProfileCommand,
   SchedulesCommand,
 } from "./commands/billing.js"
+import { billingWrites } from "./commands/billing-writes.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
@@ -312,6 +313,7 @@ export const COMMANDS = [
   new FilesDownloadCommand(),
   new ProfileCommand(),
   new SchedulesCommand(),
+  ...billingWrites(),
 ]
 
 /**
@@ -453,11 +455,13 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
     ],
   ],
   [
-    "Organisation et facturation, en lecture",
+    "Organisation et facturation (écritures de la facturation : équipe HGDC, jeton personnel)",
     [
       ["org", "organisation, membres, projets, journal"],
-      ["billing invoices", "factures et leur PDF"],
+      ["billing invoices", "factures et leur PDF, brouillons, publication, paiement"],
       ["billing contracts", "contrats et leur signature"],
+      ["billing schedules", "abonnements : création, pause, émission"],
+      ["billing profile", "profil de facturation"],
       ["billing files", "fichiers de l'onglet Fichiers"],
       ["billing", "profil de facturation, abonnements"],
     ],

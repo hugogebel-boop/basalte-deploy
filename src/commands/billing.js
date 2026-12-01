@@ -2,7 +2,8 @@
 // `convex/org/api.ts` du module `id`, fonctions : `convex/billing/keyReads.ts` et `downloads.ts`, ADR 0020). Les formes
 // sont celles de la console (camelCase, montants en centimes, dates en millisecondes). Une clé n'y lit que si un admin a
 // coché « Lire la facturation » à sa création ; la CLI essaie les clés du poste l'une après l'autre (`OrgCommand`).
-// Publier, payer, déposer, supprimer et signer restent dans la console.
+// Les écritures de l'équipe HGDC (brouillons, publication, paiement, abonnements, profil) : `billing-writes.js`.
+// Déposer un fichier ou un contrat et signer restent dans la console.
 
 import { idArg, OrgCommand, paging } from "../api-command.js"
 import { ApiError } from "../api.js"

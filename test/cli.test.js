@@ -79,7 +79,11 @@ describe("aide", () => {
         "docs publications", "docs feedback", "docs onboarding step", "docs onboarding finish", "docs keys list", "org show", "org members",
         "org projects", "org activity", "billing invoices list", "billing invoices get", "billing invoices download",
         "billing contracts list", "billing contracts get", "billing contracts download", "billing files list", "billing files download", "billing profile",
-        "billing schedules", "mcp",
+        "billing schedules", "billing invoices create", "billing invoices update", "billing invoices delete",
+        "billing invoices publish", "billing invoices render", "billing invoices paid", "billing invoices unpaid",
+        "billing invoices cancel", "billing contracts request", "billing contracts cancel", "billing schedules create",
+        "billing schedules update", "billing schedules enable", "billing schedules disable", "billing schedules delete",
+        "billing schedules issue", "billing profile set", "billing files delete", "mcp",
       ],
     )
     const effect = (/** @type {string} */ name) => all.commands.find((/** @type {{ name: string }} */ command) => command.name === name).effect
