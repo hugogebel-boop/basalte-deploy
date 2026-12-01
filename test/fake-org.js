@@ -60,6 +60,33 @@ export const COMPARED = {
 /** L'export CSV de la console : BOM, `;`, CRLF, accents (`toCsv` de `shared/analytics/csv.ts`). */
 export const CSV = Buffer.from("﻿Statistiques;;\r\nSite;boulangerie.ch;\r\nEntrées;Visiteurs;\r\n/;800;\r\n", "utf8")
 
+export const DOC = {
+  id: "doc_1",
+  name: "Aide",
+  site_url: "https://aide.acme.ch",
+  extra_origins: [],
+  host_alias: null,
+  repository: "acme/aide",
+  linked_to_host: false,
+  core_project_id: null,
+  last_publication: { status: "ok", at: "2026-11-30T09:00:00.000Z", built_at: null, pages: 42, message: null },
+  theme: null,
+  onboarding: { done: ["identify", "configure"], completed_at: null },
+  created_at: "2026-11-01T10:00:00.000Z",
+}
+const DOC_DETAIL = { ...DOC, syncing: false }
+export const PUBLICATION = { id: "pub_1", created_at: "2026-11-29T09:00:00.000Z", trigger: "manual", status: "ok", finished_at: "2026-11-29T09:01:00.000Z", built_at: null, pages: 42, chunks_added: 10, chunks_removed: 2, embedded: true, message: null }
+const FEEDBACK = { id: "fb_1", page: "/demarrer", kind: "page", helpful: false, comment: "Il manque un exemple.", code: null, created_at: "2026-11-30T08:00:00.000Z" }
+/** Le tableau des retours de la console (`FeedbackSummary` de `shared/docs/schemas.ts`, en camelCase). */
+const SUMMARY = {
+  total: 10,
+  yes: 7,
+  capped: false,
+  pages: [{ page: "/demarrer", title: "Démarrer", yes: 3, no: 2, last: 1796022000000 }],
+  comments: [{ page: "/demarrer", title: "Démarrer", comment: "Il manque un exemple.", at: 1796022000000 }],
+  codeReports: [{ page: "/api", title: null, comment: "La commande a changé.", code: "npx basalte", at: 1796022000000 }],
+}
+
 const invalid = (/** @type {Record<string, string>} */ errors) => ({
   status: 422,
   json: { type: "https://hgdc.ch/problems/validation_failed", title: "Invalide", status: 422, detail: "Corps refusé.", errors },
@@ -82,6 +109,18 @@ const ROUTES = {
     bytes: CSV,
     headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="boulangerie.ch-30j.csv"' },
   }),
+  "GET /api/v1/docs/projects": () => ({ json: { data: [DOC], has_more: false, next_cursor: null } }),
+  "POST /api/v1/docs/projects": (req) => ({ json: { ...DOC_DETAIL, id: "doc_2", name: bodyOf(req).name, site_url: bodyOf(req).site_url, last_publication: null } }),
+  "GET /api/v1/docs/projects/doc_1": () => ({ json: DOC_DETAIL }),
+  "PATCH /api/v1/docs/projects/doc_1": (req) => ({ json: { ...DOC_DETAIL, ...bodyOf(req) } }),
+  "DELETE /api/v1/docs/projects/doc_1": (req) =>
+    req.query.get("confirm") === "Aide" ? { json: { id: "doc_1", deleted: true } } : invalid({ confirm: "Le nom saisi ne correspond pas." }),
+  "POST /api/v1/docs/projects/doc_1/sync": () => ({ json: { id: "pub_2", status: "running" } }),
+  "GET /api/v1/docs/projects/doc_1/publications": () => ({ json: { data: [{ ...PUBLICATION, id: "pub_2", created_at: "2026-11-30T09:00:00.000Z", pages: 43 }, PUBLICATION], has_more: true, next_cursor: "c2" } }),
+  "GET /api/v1/docs/projects/doc_1/feedback": () => ({ json: { data: [FEEDBACK], has_more: true, next_cursor: "c2" } }),
+  "GET /api/v1/docs/projects/doc_1/feedback/summary": () => ({ json: SUMMARY }),
+  "POST /api/v1/docs/projects/doc_1/onboarding/steps": (req) => ({ json: { ...DOC_DETAIL, onboarding: { done: [...DOC.onboarding.done, bodyOf(req).step], completed_at: null } } }),
+  "POST /api/v1/docs/projects/doc_1/onboarding/finish": () => ({ json: { ...DOC_DETAIL, onboarding: { done: ["identify", "configure", "content", "preview", "publish"], completed_at: "2026-11-30T10:00:00.000Z" } } }),
 }
 
 /** La réponse d'une route, ou `undefined` (404). @param {Request} req */

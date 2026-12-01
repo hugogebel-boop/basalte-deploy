@@ -118,6 +118,18 @@ import {
 } from "./commands/status-alerts.js"
 import { SitesAddCommand, SitesGetCommand, SitesListCommand, SitesRemoveCommand, SitesRetryCommand, SitesSnippetCommand, SitesUpdateCommand } from "./commands/analytics.js"
 import { ExportCommand, RealtimeCommand, ReportCommand } from "./commands/analytics-report.js"
+import {
+  DocsCreateCommand,
+  DocsFeedbackCommand,
+  DocsGetCommand,
+  DocsListCommand,
+  DocsPublicationsCommand,
+  DocsRemoveCommand,
+  DocsSyncCommand,
+  DocsUpdateCommand,
+  OnboardingFinishCommand,
+  OnboardingStepCommand,
+} from "./commands/docs.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
@@ -258,6 +270,16 @@ export const COMMANDS = [
   new ReportCommand(),
   new RealtimeCommand(),
   new ExportCommand(),
+  new DocsListCommand(),
+  new DocsGetCommand(),
+  new DocsCreateCommand(),
+  new DocsUpdateCommand(),
+  new DocsRemoveCommand(),
+  new DocsSyncCommand(),
+  new DocsPublicationsCommand(),
+  new DocsFeedbackCommand(),
+  new OnboardingStepCommand(),
+  new OnboardingFinishCommand(),
 ]
 
 /**
@@ -381,6 +403,14 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
     [
       ["analytics sites", "sites suivis, réglages, balise à coller"],
       ["analytics", "tableau de bord, visiteurs en ce moment, export CSV"],
+    ],
+  ],
+  [
+    "Documentation",
+    [
+      ["docs projects", "docs : création, réglages, suppression"],
+      ["docs", "synchronisation, publications, retours des lecteurs"],
+      ["docs onboarding", "mise en route d'une doc"],
     ],
   ],
   [
