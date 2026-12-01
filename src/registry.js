@@ -95,6 +95,19 @@ import {
   SubscribersListCommand,
   SubscribersRemoveCommand,
 } from "./commands/status-domain.js"
+import {
+  ChannelsAddCommand,
+  ChannelsDeliveriesCommand,
+  ChannelsListCommand,
+  channelsRemove,
+  ChannelsTestCommand,
+  InboundAddCommand,
+  InboundGetCommand,
+  InboundListCommand,
+  inboundRemove,
+  InboundRotateCommand,
+  InboundUpdateCommand,
+} from "./commands/status-alerts.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
@@ -206,6 +219,17 @@ export const COMMANDS = [
   new ComponentsAddCommand(),
   new ComponentsUpdateCommand(),
   new ComponentsRemoveCommand(),
+  new ChannelsListCommand(),
+  new ChannelsAddCommand(),
+  channelsRemove(),
+  new ChannelsTestCommand(),
+  new ChannelsDeliveriesCommand(),
+  new InboundListCommand(),
+  new InboundGetCommand(),
+  new InboundAddCommand(),
+  new InboundUpdateCommand(),
+  new InboundRotateCommand(),
+  inboundRemove(),
 ]
 
 /**
@@ -315,6 +339,8 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["status pages domain", "domaine propre d'une page et enregistrements DNS"],
       ["status components", "composants d'une page"],
       ["status subscribers", "abonnés d'une page"],
+      ["status channels", "canaux d'alerte et leurs envois"],
+      ["status inbound", "alertes entrantes (format générique)"],
     ],
   ],
   [

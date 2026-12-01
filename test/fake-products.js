@@ -33,6 +33,14 @@ export const PAGE_DOMAIN_VERIFIED = { ...PAGE_DOMAIN, domain: { ...PAGE_DOMAIN.d
 /** Une adresse d'abonné : une donnée personnelle, absente de `--debug`. */
 export const SUBSCRIBER_EMAIL = "lea@client.ch"
 const SUBSCRIBER = { id: "sub_1", email: SUBSCRIBER_EMAIL, status: "confirmed", created_at: "2026-11-02T10:00:00.000Z", confirmed_at: "2026-11-02T10:05:00.000Z", components: null }
+/** Les trois valeurs rendues une fois par Surveillance : les tests vérifient qu'elles ne sortent qu'au bon endroit. */
+export const CHANNEL_SECRET = "whsec_secretducanal"
+export const HOOK_URL = "https://actions.status.hgdc.ch/hooks/jetondelalerteentrante"
+export const INBOUND_SECRET = "whsec_secretdelalerte"
+const CHANNEL = { id: "ch_1", name: "Slack ops", kind: "slack", target: "hooks.slack.com/•••", verified: true, reminder_hours: 0, signed: false, monitor_count: 3 }
+const CHANNEL_DELIVERY = { id: "dl_1", event: "monitor.down", title: "Site en panne", status: "failed", attempts: 3, created_at: "2026-11-30T09:00:00.000Z", sent_at: null, last_error: "Réponse 500" }
+const INBOUND = { id: "in_1", name: "Grafana prod", status: "up", trial: true, signed: true, level: "degraded_performance", min_duration_seconds: 60, channel_ids: ["ch_1"] }
+const INBOUND_DETAIL = { ...INBOUND, open_alerts: [{ title: "CPU haut", first_at: "2026-11-30T09:00:00.000Z", last_at: "2026-11-30T09:05:00.000Z" }], messages: [{ at: "2026-11-30T09:00:00.000Z", http_status: 202, outcome: "trial", reason: null, firing: 1, resolved: 0, titles: ["CPU haut"] }] }
 const CONTACT = { object: "contact", id: "ct_1", email: "anne@exemple.ch", first_name: "Anne", last_name: "Martin", unsubscribed: false, status: "subscribed", properties: { entreprise: "Exemple" }, created_at: "2026-11-30T10:00:00.000Z" }
 const LIST = { object: "list", id: "li_1", name: "Clients", contacts_count: 120, created_at: "2026-11-01T10:00:00.000Z" }
 const TEMPLATE = { object: "template", id: "tp_1", name: "Bienvenue", subject: "Bienvenue {{prenom}}", preview_text: null, from: null, reply_to: null, variables: [{ key: "prenom", type: "string", fallback_value: "toi" }], created_at: "2026-11-01T10:00:00.000Z", updated_at: "2026-11-02T10:00:00.000Z" }
@@ -177,6 +185,27 @@ const ROUTES = {
   "DELETE /api/v1/status/pages/pg_1/domain": () => ok({ id: "pg_1", message: "Domaine retiré : la page ne répond plus qu'à son adresse status.hgdc.ch." }),
   "GET /api/v1/status/pages/pg_1/subscribers": () => ({ json: { data: [SUBSCRIBER], has_more: true, next_cursor: "c2" } }),
   "DELETE /api/v1/status/pages/pg_1/subscribers/sub_1": () => ok({ id: "sub_1", message: "Abonné retiré de la page." }),
+  // Canaux et alertes entrantes (`keyChannels.ts`, `keyInbound.ts`) : le secret d'un webhook, l'adresse et le secret
+  // d'une alerte entrante ne sortent qu'à la création ou à la rotation.
+  "GET /api/v1/status/channels": () => ok({ data: [CHANNEL] }),
+  "POST /api/v1/status/channels": (req) => {
+    const body = bodyOf(req)
+    if (!["email", "ntfy", "slack", "teams", "webhook"].includes(body.kind)) return invalid({ kind: "Invalid option: expected one of \"email\"|\"ntfy\"|\"webhook\"|\"slack\"|\"teams\"" })
+    if (body.kind === "email") return ok({ id: "ch_2", message: `Canal « ${body.name} » créé : le destinataire doit confirmer par le lien reçu par e-mail.` })
+    return ok({ id: "ch_2", message: `Canal « ${body.name} » créé (identifiant ch_2).`, ...(body.kind === "webhook" ? { secret: CHANNEL_SECRET } : {}) })
+  },
+  "DELETE /api/v1/status/channels/ch_1": () => ok({ id: "ch_1", message: "Canal « Slack ops » supprimé, retiré de ses moniteurs." }),
+  "POST /api/v1/status/channels/ch_1/test": () => ok({ id: "ch_1", message: "Alerte de test envoyée sur « Slack ops »." }),
+  "GET /api/v1/status/channels/ch_1/deliveries": () => ({ json: { data: [CHANNEL_DELIVERY], has_more: true, next_cursor: "c2" } }),
+  "GET /api/v1/status/inbound": () => ok({ data: [INBOUND] }),
+  "GET /api/v1/status/inbound/in_1": () => ok(INBOUND_DETAIL),
+  "POST /api/v1/status/inbound": (req) => ok({ id: "in_2", message: `Alerte externe « ${bodyOf(req).name} » créée, en essai : envoie un message, puis passe-la en service.`, hook_url: HOOK_URL, ...(bodyOf(req).signed ? { secret: INBOUND_SECRET } : {}) }),
+  "PATCH /api/v1/status/inbound/in_1": (req) => (bodyOf(req).min_duration_seconds > 3600 ? invalid({ min_duration_seconds: "Too big: expected number to be <=3600" }) : ok({ id: "in_1", message: "Alerte externe « Grafana prod » modifiée." })),
+  "POST /api/v1/status/inbound/in_1/rotate": (req) => {
+    const { address, secret } = bodyOf(req)
+    return ok({ id: "in_1", message: [address ? "Nouvelle adresse." : null, secret === "none" ? "Secret retiré." : secret ? "Nouveau secret." : null].filter(Boolean).join(" "), ...(address ? { hook_url: HOOK_URL } : {}), ...(secret === "new" ? { secret: INBOUND_SECRET } : {}) })
+  },
+  "DELETE /api/v1/status/inbound/in_1": () => ok({ id: "in_1", message: "Alerte externe « Grafana prod » supprimée avec son historique." }),
   "GET /api/v1/host/projects": () => ok({ data: [{ id: "prj_1", name: "Site", slug: "site", productionDeploymentId: "dpl_1", createdAt: 1 }] }),
 }
 
