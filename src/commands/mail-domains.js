@@ -129,7 +129,12 @@ export class MailDomainsAddCommand extends ApiCommand {
     if (output.json) output.result(domain)
     else {
       output.stdout.write(`${recordsTable(domain.records).join("\n")}\n`)
-      output.info(`Crée ces enregistrements chez ton fournisseur DNS, puis lance \`basalte mail domains verify ${domain.name} --wait\`.`)
+      // Mode test de SES (sans clés) : le domaine est vérifié d'office, il n'y a rien à créer.
+      output.info(
+        domain.status === "verified"
+          ? `${domain.name} est déjà vérifié : tu peux envoyer depuis ce domaine.`
+          : `Crée ces enregistrements chez ton fournisseur DNS, puis lance \`basalte mail domains verify ${domain.name} --wait\`.`,
+      )
     }
     return EXIT.ok
   }

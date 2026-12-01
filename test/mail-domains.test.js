@@ -53,6 +53,14 @@ describe("mail domains add", () => {
     assert.match(out.stderr, /Crée ces enregistrements chez ton fournisseur DNS, puis lance `basalte mail domains verify envoi\.exemple\.ch --wait`\./)
     assert.deepEqual(bodies(server, "POST", DOMAINS), [{ name: "envoi.exemple.ch" }])
   })
+
+  it("un domaine rendu déjà vérifié (mode test de SES) : dit qu'il est prêt, ne demande rien à créer", async () => {
+    const { env } = await mailSetup({ override: (req) => (req.method === "POST" && req.path === DOMAINS ? { json: MAIL_VERIFIED } : undefined) })
+    const out = await runCli(["mail", "domains", "add", "envoi.exemple.ch"], { env })
+    assert.equal(out.code, 0, out.stderr)
+    assert.match(out.stderr, /envoi\.exemple\.ch est déjà vérifié : tu peux envoyer depuis ce domaine\./)
+    assert.doesNotMatch(out.stderr, /Crée ces enregistrements/)
+  })
 })
 
 describe("mail domains verify", () => {
