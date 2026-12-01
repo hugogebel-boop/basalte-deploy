@@ -23,25 +23,41 @@ import { LogsCommand } from "./commands/logs.js"
 import { LoginCommand, LogoutCommand } from "./commands/login.js"
 import { McpCommand } from "./commands/mcp.js"
 import { MailCancelCommand, MailGetCommand, MailListCommand, MailRescheduleCommand, MailSendCommand } from "./commands/mail.js"
+import { MailAccountCommand, MailKeysListCommand } from "./commands/mail-account.js"
 import {
   ContactsAddCommand,
+  ContactsFieldsCommand,
   ContactsGetCommand,
   ContactsListCommand,
   contactsRemove,
   ContactsUpdateCommand,
   ListsAddCommand,
   ListsListCommand,
+  listsRemove,
 } from "./commands/mail-audience.js"
 import {
   BroadcastsCancelCommand,
   BroadcastsCreateCommand,
+  BroadcastsDuplicateCommand,
   BroadcastsGetCommand,
   BroadcastsListCommand,
+  broadcastsRemove,
   BroadcastsSendCommand,
+  BroadcastsTestCommand,
+  BroadcastsUpdateCommand,
   TemplatesGetCommand,
   TemplatesListCommand,
 } from "./commands/mail-broadcasts.js"
-import { WebhooksAddCommand, WebhooksGetCommand, WebhooksListCommand, webhooksRemove, WebhooksUpdateCommand } from "./commands/mail-webhooks.js"
+import { MailDomainsAddCommand, MailDomainsGetCommand, MailDomainsListCommand, MailDomainsRemoveCommand, MailDomainsVerifyCommand } from "./commands/mail-domains.js"
+import { ContactsImportCommand } from "./commands/mail-import.js"
+import {
+  WebhooksAddCommand,
+  WebhooksDeliveriesCommand,
+  WebhooksGetCommand,
+  WebhooksListCommand,
+  webhooksRemove,
+  WebhooksUpdateCommand,
+} from "./commands/mail-webhooks.js"
 import {
   MonitorActionCommand,
   MonitorsCreateCommand,
@@ -105,18 +121,31 @@ export const COMMANDS = [
   new MailGetCommand(),
   new MailCancelCommand(),
   new MailRescheduleCommand(),
+  new MailAccountCommand(),
+  new MailDomainsListCommand(),
+  new MailDomainsGetCommand(),
+  new MailDomainsAddCommand(),
+  new MailDomainsVerifyCommand(),
+  new MailDomainsRemoveCommand(),
   new ContactsListCommand(),
   new ContactsGetCommand(),
   new ContactsAddCommand(),
   new ContactsUpdateCommand(),
   contactsRemove(),
+  new ContactsImportCommand(),
+  new ContactsFieldsCommand(),
   new ListsListCommand(),
   new ListsAddCommand(),
+  listsRemove(),
   new TemplatesListCommand(),
   new TemplatesGetCommand(),
   new BroadcastsListCommand(),
   new BroadcastsGetCommand(),
   new BroadcastsCreateCommand(),
+  new BroadcastsUpdateCommand(),
+  broadcastsRemove(),
+  new BroadcastsDuplicateCommand(),
+  new BroadcastsTestCommand(),
   new BroadcastsSendCommand(),
   new BroadcastsCancelCommand(),
   new WebhooksListCommand(),
@@ -124,6 +153,8 @@ export const COMMANDS = [
   new WebhooksAddCommand(),
   new WebhooksUpdateCommand(),
   webhooksRemove(),
+  new WebhooksDeliveriesCommand(),
+  new MailKeysListCommand(),
   new MonitorsListCommand(),
   new MonitorsGetCommand(),
   new MonitorsCreateCommand(),
@@ -155,6 +186,10 @@ export const COMMANDS = [
  * 0.9.0, `domains list` et `domains get` : l'état d'un domaine et les enregistrements DNS qui manquent. Les gestes de la
  * 0.9.0 (domaines, projets, annulation, redéploiement, suppression, révocation) restent dehors : ce sont des écritures.
  * Ses autres lectures aussi, sans besoin d'agent constaté : `deployments rollback-targets`, `env audit`, `keys list`.
+ * Depuis la 0.10.0, `mail domains list` (l'état des domaines d'envoi et des enregistrements qui manquent) et
+ * `mail account` (quota et envois du jour) : 17 outils. Les autres commandes de la 0.10.0 restent dehors : écritures
+ * (domaines d'envoi, import, campagnes, essai qui envoie un vrai e-mail) ou lectures sans besoin constaté (`mail domains
+ * get`, `mail contacts fields`, `mail webhooks deliveries`, `mail keys list`).
  * Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
 const MCP_TOOLS = [
@@ -167,6 +202,8 @@ const MCP_TOOLS = [
   "logs",
   "env list",
   "mail list",
+  "mail account",
+  "mail domains list",
   "mail contacts list",
   "mail broadcasts list",
   "status monitors list",
@@ -222,12 +259,14 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
   [
     "E-mails",
     [
-      ["mail", "e-mails envoyés ou programmés"],
+      ["mail", "e-mails envoyés ou programmés, compte du jour"],
+      ["mail domains", "domaines d'envoi et enregistrements DNS"],
       ["mail contacts", "contacts"],
       ["mail lists", "listes de contacts"],
       ["mail templates", "modèles, en lecture"],
       ["mail broadcasts", "campagnes"],
-      ["mail webhooks", "webhooks"],
+      ["mail webhooks", "webhooks et leurs livraisons"],
+      ["mail keys", "clés d'API d'E-mails, en lecture"],
     ],
   ],
   [

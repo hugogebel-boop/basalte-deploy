@@ -17,11 +17,11 @@ const day = (/** @type {number | null} */ ms) => (ms ? new Date(ms).toISOString(
 
 /**
  * La clé de l'appel est-elle celle-ci ? L'API ne rend que l'aperçu : préfixe et quatre derniers caractères pour une
- * clé du kit (`hgdc_host_…abcd`), cinq premiers et quatre derniers pour une ancienne.
- * @param {Key} key
+ * clé du kit (`hgdc_host_…abcd`), cinq premiers et quatre derniers pour une ancienne. Sert aussi aux clés d'E-mails.
+ * @param {string} prefix l'aperçu rendu par l'API
  * @param {string} token
  */
-const isInUse = (key, token) => key.prefix === maskToken(token) || key.prefix === `${token.slice(0, 5)}…${token.slice(-4)}`
+export const isInUse = (prefix, token) => prefix === maskToken(token) || prefix === `${token.slice(0, 5)}…${token.slice(-4)}`
 
 export class KeysListCommand extends ApiCommand {
   constructor() {
@@ -37,7 +37,7 @@ export class KeysListCommand extends ApiCommand {
   async run(ctx, values) {
     const { token } = this.access(ctx, values)
     const page = /** @type {{ data: Key[] }} */ (await withKeyRemedy(this.http(ctx, values)("/keys")))
-    const rows = page.data.map((k) => [k.id, k.prefix, k.status, k.name, k.scopes.join(","), k.projectSlug ?? "organisation", day(k.lastUsedAt), isInUse(k, token) ? "en usage" : ""])
+    const rows = page.data.map((k) => [k.id, k.prefix, k.status, k.name, k.scopes.join(","), k.projectSlug ?? "organisation", day(k.lastUsedAt), isInUse(k.prefix, token) ? "en usage" : ""])
     ctx.output.list(page, rows, "")
     return EXIT.ok
   }
@@ -62,7 +62,7 @@ export class KeysRevokeCommand extends ApiCommand {
     const http = this.http(ctx, values)
     const { data } = /** @type {{ data: Key[] }} */ (await withKeyRemedy(http("/keys")))
     const key = data.find((k) => k.id === id)
-    if (key && isInUse(key, token)) {
+    if (key && isInUse(key.prefix, token)) {
       if (!values.yes)
         throw usageError(
           `${key.prefix} est la clé que cette commande utilise : la révoquer coupe la CLI ici.`,

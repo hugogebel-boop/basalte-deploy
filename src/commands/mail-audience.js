@@ -1,6 +1,7 @@
 // Contacts et listes d'E-mails : `/api/v1/mail/contacts` et `/api/v1/mail/lists` (contrat : `key.openapi.json` du module).
+// L'import est dans `mail-import.js`.
 
-import { ApiCommand, DeleteCommand, idArg, paging } from "../api-command.js"
+import { ApiCommand, DeleteCommand, FULL_KEY, idArg, paging, withKeyRemedy } from "../api-command.js"
 import { stringOf } from "../command.js"
 import { usageError } from "../errors.js"
 import { allOf, defined, pairsOf, switchOf } from "../options.js"
@@ -144,6 +145,27 @@ export class ContactsUpdateCommand extends ApiCommand {
 
 export const contactsRemove = () =>
   new DeleteCommand("mail", { name: "mail contacts remove", path: "/contacts", what: "le contact", list: "mail contacts list" })
+
+export class ContactsFieldsCommand extends ApiCommand {
+  constructor() {
+    super("mail", {
+      name: "mail contacts fields",
+      effect: "read",
+      summary: "Liste les propriétés libres des contacts, utilisables en variables d'un e-mail (GET /api/v1/mail/contacts/fields).",
+      examples: ["basalte mail contacts fields", "basalte mail contacts fields --json"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const page = /** @type {{ data: { key: string }[] }} */ (await withKeyRemedy(this.http(ctx, values)("/contacts/fields"), FULL_KEY.mail))
+    ctx.output.list(page, page.data.map((field) => [field.key]), "")
+    return 0
+  }
+}
+
+export const listsRemove = () =>
+  new DeleteCommand("mail", { name: "mail lists remove", path: "/lists", what: "la liste", list: "mail lists list", remedy: FULL_KEY.mail })
 
 export class ListsListCommand extends ApiCommand {
   constructor() {

@@ -1,8 +1,9 @@
 // Modèles (lecture seule) et campagnes d'E-mails : `/api/v1/mail/templates` et `/api/v1/mail/broadcasts` (contrat :
 // `key.openapi.json` du module). Lancer une campagne écrit à de vraies personnes : confirmation, ou `--yes`.
 
-import { ApiCommand, idArg, paging } from "../api-command.js"
+import { ApiCommand, DeleteCommand, FULL_KEY, idArg, paging, withKeyRemedy } from "../api-command.js"
 import { stringOf } from "../command.js"
+import { usageError } from "../errors.js"
 import { confirm, YES } from "../stdin.js"
 import { defined, HTML_FILE, htmlOf } from "../options.js"
 
@@ -129,24 +130,44 @@ export class BroadcastsGetCommand extends ApiCommand {
   }
 }
 
+/** Options d'un brouillon, communes à la création et à la mise à jour (qui n'accepte pas de modèle). */
+const BROADCAST_FIELDS = /** @type {import("../api-command.js").Options} */ ({
+  name: { type: "string", description: "nom interne de la campagne" },
+  from: { type: "string", description: "expéditeur, d'un domaine vérifié" },
+  subject: { type: "string", description: "objet" },
+  "preview-text": { type: "string", description: "texte d'aperçu, montré après l'objet" },
+  "reply-to": { type: "string", description: "adresse de réponse" },
+  html: { type: "string", description: "corps en HTML" },
+  "html-file": HTML_FILE,
+  text: { type: "string", description: "corps en texte brut" },
+  "list-id": { type: "string", description: "liste des destinataires (`basalte mail lists list`)" },
+})
+
+/**
+ * Le corps d'un brouillon, avec les noms de champs de l'API ; seules les options données.
+ * @param {import("../command.js").Context} ctx
+ * @param {import("../command.js").Values} values
+ */
+const broadcastBody = (ctx, values) =>
+  defined({
+    name: stringOf(values.name),
+    from: stringOf(values.from),
+    subject: stringOf(values.subject),
+    preview_text: stringOf(values["preview-text"]),
+    reply_to: stringOf(values["reply-to"]),
+    html: htmlOf(ctx.cwd, values),
+    text: stringOf(values.text),
+    template_id: stringOf(values["template-id"]),
+    list_id: stringOf(values["list-id"]),
+  })
+
 export class BroadcastsCreateCommand extends ApiCommand {
   constructor() {
     super("mail", {
       name: "mail broadcasts create",
       effect: "write",
       summary: "Crée une campagne en brouillon, sans rien envoyer (POST /api/v1/mail/broadcasts), et écrit son identifiant.",
-      options: {
-        name: { type: "string", description: "nom interne de la campagne" },
-        from: { type: "string", description: "expéditeur, d'un domaine vérifié" },
-        subject: { type: "string", description: "objet" },
-        "preview-text": { type: "string", description: "texte d'aperçu, montré après l'objet" },
-        "reply-to": { type: "string", description: "adresse de réponse" },
-        html: { type: "string", description: "corps en HTML" },
-        "html-file": HTML_FILE,
-        text: { type: "string", description: "corps en texte brut" },
-        "template-id": { type: "string", description: "modèle à reprendre (`basalte mail templates list`)" },
-        "list-id": { type: "string", description: "liste des destinataires (`basalte mail lists list`)" },
-      },
+      options: { ...BROADCAST_FIELDS, "template-id": { type: "string", description: "modèle à reprendre (`basalte mail templates list`)" } },
       examples: [
         'basalte mail broadcasts create --from bonjour@exemple.ch --subject "Nouveautés" --list-id <liste> --html-file lettre.html',
         "basalte mail broadcasts create --template-id <modèle> --list-id <liste> --json",
@@ -156,19 +177,84 @@ export class BroadcastsCreateCommand extends ApiCommand {
 
   /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
   async run(ctx, values) {
-    const body = defined({
-      name: stringOf(values.name),
-      from: stringOf(values.from),
-      subject: stringOf(values.subject),
-      preview_text: stringOf(values["preview-text"]),
-      reply_to: stringOf(values["reply-to"]),
-      html: htmlOf(ctx.cwd, values),
-      text: stringOf(values.text),
-      template_id: stringOf(values["template-id"]),
-      list_id: stringOf(values["list-id"]),
-    })
+    const body = broadcastBody(ctx, values)
     const created = /** @type {{ id: string }} */ (await this.http(ctx, values)("/broadcasts", { method: "POST", json: body, retry: "refused" }))
     ctx.output.result(created, created.id)
+    return 0
+  }
+}
+
+export class BroadcastsUpdateCommand extends ApiCommand {
+  constructor() {
+    super("mail", {
+      name: "mail broadcasts update",
+      effect: "write",
+      summary: "Change un brouillon de campagne ; une option absente garde sa valeur (PATCH /api/v1/mail/broadcasts/{id}).",
+      args: BROADCAST_ID,
+      options: BROADCAST_FIELDS,
+      examples: ['basalte mail broadcasts update <id> --subject "Nouveautés de décembre"', "basalte mail broadcasts update <id> --html-file lettre.html --json"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const id = this.need(values, "id")
+    const body = broadcastBody(ctx, values)
+    if (!Object.keys(body).length) throw usageError("Rien à changer : donne au moins une option.", `Lance \`basalte ${this.name} --help\`.`)
+    const call = this.http(ctx, values)(`/broadcasts/${encodeURIComponent(id)}`, { method: "PATCH", json: body })
+    const b = /** @type {Broadcast} */ (await withKeyRemedy(call, FULL_KEY.mail))
+    ctx.output.done(b, `${b.id} mis à jour.`)
+    return 0
+  }
+}
+
+export const broadcastsRemove = () =>
+  new DeleteCommand("mail", { name: "mail broadcasts remove", path: "/broadcasts", what: "le brouillon de campagne", list: "mail broadcasts list", remedy: FULL_KEY.mail })
+
+export class BroadcastsDuplicateCommand extends ApiCommand {
+  constructor() {
+    super("mail", {
+      name: "mail broadcasts duplicate",
+      effect: "write",
+      summary: "Copie une campagne en un nouveau brouillon (POST /api/v1/mail/broadcasts/{id}/duplicate) et écrit son identifiant.",
+      args: BROADCAST_ID,
+      examples: ["basalte mail broadcasts duplicate <id>", "basalte mail broadcasts duplicate <id> --json"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const id = this.need(values, "id")
+    // Rejouée après une panne, la copie pourrait se faire deux fois : seul un 429 se rejoue.
+    const call = this.http(ctx, values)(`/broadcasts/${encodeURIComponent(id)}/duplicate`, { method: "POST", retry: "refused" })
+    const copy = /** @type {Broadcast} */ (await withKeyRemedy(call, FULL_KEY.mail))
+    ctx.output.result(copy, copy.id)
+    return 0
+  }
+}
+
+export class BroadcastsTestCommand extends ApiCommand {
+  constructor() {
+    super("mail", {
+      name: "mail broadcasts test",
+      effect: "write",
+      summary:
+        "Envoie un vrai e-mail d'essai d'une campagne, à --to ou, sans elle, à l'adresse de l'auteur de la clé (POST /api/v1/mail/broadcasts/{id}/test). Compte dans le quota du jour.",
+      args: BROADCAST_ID,
+      options: { to: { type: "string", description: "une seule adresse qui reçoit l'essai ; sans elle, l'auteur de la clé" } },
+      examples: ["basalte mail broadcasts test <id>", "basalte mail broadcasts test <id> --to moi@exemple.ch"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const id = this.need(values, "id")
+    const to = stringOf(values.to)
+    if (to !== undefined && /[,;\s]/.test(to.trim())) throw usageError(`--to attend une seule adresse (reçu : ${to}).`)
+    // Un essai envoie un e-mail : rejoué après une panne, il partirait deux fois. Seul un 429 se rejoue.
+    const call = this.http(ctx, values)(`/broadcasts/${encodeURIComponent(id)}/test`, { method: "POST", json: defined({ to }), retry: "refused" })
+    const done = /** @type {{ id: string, sent: number }} */ (await withKeyRemedy(call, FULL_KEY.mail))
+    ctx.output.done(done, `E-mail d'essai de ${done.id} envoyé à ${to ?? "l'auteur de la clé (l'adresse de son compte)"}.`)
     return 0
   }
 }

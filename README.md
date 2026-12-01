@@ -157,18 +157,31 @@ le lien n'y change rien.
 | `basalte mail get <id>`          | montre un e-mail, son état et son contenu                                                  |
 | `basalte mail cancel <id>` | annule un e-mail programmé |
 | `basalte mail reschedule <id>` | déplace un e-mail programmé (`--at`) |
+| `basalte mail account` | montre le quota et les envois du jour, les pauses, la validation, la conservation |
+| `basalte mail domains list` | liste les domaines d'envoi et leur état |
+| `basalte mail domains get <domaine>` | montre un domaine d'envoi et ses enregistrements DNS |
+| `basalte mail domains add <nom>` | ajoute un domaine d'envoi et écrit les enregistrements DNS à créer |
+| `basalte mail domains verify <domaine>` | vérifie les enregistrements tout de suite ; code 0 si vérifié, 1 sinon (`--wait`, `--interval`, `--timeout`) |
+| `basalte mail domains remove <domaine>` | retire un domaine d'envoi (`--yes`) |
 | `basalte mail contacts list` | liste les contacts (`--limit`, `--after`) |
 | `basalte mail contacts get <id>` | montre un contact (identifiant ou adresse) et ses propriétés |
 | `basalte mail contacts add` | ajoute un contact (`--email`, `--first-name`, `--last-name`, `--unsubscribed`, `--property clé=valeur` et `--list` répétables) |
 | `basalte mail contacts update <id>` | change un contact (mêmes options, plus `--subscribed`) |
 | `basalte mail contacts remove <id>` | supprime un contact (`--yes`) |
+| `basalte mail contacts import <fichier>` | importe un CSV ou un JSON par lots de 500 (`--list`, `--skip-invalid`, `--from-row`, `--dry-run`) |
+| `basalte mail contacts fields` | liste les propriétés libres des contacts, utilisables en variables |
 | `basalte mail lists list` | liste les listes de contacts et leur taille |
 | `basalte mail lists add` | crée une liste (`--name`) |
+| `basalte mail lists remove <id>` | supprime une liste (`--yes`) |
 | `basalte mail templates list` | liste les modèles, en lecture seule |
 | `basalte mail templates get <id>` | montre un modèle : objet, variables, texte |
 | `basalte mail broadcasts list` | liste les campagnes |
 | `basalte mail broadcasts get <id>` | montre une campagne |
 | `basalte mail broadcasts create` | crée une campagne en brouillon (`--from`, `--subject`, `--list-id`, `--template-id`, `--html` ou `--html-file`, `--text`…) |
+| `basalte mail broadcasts update <id>` | change un brouillon (options de `create`, sauf `--template-id`) |
+| `basalte mail broadcasts remove <id>` | supprime un brouillon (`--yes`) |
+| `basalte mail broadcasts duplicate <id>` | copie une campagne en un nouveau brouillon et écrit son identifiant |
+| `basalte mail broadcasts test <id>` | envoie un vrai e-mail d'essai à `--to`, sinon à l'auteur de la clé |
 | `basalte mail broadcasts send <id>` | lance une campagne, tout de suite ou à `--at` (`--yes`) |
 | `basalte mail broadcasts cancel <id>` | annule une campagne programmée |
 | `basalte mail webhooks list` | liste les webhooks |
@@ -176,6 +189,8 @@ le lien n'y change rien.
 | `basalte mail webhooks add` | crée un webhook et écrit son secret de signature, une seule fois (`--endpoint`, `--event` répétable, `--description`, `--form-id`) |
 | `basalte mail webhooks update <id>` | change un webhook (mêmes options, plus `--status enabled` ou `disabled`) |
 | `basalte mail webhooks remove <id>` | supprime un webhook (`--yes`) |
+| `basalte mail webhooks deliveries <id>` | liste les livraisons d'un webhook : état, essais, dernière réponse (`--limit`, `--after`) |
+| `basalte mail keys list` | liste les clés d'API d'E-mails ; « en usage » marque la tienne |
 | `basalte status monitors list`   | liste les moniteurs et leur état (`--limit`, `--cursor`)                                   |
 | `basalte status monitors get <id>` | montre un moniteur : réglages, disponibilité, dernière erreur |
 | `basalte status monitors create` | crée un moniteur HTTP (`--url`…) ou heartbeat (`--period-seconds` ou `--cron`), ou depuis `--from-file` ; un heartbeat rend son adresse de ping une seule fois |
@@ -237,6 +252,10 @@ choisis « Accès complet ». La clé d'un dépôt et une clé « Déployer » r
 `deployments cancel` et `redeploy` passent avec une clé « Déployer », pas avec celle d'un dépôt. La clé d'un dépôt lit
 quand même les domaines, les versions de retour arrière et le journal des variables de son projet.
 
+Côté E-mails, une clé d'envoi ne fait qu'envoyer et relire ses e-mails. Domaines d'envoi, import et champs des
+contacts, suppression d'une liste, brouillons, essai d'une campagne, livraisons d'un webhook, compte et clés demandent
+une clé d'E-mails d'accès complet ; une clé d'envoi reçoit 403 (code 3), et le remède le dit.
+
 `projects create` écrit le slug du nouveau projet sur stdout, et rappelle sur stderr `basalte link --project <slug>`
 pour déployer depuis le dossier. Le slug, l'API le tire du nom : la CLI ne le choisit pas. `--framework` est
 obligatoire ; Node vaut 24.x sans `--node-version`. `projects update` n'envoie que les options données ; un texte vide
@@ -291,6 +310,62 @@ pour chaque domaine ajouté.
 sert la dernière version d'une branche. `domains set` change cette cible ensuite ; `--site` revient à la production.
 `domains remove` demande confirmation : le site ne répond plus sur ce nom.
 
+### Vérifier un domaine d'envoi
+
+```sh
+basalte mail domains add envoi.exemple.ch
+```
+
+La CLI écrit les enregistrements à créer chez ton fournisseur DNS, un par ligne : rôle, type, nom, valeur, priorité
+(pour le MX seulement), requis ou facultatif, état.
+
+```text
+RÔLE       TYPE   NOM                             VALEUR                   PRIORITÉ  REQUIS      ÉTAT
+propriété  TXT    _amazonses.envoi.exemple.ch     …                                  requis      en attente
+DKIM       CNAME  k1._domainkey.envoi.exemple.ch  k1.dkim.amazonses.com              requis      en attente
+MX         MX     bounce.envoi.exemple.ch         feedback-smtp.…          10        requis      en attente
+DMARC      TXT    _dmarc.envoi.exemple.ch         v=DMARC1; p=none;                  facultatif  en attente
+```
+
+Recopie les valeurs de ta sortie, pas celles de cet exemple. Une fois les enregistrements créés :
+
+```sh
+basalte mail domains verify envoi.exemple.ch --wait
+```
+
+`verify` vérifie les enregistrements tout de suite et sort en 0 si le domaine est vérifié, en 1 sinon. Avec `--wait`,
+il relance la vérification toutes les `--interval` secondes (10 par défaut : le serveur ne revérifie pas un domaine
+contrôlé il y a moins de 5 s, il rend alors le dernier état) jusqu'à « verified », `--timeout` secondes au plus (600
+par défaut), puis sort en 1 (`wait_timeout`). L'état `failed` (la préparation du domaine a échoué, voir `Erreur`)
+arrête l'attente, code 1. `mail domains get` relit l'état sans relancer de contrôle. `mail domains remove` demande
+confirmation : plus aucun e-mail ne part de ce domaine. La pose automatique chez Cloudflare reste dans l'application.
+
+### Importer des contacts
+
+```sh
+basalte mail contacts import contacts.csv --list <liste> --dry-run
+basalte mail contacts import contacts.csv --list <liste>
+```
+
+Le CSV a une ligne d'en-tête. Les colonnes `email`, `first_name` et `last_name` vont dans les champs du contact ; toute
+autre colonne devient une propriété (`entreprise`, `ville`), utilisable ensuite en variable (`basalte mail contacts
+fields`). Une cellule vide n'envoie rien. Le lecteur suit la RFC 4180 : guillemets autour d'un champ qui contient une
+virgule ou un saut de ligne, `""` pour un guillemet, fins de ligne CRLF ou LF, BOM d'Excel accepté. Un en-tête sans
+virgule mais avec des points-virgules (export d'Excel en Suisse) prend le point-virgule comme séparateur. Un fichier
+`.json` (ou qui commence par `[`) porte un tableau de contacts au format de l'API :
+`[{"email": "anne@exemple.ch", "first_name": "Anne", "properties": {"ville": "Morges"}}]`.
+
+Avant tout envoi, la CLI vérifie l'adresse de chaque contact. S'il y en a d'illisibles, elle les liste avec leur numéro
+et leur ligne dans le fichier, n'envoie rien et sort en 2 ; `--skip-invalid` les laisse de côté. `--dry-run` lit et
+vérifie le fichier, compte les lots, et n'appelle pas l'API (code 1 si l'import refuserait le fichier). `--list <id>`
+ajoute chaque contact importé à une liste : l'API n'en accepte qu'une par import.
+
+La CLI envoie des lots de 500 contacts, l'un après l'autre, montre l'avancement sur stderr dans un terminal, et
+additionne les compteurs : importés (nouveaux ou complétés), dont nouveaux, ignorés par le serveur. Un contact déjà
+connu est complété, pas doublé. Au premier lot refusé, elle s'arrête : le lot refusé n'a rien écrit, et le remède dit
+combien de contacts sont passés et la commande de reprise, par exemple `--from-row 501` (le numéro du contact, 1 pour
+le premier après l'en-tête).
+
 `mail` appelle l'API unique d'E-mails (`/api/v1/mail/…`), `status` l'API par clé de Surveillance
 (`/api/v1/status/…`). Avec `--json`, la CLI rend l'objet de l'API tel quel, précédé de `"ok": true`. En texte, `mail send`
 écrit l'identifiant de l'e-mail sur stdout, une liste écrit une ligne par élément, et l'option de la page suivante va
@@ -308,7 +383,14 @@ La CLI les écrit alors sur stdout, seuls, avec un avertissement sur stderr, et 
 dans `--debug`. `status monitors create` et `update` acceptent tout le corps par `--from-file` ; les options données
 en plus le complètent. Un corps refusé sort en 5, avec le message du serveur champ par champ sur stderr.
 
-Suppressions (`mail contacts remove`, `mail webhooks remove`, `status monitors delete`) et lancement d'une campagne
+`mail broadcasts update` n'envoie que les options données, comme `create` mais sans `--template-id` (l'API ne
+reprend pas un modèle dans un brouillon existant) ; seul un brouillon se change ou se supprime. `mail broadcasts test`
+envoie un vrai e-mail, compté dans le quota du jour : à l'adresse de `--to` (une seule), sinon à l'adresse du compte de
+l'auteur de la clé. La CLI dit à qui il est parti. `mail account` résume le quota et les envois du jour, les pauses et
+la validation de l'organisation ; `--json` rend l'objet de l'API.
+
+Suppressions (`mail contacts remove`, `mail lists remove`, `mail broadcasts remove`, `mail domains remove`,
+`mail webhooks remove`, `status monitors delete`) et lancement d'une campagne
 (`mail broadcasts send`, qui écrit à chaque contact de sa liste) demandent une confirmation dans un terminal et `--yes`
 ailleurs. Avant de lancer une campagne, la CLI relit son objet et sa liste, et les montre dans la question. Un
 incident ou une maintenance ne prévient les abonnés de la page que si `--notify` est donné : la CLI demande alors
@@ -324,8 +406,8 @@ celles d'une famille.
 ## Pour un agent (MCP)
 
 `basalte mcp` est un serveur MCP en stdio. Ses outils sont des commandes de la CLI : `whoami`, `projects_list`,
-`deployments_list`, `deployments_get`, `domains_list`, `domains_get`, `logs`, `env_list`, `mail_list`, `mail_contacts_list`,
-`mail_broadcasts_list`, `status_monitors_list`, `status_monitors_get`, `status_incidents_list` et
+`deployments_list`, `deployments_get`, `domains_list`, `domains_get`, `logs`, `env_list`, `mail_list`, `mail_account`,
+`mail_domains_list`, `mail_contacts_list`, `mail_broadcasts_list`, `status_monitors_list`, `status_monitors_get`, `status_incidents_list` et
 `status_incidents_get` : seulement des lectures. Le schéma d'entrée d'un outil reprend les options de sa commande. Un outil rend le JSON de
 `basalte <commande> --json`. En cas d'erreur, il rend `isError: true`, avec le message et le remède.
 
@@ -335,15 +417,15 @@ La clé suit la même voie que la CLI : `basalte login` une fois, ou `BASALTE_TO
 Dans Claude Code :
 
 ```sh
-claude mcp add basalte -- npx -y basalte@0.9.0 mcp
+claude mcp add basalte -- npx -y basalte@0.10.0 mcp
 ```
 
-Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.9.0 mcp`.
+Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.10.0 mcp`.
 
 Dans Cursor, fichier `.cursor/mcp.json` du projet (ou `~/.cursor/mcp.json`) :
 
 ```json
-{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.9.0", "mcp"] } } }
+{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.10.0", "mcp"] } } }
 ```
 
 Restent hors du MCP, et donc dans la CLI :
@@ -355,18 +437,20 @@ Restent hors du MCP, et donc dans la CLI :
   agent pourrait les lancer sur la foi d'un texte lu (un e-mail, une ligne de journal). La CLI les garde, avec `--yes`.
 - `mail send`, pour la même raison : un texte lu par l'agent ferait partir un e-mail du domaine vérifié du client, vers
   n'importe quel destinataire.
-- Toute autre écriture (domaines, projets, `deployments cancel` et `redeploy`, contacts, listes, campagnes,
-  webhooks, moniteurs, incidents, maintenances, `pause` et `resume`), pour la même raison. `domains check` en fait
+- Toute autre écriture (domaines, domaines d'envoi, projets, `deployments cancel` et `redeploy`, contacts et leur
+  import, listes, campagnes et leur essai, webhooks, moniteurs, incidents, maintenances, `pause` et `resume`), pour
+  la même raison. `domains check` en fait
   partie : il relance une vérification et prend sur la limite de l'organisation.
-- Les lectures sans besoin d'agent constaté : `mail get`, modèles, listes, webhooks, pages, maintenances,
-  `projects get`, `deployments rollback-targets`, `env audit`, `keys list`. Et `login`, `logout`.
+- Les lectures sans besoin d'agent constaté : `mail get`, modèles, listes, webhooks et leurs livraisons, pages,
+  maintenances, `projects get`, `deployments rollback-targets`, `env audit`, `keys list`, `mail domains get`,
+  `mail contacts fields`, `mail keys list`. Et `login`, `logout`.
 - `link` et `unlink`, qui écrivent sur le poste.
 
 Les outils qui demandent un projet lisent aussi le lien du dossier où le serveur a été lancé.
 
 Le serveur ne donne pas non plus `--api` (la clé partirait vers une autre adresse), `--html-file` (lirait un fichier
-du poste) ni `--follow` et `--wait` (ne finissent pas). Chaque outil coûte du contexte à chaque requête de l'agent : les quinze
-outils font environ 6 500 caractères (mesuré le 2026-12-01), soit 1 600 à 2 200 jetons, environ 100 de plus par outil.
+du poste) ni `--follow` et `--wait` (ne finissent pas). Chaque outil coûte du contexte à chaque requête de l'agent : les dix-sept
+outils font environ 6 970 caractères (mesuré le 2026-12-01), soit 1 750 à 2 350 jetons, environ 100 de plus par outil.
 Le test garde la liste sous 7 000 caractères.
 
 Le serveur sert MCP 2026-07-28 (version et capacités dans `_meta` de chaque requête, `server/discover`) et les
@@ -379,8 +463,9 @@ faut passer par l'application, `app.hgdc.ch`. La liste raccourcira à mesure que
 
 - **Déploiements** : choisir le slug d'un projet ou changer sa branche de production ; son lien avec GitHub ; relire
   la valeur d'une variable ; créer une clé d'API (la console, ou `basalte login`).
-- **E-mails** : les domaines d'envoi et leur vérification ; renommer ou supprimer une liste, retirer un contact d'une
-  liste ; écrire ou changer un modèle ; changer ou supprimer une campagne ; importer des contacts ; les clés d'API.
+- **E-mails** : écrire ou changer un modèle ; créer ou révoquer une clé d'API (`mail keys list` les lit) ; renommer
+  une liste, retirer un contact d'une liste ; les adresses supprimées (suppressions) ; poser les enregistrements d'un
+  domaine d'envoi chez Cloudflare.
 - **Surveillance** : créer ou régler une page de statut, ses composants, son domaine propre et ses abonnés ; les canaux
   d'alerte ; les alertes entrantes ; changer ou supprimer une maintenance (`status incidents update` publie toutefois
   ses mises à jour) ; les clés d'API.

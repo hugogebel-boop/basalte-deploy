@@ -1,7 +1,7 @@
 // Webhooks d'E-mails : `/api/v1/mail/webhooks` (contrat : `key.openapi.json` du module). Le secret de signature n'est
 // rendu qu'une fois, à la création : la CLI l'écrit alors sur stdout (et dans `--json`), jamais dans `--debug`.
 
-import { ApiCommand, DeleteCommand, idArg } from "../api-command.js"
+import { ApiCommand, DeleteCommand, FULL_KEY, idArg, paging, withKeyRemedy } from "../api-command.js"
 import { stringOf } from "../command.js"
 import { usageError } from "../errors.js"
 import { allOf, defined } from "../options.js"
@@ -134,3 +134,42 @@ export class WebhooksUpdateCommand extends ApiCommand {
 
 export const webhooksRemove = () =>
   new DeleteCommand("mail", { name: "mail webhooks remove", path: "/webhooks", what: "le webhook", list: "mail webhooks list" })
+
+/**
+ * @typedef {{ id: string, event: string, status: "pending" | "success" | "failed", attempts: number,
+ *   response_status: number | null, error: string | null, last_attempt_at: string | null,
+ *   next_attempt_at: string | null, created_at: string }} Delivery
+ */
+
+export class WebhooksDeliveriesCommand extends ApiCommand {
+  constructor() {
+    super("mail", {
+      name: "mail webhooks deliveries",
+      effect: "read",
+      summary:
+        "Liste les livraisons d'un webhook : état, événement, essais, dernière réponse, erreur ; jamais le corps envoyé (GET /api/v1/mail/webhooks/{id}/deliveries).",
+      args: WEBHOOK_ID,
+      options: paging("after"),
+      examples: ["basalte mail webhooks deliveries <id>", "basalte mail webhooks deliveries <id> --limit 100 --json"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const id = this.need(values, "id")
+    const query = { limit: stringOf(values.limit), after: stringOf(values.after) }
+    const call = this.http(ctx, values)(`/webhooks/${encodeURIComponent(id)}/deliveries`, { query })
+    const page = /** @type {{ data: Delivery[], has_more: boolean, next_cursor: string | null }} */ (await withKeyRemedy(call, FULL_KEY.mail))
+    const rows = page.data.map((d) => [
+      d.id,
+      d.created_at,
+      d.status,
+      d.event,
+      `${d.attempts} essai${d.attempts > 1 ? "s" : ""}`,
+      d.response_status === null ? "" : `HTTP ${d.response_status}`,
+      d.error ?? (d.next_attempt_at ? `prochain essai ${d.next_attempt_at}` : ""),
+    ])
+    ctx.output.list(page, rows, "--after")
+    return 0
+  }
+}

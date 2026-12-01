@@ -16,6 +16,40 @@ const TEMPLATE = { object: "template", id: "tp_1", name: "Bienvenue", subject: "
 const BROADCAST = { object: "broadcast", id: "bc_1", name: "Lettre", from: "bonjour@exemple.ch", subject: "Nouveautés", preview_text: null, reply_to: null, list_id: "li_1", status: "draft", recipients: null, unsubscribes: 0, created_at: "2026-11-30T10:00:00.000Z", scheduled_at: null, error: null, sent_at: null }
 const WEBHOOK = { object: "webhook", id: "wh_1", created_at: "2026-11-30T10:00:00.000Z", status: "enabled", endpoint: "https://exemple.ch/hooks", events: ["email.bounced", "email.complained"], description: null, form_ids: [], signing_secret_last4: "c0de" }
 
+const record = (/** @type {string} */ purpose, /** @type {string} */ type, /** @type {string} */ name, /** @type {string} */ value, status = "pending", required = true, priority = /** @type {number | null} */ (null)) => ({ purpose, type, name, value, priority, required, status })
+/** Un domaine d'envoi en attente : un enregistrement posé, un en erreur (`domainView` de `shared/mail/schemas/api.ts`). */
+export const MAIL_DOMAIN = {
+  object: "domain",
+  id: "md_1",
+  name: "envoi.exemple.ch",
+  status: "pending",
+  records: [
+    record("ownership", "TXT", "_amazonses.envoi.exemple.ch", "abc123"),
+    record("dkim", "CNAME", "k1._domainkey.envoi.exemple.ch", "k1.dkim.amazonses.com", "verified"),
+    record("mx", "MX", "bounce.envoi.exemple.ch", "feedback-smtp.eu-central-2.amazonses.com", "pending", true, 10),
+    record("dmarc", "TXT", "_dmarc.envoi.exemple.ch", "v=DMARC1; p=none;", "error", false),
+  ],
+  provider: null,
+  project_id: null,
+  test_mode: false,
+  error: null,
+  created_at: "2026-11-30T10:00:00.000Z",
+  last_checked_at: "2026-11-30T10:05:00.000Z",
+  verified_at: null,
+}
+export const MAIL_VERIFIED = { ...MAIL_DOMAIN, status: "verified", records: MAIL_DOMAIN.records.map((r) => ({ ...r, status: "verified" })), verified_at: "2026-11-30T10:10:00.000Z" }
+const DELIVERY = { object: "webhook_delivery", id: "wd_1", event: "email.bounced", status: "failed", attempts: 3, response_status: 500, error: "Réponse 500", last_attempt_at: "2026-11-30T10:00:00.000Z", next_attempt_at: null, created_at: "2026-11-30T09:00:00.000Z" }
+const ACCOUNT = {
+  object: "account",
+  brand_name: "Exemple",
+  review: "approved",
+  quota: { daily_limit: 1000, used_today: 120, max_daily_limit: 50000 },
+  paused: { transactional: false, marketing: true },
+  quota_request: { status: "pending", requested: 5000, granted: null, note: null, created_at: "2026-11-29T10:00:00.000Z" },
+  retention: { body_days: 30, response_days: null, auto_delete: false, auto_delete_from: null },
+}
+const MAIL_KEY = { object: "api_key", id: "mk_1", name: "Site", preview: "hgdc_mail_…abcd", permission: "sending_access", domain_id: "md_1", domain_name: "envoi.exemple.ch", created_by: "Anne", created_at: "2026-11-01T10:00:00.000Z", last_used_at: "2026-11-30T10:00:00.000Z", expires_at: null }
+
 /** Le secret de signature et l'adresse de ping, rendus une fois : les tests vérifient qu'ils ne sortent qu'au bon endroit. */
 export const SIGNING_SECRET = "whsec_fauxsecretdesignature"
 export const PING_URL = "https://actions.status.hgdc.ch/ping/jetonsecretdeping"
@@ -57,6 +91,25 @@ const ROUTES = {
   "GET /api/v1/mail/webhooks/wh_1": () => ok(WEBHOOK),
   "PATCH /api/v1/mail/webhooks/wh_1": () => ok({ object: "webhook", id: "wh_1" }),
   "DELETE /api/v1/mail/webhooks/wh_1": () => ok({ object: "webhook", id: "wh_1", deleted: true }),
+  "GET /api/v1/mail/webhooks/wh_1/deliveries": () => page(DELIVERY, true),
+  "GET /api/v1/mail/domains": () => ok({ object: "list", has_more: false, data: [MAIL_DOMAIN] }),
+  "POST /api/v1/mail/domains": (req) => ok({ ...MAIL_DOMAIN, name: bodyOf(req).name }),
+  "GET /api/v1/mail/domains/envoi.exemple.ch": () => ok(MAIL_DOMAIN),
+  "GET /api/v1/mail/domains/md_1": () => ok(MAIL_DOMAIN),
+  "POST /api/v1/mail/domains/envoi.exemple.ch/verify": () => ok(MAIL_DOMAIN),
+  "DELETE /api/v1/mail/domains/envoi.exemple.ch": () => ok({ object: "domain", id: "md_1", deleted: true }),
+  "POST /api/v1/mail/contacts/import": (req) => {
+    const { contacts } = bodyOf(req)
+    return contacts.length > 500 ? invalid({ contacts: "500 contacts au plus." }) : ok({ object: "import", imported: contacts.length, created: contacts.length - 1, skipped: 0 })
+  },
+  "GET /api/v1/mail/contacts/fields": () => ok({ object: "list", has_more: false, data: [{ key: "entreprise" }, { key: "ville" }] }),
+  "DELETE /api/v1/mail/lists/li_1": () => ok({ object: "list", id: "li_1", deleted: true }),
+  "PATCH /api/v1/mail/broadcasts/bc_1": (req) => ok({ ...BROADCAST, ...bodyOf(req) }),
+  "DELETE /api/v1/mail/broadcasts/bc_1": () => ok({ object: "broadcast", id: "bc_1", deleted: true }),
+  "POST /api/v1/mail/broadcasts/bc_1/duplicate": () => ok({ ...BROADCAST, id: "bc_2", name: "Lettre (copie)" }),
+  "POST /api/v1/mail/broadcasts/bc_1/test": () => ok({ object: "broadcast_test", id: "bc_1", sent: 1 }),
+  "GET /api/v1/mail/account": () => ok(ACCOUNT),
+  "GET /api/v1/mail/keys": () => ok({ object: "list", has_more: false, data: [MAIL_KEY] }),
   "GET /api/v1/status/monitors": () => page(MONITOR),
   "POST /api/v1/status/monitors": (req) => {
     const body = bodyOf(req)

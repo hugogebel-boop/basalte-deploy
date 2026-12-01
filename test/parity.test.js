@@ -162,7 +162,7 @@ describe("confirmations : hors terminal, --yes obligatoire, rien d'envoyé sans 
     for (const args of [["mail", "contacts", "remove", "ct_1"], ["mail", "webhooks", "remove", "wh_1"], ["status", "monitors", "delete", "mon_1"]]) {
       const { code, stdout } = await runCli([...args, "--json"], { env })
       assert.equal(code, 2, args.join(" "))
-      assert.match(onlyJson(stdout).error.message, /Supprimer .* \? Rien ne le rendra\. Confirme avec --yes/)
+      assert.match(onlyJson(stdout).error.message, /Supprimer .* \? C'est sans retour\. Confirme avec --yes/)
     }
     assert.equal(server.calls.length, 0)
   })
