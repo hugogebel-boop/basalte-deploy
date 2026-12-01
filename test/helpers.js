@@ -50,17 +50,18 @@ export async function deployEnv(/** @type {Record<string, string>} */ extra) {
 /**
  * @param {string[]} args
  * @param {{ env: NodeJS.ProcessEnv, input?: string, cwd?: string, bin?: string }} options
- * @returns {Promise<{ code: number | null, stdout: string, stderr: string }>}
+ * @returns {Promise<{ code: number | null, stdout: string, stderr: string, bytes: Buffer }>} `bytes` : stdout tel quel
  */
 export function runCli(args, options) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [options.bin ?? CLI, ...args], { env: options.env, cwd: options.cwd ?? tmpdir() })
-    let stdout = ""
+    /** @type {Buffer[]} */
+    const out = []
     let stderr = ""
-    child.stdout.on("data", (chunk) => (stdout += chunk))
+    child.stdout.on("data", (chunk) => out.push(chunk))
     child.stderr.on("data", (chunk) => (stderr += chunk))
     child.on("error", reject)
-    child.on("close", (code) => resolve({ code, stdout, stderr }))
+    child.on("close", (code) => resolve({ code, stdout: Buffer.concat(out).toString("utf8"), stderr, bytes: Buffer.concat(out) }))
     child.stdin.end(options.input ?? "")
   })
 }

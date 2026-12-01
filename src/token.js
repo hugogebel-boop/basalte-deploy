@@ -68,15 +68,48 @@ export function savedKey(env) {
   return { ...(token ? { token } : {}), ...(module ? { module } : {}) }
 }
 
+/**
+ * Les modules qui ont des clés, dans l'ordre où `org` et `billing` les essaient, avec leur nom affiché.
+ * @type {Record<string, string>}
+ */
+export const KEY_MODULES = { host: "Déploiements", mail: "E-mails", status: "Surveillance", analytics: "Statistiques", docs: "Documentation" }
+
+/** La variable propre d'un module : BASALTE_TOKEN pour Déploiements. @param {string} module */
+export const tokenVariable = (module) => (module === "host" ? "BASALTE_TOKEN" : `BASALTE_${module.toUpperCase()}_TOKEN`)
+
+/**
+ * Une clé par module trouvé, dans l'ordre de `KEY_MODULES` : la variable du module (BASALTE_TOKEN_FILE puis
+ * BASALTE_TOKEN pour Déploiements), sinon la clé de `basalte login` si elle est de ce module (sans module noté : de
+ * Déploiements). Contrairement à `findToken`, BASALTE_TOKEN ne sert pas de repli aux autres modules.
+ * @param {NodeJS.ProcessEnv} env
+ * @returns {{ module: string, token: string, source: string }[]}
+ */
+export function keysByModule(env) {
+  const fromFile = Boolean(env.BASALTE_TOKEN_FILE)
+  const host = tokenOf(env)
+  const saved = savedKey(env)
+  return Object.keys(KEY_MODULES).flatMap((module) => {
+    const own = module === "host" ? host : env[tokenVariable(module)]
+    if (own) return [{ module, token: own, source: module === "host" && fromFile ? "BASALTE_TOKEN_FILE" : tokenVariable(module) }]
+    if (saved?.token && (saved.module ?? "host") === module) return [{ module, token: saved.token, source: authFile(env) }]
+    return []
+  })
+}
+
 /** La clé, ou une erreur d'authentification (code 3). @param {NodeJS.ProcessEnv} env @param {string} [product] */
 export function requireToken(env, product) {
   const found = findToken(env, product)
   if (found) return found
+  throw missingKey(env, product)
+}
+
+/** L'erreur d'une clé absente (code 3), avec la variable à poser. @param {NodeJS.ProcessEnv} env @param {string} [product] */
+export function missingKey(env, product) {
   const variable = product ? `BASALTE_${product.toUpperCase()}_TOKEN ou BASALTE_TOKEN` : "BASALTE_TOKEN"
   const other = savedKey(env)?.module
   const message = other ? `La clé enregistrée est une clé ${other}, pas ${product ?? "host"}.` : "Aucune clé trouvée."
-  throw new BasalteError("auth_missing", message, {
-    remedy: `Pose la clé dans ${variable}, ou connecte-toi : \`basalte login\` (choisis le module ${product ?? "host"}).`,
+  return new BasalteError("auth_missing", message, {
+    remedy: `Pose la clé dans ${variable}, ou connecte-toi : \`basalte login --module ${product ?? "host"}\`.`,
     exit: EXIT.auth,
   })
 }

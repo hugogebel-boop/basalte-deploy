@@ -2,11 +2,10 @@
 // `id`, formes : `shared/host/manage.ts` et `project.ts`). Créer et régler demandent une clé d'accès complet ;
 // supprimer aussi, avec le slug recopié dans `confirm`, comme dans la console.
 
-import { ApiCommand, ProjectCommand, withKeyRemedy } from "../api-command.js"
+import { ApiCommand, ProjectCommand, typedConfirmation, typedOptions, withKeyRemedy } from "../api-command.js"
 import { stringOf } from "../command.js"
 import { EXIT, usageError } from "../errors.js"
 import { defined } from "../options.js"
-import { ask, canAsk, YES } from "../stdin.js"
 
 /**
  * @typedef {{ id: string, name: string, slug: string, framework: string | null, rootDirectory: string | null,
@@ -142,29 +141,33 @@ export class ProjectsDeleteCommand extends ProjectCommand {
       effect: "destructive",
       summary:
         "Supprime le projet, ses déploiements, ses domaines, ses variables et ses clés de dépôt, sans retour possible (DELETE /api/v1/host/projects/{projet}). Dans un terminal, tu recopies le slug ; ailleurs, --yes et --confirm <slug>.",
-      options: { confirm: { type: "string", description: "le slug du projet, recopié (obligatoire hors terminal)" }, yes: YES },
+      options: typedOptions("le slug du projet"),
       examples: ["basalte projects delete --project mon-site", "basalte projects delete --project mon-site --confirm mon-site --yes --json"],
     })
   }
 
   /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
   async run(ctx, values) {
-    let slug = stringOf(values.confirm)
-    if (!(values.yes && slug) && !canAsk(ctx))
-      throw usageError(
-        "Supprimer un projet ne se rattrape pas. Hors terminal, donne --yes et --confirm <slug du projet>.",
-        `basalte ${this.name} --project <projet> --confirm <slug> --yes`,
-      )
-    const client = this.client(ctx, values)
-    if (!(values.yes && slug)) {
-      const project = /** @type {Settings} */ (await client.settings())
-      ctx.output.info(`Supprimer ${project.name} (${project.slug}) : ses déploiements, ses domaines, ses variables et ses clés de dépôt partent avec lui. Rien ne les rendra.`)
-      const answer = await ask(ctx, `Tape le slug du projet pour confirmer (${project.slug}) : `)
-      if (answer !== project.slug) throw usageError("Slug différent : rien n'a changé.", `Relance \`basalte ${this.name}\`.`)
-      slug = answer
-    }
+    /** @type {import("../api.js").Client | undefined} */
+    let client
+    const slug = await typedConfirmation(ctx, values, {
+      command: this.name,
+      what: "un projet",
+      label: "le slug du projet",
+      mismatch: "Slug différent",
+      usage: `basalte ${this.name} --project <projet> --confirm <slug> --yes`,
+      read: async () => {
+        client = this.client(ctx, values)
+        const project = /** @type {Settings} */ (await client.settings())
+        return {
+          expected: project.slug,
+          warning: `Supprimer ${project.name} (${project.slug}) : ses déploiements, ses domaines, ses variables et ses clés de dépôt partent avec lui. Rien ne les rendra.`,
+        }
+      },
+    })
+    client ??= this.client(ctx, values)
     // Le serveur compare `confirm` au slug du projet : un slug faux est refusé, rien n'est supprimé.
-    const done = /** @type {{ id: string, deleted: true }} */ (await withKeyRemedy(client.removeProject(/** @type {string} */ (slug))))
+    const done = /** @type {{ id: string, deleted: true }} */ (await withKeyRemedy(client.removeProject(slug)))
     ctx.output.done(done, `Projet ${slug} supprimé.`)
     return EXIT.ok
   }
