@@ -329,6 +329,10 @@ export const COMMANDS = [
  * `status channels list` en coûterait 280, `status pages get` 398. Ses autres commandes (pages, composants, domaine,
  * abonnés, canaux, alertes entrantes, gestes sur un incident) écrivent, ou lisent des données personnelles (abonnés) ou
  * sans besoin d'agent constaté (contrôles, pannes, clés).
+ * La 0.12.0 n'en ajoute aucun non plus, pour le même plafond. Les lectures les plus utiles à un agent, et leur coût :
+ * `org show` 237 caractères, `analytics sites list` 445, `docs publications` 588, `analytics report` 1 192 (ses
+ * options de période et de filtre). Les ajouter demande de relever le plafond en connaissance de cause (README).
+ * `org members` et `org activity` n'y entreront pas : des adresses e-mail. Les téléchargements écrivent sur le poste.
  * Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
 const MCP_TOOLS = [
