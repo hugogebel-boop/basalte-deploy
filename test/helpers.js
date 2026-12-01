@@ -90,6 +90,12 @@ export async function mailSetup(options) {
   return { server, env: await cleanEnv({ BASALTE_MAIL_TOKEN: KEY, BASALTE_API: server.api }) }
 }
 
+/** Une fausse API et l'environnement qui y mène, la clé dans BASALTE_STATUS_TOKEN. @param {Parameters<typeof fakeApi>[0]} [options] */
+export async function statusSetup(options) {
+  const server = await api(options)
+  return { server, env: await cleanEnv({ BASALTE_STATUS_TOKEN: KEY, BASALTE_API: server.api }) }
+}
+
 /** Les corps JSON des appels `method path`. @param {Awaited<ReturnType<typeof api>>} server @param {string} method @param {string} path */
 export const bodies = (server, method, path) =>
   server.calls.filter((call) => call.method === method && call.path === path).map((call) => JSON.parse(String(call.body) || "{}"))
@@ -99,13 +105,28 @@ export const bodies = (server, method, path) =>
  * demande une clé d'E-mails d'accès complet.
  * @param {string[][]} lines arguments après `mail`
  */
-export async function assertFullKeyRemedy(lines) {
-  const forbidden = { status: 403, json: { type: "https://hgdc.ch/problems/forbidden", title: "Refusé", status: 403, detail: "Cette clé ne fait que l'envoi." } }
-  const { env } = await mailSetup({ override: () => forbidden })
+export const assertFullKeyRemedy = (/** @type {string[][]} */ lines) =>
+  assertKeyRemedy("mail", lines, /clé d'E-mails d'accès complet .* Une clé d'envoi ne fait pas ce geste\./)
+
+/**
+ * Chaque ligne de commande de Surveillance, contre une API qui refuse tout en 403 (clé « Lecture ») : code 3, et le
+ * remède demande une clé « Écriture ».
+ * @param {string[][]} lines arguments après `status`
+ */
+export const assertWriteKeyRemedy = (lines) => assertKeyRemedy("status", lines, /clé de Surveillance « Écriture » .* Une clé « Lecture » ne fait pas ce geste\./)
+
+/**
+ * @param {"mail" | "status"} product
+ * @param {string[][]} lines
+ * @param {RegExp} remedy
+ */
+async function assertKeyRemedy(product, lines, remedy) {
+  const forbidden = { status: 403, json: { type: "https://hgdc.ch/problems/forbidden", title: "Refusé", status: 403, detail: "Cette clé ne fait pas ce geste." } }
+  const { env } = await (product === "mail" ? mailSetup : statusSetup)({ override: () => forbidden })
   for (const args of lines) {
-    const out = await runCli(["mail", ...args, "--json"], { env })
+    const out = await runCli([product, ...args, "--json"], { env })
     assert.equal(out.code, 3, args.join(" "))
-    assert.match(onlyJson(out.stdout).error.remedy, /clé d'E-mails d'accès complet .* Une clé d'envoi ne fait pas ce geste\./, args.join(" "))
+    assert.match(onlyJson(out.stdout).error.remedy, remedy, args.join(" "))
   }
 }
 

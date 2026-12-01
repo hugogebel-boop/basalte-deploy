@@ -75,6 +75,18 @@ import {
   MaintenancesCreateCommand,
   PagesListCommand,
 } from "./commands/status-incidents.js"
+import {
+  ComponentsAddCommand,
+  ComponentsListCommand,
+  ComponentsRemoveCommand,
+  ComponentsUpdateCommand,
+  PagesCreateCommand,
+  pagesDelete,
+  PagesGetCommand,
+  PagesPublishCommand,
+  pagesUnpublish,
+  PagesUpdateCommand,
+} from "./commands/status-pages.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
@@ -170,6 +182,16 @@ export const COMMANDS = [
   new EventsListCommand("maintenances"),
   new MaintenancesCreateCommand(),
   new PagesListCommand(),
+  new PagesGetCommand(),
+  new PagesCreateCommand(),
+  new PagesUpdateCommand(),
+  new PagesPublishCommand(),
+  pagesUnpublish(),
+  pagesDelete(),
+  new ComponentsListCommand(),
+  new ComponentsAddCommand(),
+  new ComponentsUpdateCommand(),
+  new ComponentsRemoveCommand(),
 ]
 
 /**
@@ -275,7 +297,8 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["status monitors", "moniteurs"],
       ["status incidents", "incidents et leurs mises à jour"],
       ["status maintenances", "maintenances"],
-      ["status pages", "pages de statut"],
+      ["status pages", "pages de statut : création, réglages, publication"],
+      ["status components", "composants d'une page"],
     ],
   ],
   [

@@ -10,6 +10,8 @@ const MONITOR_DETAIL = { ...MONITOR, period_seconds: null, grace_seconds: null, 
 const INCIDENT = { id: "inc_1", kind: "incident", title: "Lenteurs", status: "investigating", open: true, severity: "minor", test: false, automatic: false, page_id: "pg_1", page_name: "Statut", affected: [], hidden_affected: 0, excerpt: "Nous regardons.", created_at: "2026-11-30T09:00:00.000Z", updated_at: null, resolved_at: null, scheduled_for: null, scheduled_until: null }
 const INCIDENT_DETAIL = { id: "inc_1", kind: "incident", title: "Lenteurs", status: "investigating", open: true, severity: "minor", test: false, automatic: false, merged_into: null, created_at: "2026-11-30T09:00:00.000Z", resolved_at: null, scheduled_for: null, scheduled_until: null, page: { id: "pg_1", name: "Statut", published: true }, affected: [{ component_id: "cmp_1", name: "Site", status: "degraded_performance" }], hidden_affected: 0, updates: [{ created_at: "2026-11-30T09:00:00.000Z", status: "investigating", body: "Nous regardons.", emailed: false }] }
 const PAGE = { id: "pg_1", name: "Statut", url: "https://status.hgdc.ch/exemple", published: true, subscriptions_enabled: true, hidden_components: 0, components: [{ id: "cmp_1", name: "Site", group: null }] }
+const PAGE_DETAIL = { id: "pg_1", name: "Statut", slug: "exemple", url: "https://status.hgdc.ch/exemple", published: true, subscriptions_enabled: true, website: null, accent_color: "#0f62fe", theme: "system", component_history: "bars_percent", incident_history_layout: "list", incident_history_days: 90, no_incident_message: null, support_url: "mailto:aide@exemple.ch", email_sender_name: null, email_reply_to: null, message_templates: [{ status: "resolved", body: "Tout est rentré dans l'ordre." }], core_project_id: null, custom_domain: { hostname: "status.exemple.ch", status: "pending" }, component_count: 2, created_at: "2026-11-01T10:00:00.000Z" }
+const COMPONENT = { id: "cmp_1", name: "Site", description: null, group: "Services", position: 0, hidden: false, monitor_ids: ["mon_1"] }
 const CONTACT = { object: "contact", id: "ct_1", email: "anne@exemple.ch", first_name: "Anne", last_name: "Martin", unsubscribed: false, status: "subscribed", properties: { entreprise: "Exemple" }, created_at: "2026-11-30T10:00:00.000Z" }
 const LIST = { object: "list", id: "li_1", name: "Clients", contacts_count: 120, created_at: "2026-11-01T10:00:00.000Z" }
 const TEMPLATE = { object: "template", id: "tp_1", name: "Bienvenue", subject: "Bienvenue {{prenom}}", preview_text: null, from: null, reply_to: null, variables: [{ key: "prenom", type: "string", fallback_value: "toi" }], created_at: "2026-11-01T10:00:00.000Z", updated_at: "2026-11-02T10:00:00.000Z" }
@@ -129,6 +131,21 @@ const ROUTES = {
   "POST /api/v1/status/incidents/inc_1/resolve": () => ok({ id: "inc_1", message: "Incident résolu." }),
   "GET /api/v1/status/maintenances": () => page({ ...INCIDENT, id: "inc_3", kind: "maintenance", status: "scheduled", severity: null, title: "Migration" }),
   "POST /api/v1/status/maintenances": () => ok({ id: "inc_3", message: "Maintenance annoncée." }),
+  // Pages et composants (`apiPageSchemas.ts`, `keyPages.ts`).
+  "GET /api/v1/status/pages/pg_1": () => ok(PAGE_DETAIL),
+  "POST /api/v1/status/pages": (req) => {
+    const body = bodyOf(req)
+    if (body.slug === "prise") return { status: 422, json: { type: "https://hgdc.ch/problems/validation_failed", title: "Invalide", status: 422, detail: "Cette adresse est déjà prise, choisis-en une autre." } }
+    return body.name ? ok({ id: "pg_2", message: `Page « ${body.name} » créée (identifiant pg_2), pas encore publiée.` }) : invalid({ name: "Too small: expected string to have >=1 characters" })
+  },
+  "PATCH /api/v1/status/pages/pg_1": (req) => (bodyOf(req).accent_color === "rouge" ? invalid({ accent_color: "Couleur attendue au format #rrggbb." }) : ok({ id: "pg_1", message: "Page « Statut » modifiée." })),
+  "POST /api/v1/status/pages/pg_1/publish": () => ok({ id: "pg_1", message: "Page « Statut » publiée." }),
+  "POST /api/v1/status/pages/pg_1/unpublish": () => ok({ id: "pg_1", message: "Page « Statut » retirée du public." }),
+  "DELETE /api/v1/status/pages/pg_1": () => ok({ id: "pg_1", message: "Page « Statut » supprimée avec ses incidents et ses abonnés." }),
+  "GET /api/v1/status/pages/pg_1/components": () => ok({ data: [COMPONENT, { ...COMPONENT, id: "cmp_2", name: "Ancien", position: 1, hidden: true, group: null, monitor_ids: [] }] }),
+  "POST /api/v1/status/pages/pg_1/components": () => ok({ id: "cmp_3", message: "Composant « Paiement » ajouté (identifiant cmp_3)." }),
+  "PATCH /api/v1/status/pages/pg_1/components/cmp_1": () => ok({ id: "cmp_1", message: "Composant « Site » modifié." }),
+  "DELETE /api/v1/status/pages/pg_1/components/cmp_1": () => ok({ id: "cmp_1", message: "Composant « Site » retiré de la page." }),
   "GET /api/v1/host/projects": () => ok({ data: [{ id: "prj_1", name: "Site", slug: "site", productionDeploymentId: "dpl_1", createdAt: 1 }] }),
 }
 

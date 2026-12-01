@@ -85,6 +85,37 @@ export function readJson(cwd, path) {
   }
 }
 
+/** Option `--from-file` : tout le corps de la requête dans un fichier JSON, complété par les autres options. */
+export const FROM_FILE = /** @type {import("./command.js").OptionSpec} */ ({
+  type: "string",
+  description: "fichier JSON du corps de la requête, tel quel ; les autres options le complètent",
+  mcp: false,
+})
+
+/**
+ * L'objet JSON de `--from-file`, ou `{}` sans l'option.
+ * @param {string} cwd
+ * @param {Values} values
+ * @returns {Record<string, unknown>}
+ */
+export function bodyFromFile(cwd, values) {
+  const file = stringOf(values["from-file"])
+  if (file === undefined) return {}
+  const base = readJson(cwd, file)
+  if (typeof base !== "object" || base === null || Array.isArray(base)) throw usageError(`${file} doit contenir un objet JSON.`)
+  return /** @type {Record<string, unknown>} */ (base)
+}
+
+/**
+ * Un texte qui s'efface : `undefined` sans l'option, `null` pour un texte vide (`--website ""`), sinon le texte.
+ * @param {Values} values
+ * @param {string} name
+ */
+export function clearable(values, name) {
+  const value = stringOf(values[name])
+  return value === "" ? null : value
+}
+
 /** Option `--html-file`, commune à `mail send` et `mail broadcasts create`. */
 export const HTML_FILE = /** @type {import("./command.js").OptionSpec} */ ({
   type: "string",

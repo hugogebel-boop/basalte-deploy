@@ -3,8 +3,7 @@
 
 import { ApiCommand, DeleteCommand, idArg, paging } from "../api-command.js"
 import { stringOf } from "../command.js"
-import { usageError } from "../errors.js"
-import { allOf, defined, intOf, readJson } from "../options.js"
+import { allOf, bodyFromFile, defined, FROM_FILE, intOf } from "../options.js"
 
 /** @template T @typedef {{ data: T[], has_more: boolean, next_cursor: string | null }} Page */
 
@@ -99,7 +98,7 @@ const MONITOR_FIELDS = /** @type {import("../api-command.js").Options} */ ({
   "grace-seconds": { type: "string", description: "heartbeat : tolérance après l'heure attendue, de 60 à 86400" },
   "channel-id": { type: "string", multiple: true, description: "canal d'alerte (identifiant de la console) ; répétable" },
   "external-id": { type: "string", description: "identifiant choisi par ton outil, unique dans l'organisation" },
-  "from-file": { type: "string", description: "fichier JSON du corps de la requête, tel quel ; les autres options le complètent", mcp: false },
+  "from-file": FROM_FILE,
 })
 
 /**
@@ -110,10 +109,7 @@ const MONITOR_FIELDS = /** @type {import("../api-command.js").Options} */ ({
  * @returns {Record<string, unknown>}
  */
 function monitorBody(ctx, values) {
-  const file = stringOf(values["from-file"])
-  const base = file === undefined ? {} : readJson(ctx.cwd, file)
-  if (typeof base !== "object" || base === null || Array.isArray(base)) throw usageError(`${file} doit contenir un objet JSON.`)
-  const body = /** @type {Record<string, unknown>} */ (base)
+  const body = bodyFromFile(ctx.cwd, values)
   const heartbeat = defined({
     period_seconds: intOf(values, "period-seconds"),
     cron: stringOf(values.cron),
@@ -180,8 +176,7 @@ export class MonitorsUpdateCommand extends ApiCommand {
   /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
   async run(ctx, values) {
     const id = this.need(values, "id")
-    const body = monitorBody(ctx, values)
-    if (!Object.keys(body).length) throw usageError("Rien à changer : donne au moins une option.", `Lance \`basalte ${this.name} --help\`.`)
+    const body = this.changes(monitorBody(ctx, values))
     const done = /** @type {Outcome} */ (await this.http(ctx, values)(`/monitors/${encodeURIComponent(id)}`, { method: "PATCH", json: body }))
     ctx.output.done(done, done.message)
     return 0
