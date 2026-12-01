@@ -117,6 +117,30 @@ const PROFILE = {
   updatedAt: 1793430000000,
 }
 const SCHEDULE = { id: "sch_1", subject: "Hébergement", cadenceMonths: 1, issueDay: 1, totalCents: 120000, state: "active", nextIssueAt: 1796022000000, endMonth: null }
+/** La clé de l'appel vue par `GET /api/v1/whoami` (`convex/org/whoami.ts`). */
+export const WHOAMI = {
+  module: "host",
+  organization: { id: "org_1", name: "Acme SA" },
+  key: { name: "Poste de travail", preview: "test-…-key" },
+  scopes: ["host.admin", "org.read", "billing.read"],
+  org_reads: true,
+  billing_reads: true,
+  project: null,
+  expires_at: null,
+}
+/** Une clé de Statistiques ou de Documentation (`ModuleKeyList` de `shared/core/moduleKeys.ts`). */
+const MODULE_KEY = {
+  id: "key_1",
+  name: "Tableau de bord",
+  preview: "test-…-key",
+  access: "write",
+  createdAt: 1793430000000,
+  createdBy: "Ada",
+  orgReads: ["org.read", "billing.read"],
+  expiresAt: null,
+  lastUsedAt: 1793487600000,
+  status: "active",
+}
 const pdf = (/** @type {Buffer} */ bytes, /** @type {string} */ type, /** @type {string} */ name) => ({
   bytes,
   headers: { "content-type": type, "content-disposition": `attachment; filename="${name.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(name)}` },
@@ -167,6 +191,16 @@ const ROUTES = {
   "GET /api/v1/org/billing/contracts/ctr_1": () => ({
     json: { contract: { ...CONTRACT, originalSha256: "a".repeat(64), signedSha256: null }, events: [{ kind: "requested", at: 1793430000000, who: "Équipe HGDC" }] },
   }),
+  // `copy` est obligatoire (422 sans) ; la copie signée n'existe pas encore (404), comme pour un contrat à signer.
+  "GET /api/v1/org/billing/contracts/ctr_1/pdf": (req) => {
+    const copy = req.query.get("copy")
+    if (copy === "original") return pdf(PDF, "application/pdf", "Contrat de service.pdf")
+    if (copy === "signed") return { status: 404, json: { title: "Introuvable", status: 404, detail: "Ce document n'existe pas encore." } }
+    return invalid({ copy: "Choisis original ou signed." })
+  },
+  "GET /api/v1/whoami": () => ({ json: WHOAMI }),
+  "GET /api/v1/analytics/keys": () => ({ json: { data: [MODULE_KEY] } }),
+  "GET /api/v1/docs/keys": () => ({ json: { data: [{ ...MODULE_KEY, orgReads: [], access: "sync" }] } }),
   "GET /api/v1/org/billing/files": () => ({ json: { data: [BILLING_FILE], has_more: false, next_cursor: null } }),
   "GET /api/v1/org/billing/files/fil_1/content": () => pdf(PDF, "application/pdf", BILLING_FILE.name),
   "GET /api/v1/org/billing/profile": () => ({ json: { profile: PROFILE } }),

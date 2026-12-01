@@ -157,7 +157,7 @@ describe("basalte mcp", () => {
     assert.equal(query?.get("limit"), "1")
     const logs = byId(responses, 3).result.content[0].text.split("\n").map((/** @type {string} */ line) => JSON.parse(line))
     assert.equal(logs.at(-1).type, "state")
-    assert.equal(toolJson(byId(responses, 5)).verified, false)
+    assert.equal(toolJson(byId(responses, 5)).keys[0].whoami.organization.name, "Acme SA")
     assert.equal(toolJson(byId(responses, 6)).records[0].type, "TXT")
     assert.ok(!stdout.includes(KEY), "la clé est sortie dans une réponse")
   })
