@@ -132,6 +132,7 @@ import {
 } from "./commands/docs.js"
 import { OrgActivityCommand, OrgMembersCommand, OrgProjectsCommand, OrgShowCommand } from "./commands/org.js"
 import {
+  ContractsDownloadCommand,
   ContractsGetCommand,
   ContractsListCommand,
   FilesDownloadCommand,
@@ -303,6 +304,7 @@ export const COMMANDS = [
   new InvoicesDownloadCommand(),
   new ContractsListCommand(),
   new ContractsGetCommand(),
+  new ContractsDownloadCommand(),
   new FilesListCommand(),
   new FilesDownloadCommand(),
   new ProfileCommand(),

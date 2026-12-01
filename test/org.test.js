@@ -199,6 +199,22 @@ describe("téléchargements de la facturation", () => {
     assert.equal((await runCli(["billing", "invoices", "download", "inv_1", "-o", "-", "--json"], { env })).code, 2)
   })
 
+  it("contrat : l'original par défaut (copy=original), la copie signée avec --signed, « pas encore signé » sur 404", async () => {
+    const { server, env } = await orgSetup({ BASALTE_TOKEN: KEY })
+    const cwd = await mkdtemp(join(tmpdir(), "basalte-contract-"))
+    const first = await runCli(["billing", "contracts", "download", "ctr_1"], { env, cwd })
+    assert.equal(first.code, 0, first.stderr)
+    assert.deepEqual(await readFile(join(cwd, "Contrat de service.pdf")), PDF)
+    assert.equal(server.calls.at(-1)?.query.get("copy"), "original")
+    assert.equal((await runCli(["billing", "contracts", "download", "ctr_1"], { env, cwd })).code, 2, "jamais par-dessus sans --force")
+    const signed = await runCli(["billing", "contracts", "download", "ctr_1", "--signed", "--json"], { env, cwd })
+    assert.equal(signed.code, 4)
+    assert.equal(server.calls.at(-1)?.query.get("copy"), "signed")
+    assert.match(onlyJson(signed.stdout).error.message, /pas encore signé/)
+    const piped = await runCli(["billing", "contracts", "download", "ctr_1", "-o", "-"], { env })
+    assert.deepEqual(piped.bytes, PDF)
+  })
+
   it("fichier déposé : son nom sans dossier (« ../ » retiré)", async () => {
     const { env } = await orgSetup({ BASALTE_TOKEN: KEY })
     const cwd = await mkdtemp(join(tmpdir(), "basalte-file-"))

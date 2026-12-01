@@ -78,7 +78,7 @@ describe("aide", () => {
         "docs projects get", "docs projects create", "docs projects update", "docs projects remove", "docs sync",
         "docs publications", "docs feedback", "docs onboarding step", "docs onboarding finish", "docs keys list", "org show", "org members",
         "org projects", "org activity", "billing invoices list", "billing invoices get", "billing invoices download",
-        "billing contracts list", "billing contracts get", "billing files list", "billing files download", "billing profile",
+        "billing contracts list", "billing contracts get", "billing contracts download", "billing files list", "billing files download", "billing profile",
         "billing schedules", "mcp",
       ],
     )

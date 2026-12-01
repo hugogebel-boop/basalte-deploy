@@ -5,6 +5,7 @@
 // Publier, payer, déposer, supprimer et signer restent dans la console.
 
 import { idArg, OrgCommand, paging } from "../api-command.js"
+import { ApiError } from "../api.js"
 import { stringOf } from "../command.js"
 import { downloadOptions, downloadTarget, saveDownload } from "../download.js"
 import { chf, grouped, zurich, zurichDay } from "../format.js"
@@ -188,6 +189,44 @@ export class ContractsGetCommand extends OrgCommand {
       ],
       events.length ? ["Historique :", ...events] : [],
     )
+    return 0
+  }
+}
+
+export class ContractsDownloadCommand extends OrgCommand {
+  constructor() {
+    super("billing", {
+      name: "billing contracts download",
+      effect: "read",
+      summary: "Télécharge l'original d'un contrat, ou avec --signed sa copie signée, et écrit le chemin du fichier (GET /api/v1/org/billing/contracts/{id}/pdf).",
+      args: idArg("identifiant du contrat (`basalte billing contracts list`)"),
+      options: {
+        signed: { type: "boolean", description: "la copie signée plutôt que l'original" },
+        ...downloadOptions("le nom donné par l'API, tiré du titre du contrat"),
+      },
+      examples: ["basalte billing contracts download <id>", "basalte billing contracts download <id> --signed -o contrat-signe.pdf"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const id = this.need(values, "id")
+    const signed = values.signed === true
+    const target = downloadTarget(ctx, values, { binary: true, stdoutByDefault: false })
+    const path = `/contracts/${encodeURIComponent(id)}/pdf`
+    /** @type {Response} */
+    let response
+    try {
+      response = await this.http(ctx, values)(path, { raw: true, query: { copy: signed ? "signed" : "original" } })
+    } catch (error) {
+      // La copie signée n'existe qu'une fois le contrat signé : l'API répond 404 avant.
+      if (signed && error instanceof ApiError && error.status === 404) {
+        error.message = "Pas de copie signée : le contrat n'est pas encore signé (ou l'identifiant est inconnu)."
+        error.remedy = `L'original se télécharge sans --signed. L'état du contrat : \`basalte billing contracts get ${id}\`.`
+      }
+      throw error
+    }
+    await saveDownload(ctx, values, target, response, `contrat-${id}${signed ? "-signe" : ""}.pdf`)
     return 0
   }
 }
