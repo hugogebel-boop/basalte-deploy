@@ -1,7 +1,10 @@
-// Famille `status`, moniteurs : l'API par clé de Surveillance, `/api/v1/status/monitors` (routes : `convex/status/api.ts`
-// du module, corps : `shared/status/apiSchemas.ts`). Incidents, maintenances et pages : `status-incidents.js`.
+// Famille `status`, moniteurs et clés : l'API par clé de Surveillance, `/api/v1/status/monitors` et `/keys` (routes :
+// `convex/status/api.ts` du module, corps : `shared/status/apiSchemas.ts` et `apiAlertSchemas.ts`). Incidents et
+// maintenances : `status-incidents.js` ; pages et composants : `status-pages.js` ; domaine et abonnés :
+// `status-domain.js` ; canaux et alertes entrantes : `status-alerts.js`.
 
 import { ApiCommand, DeleteCommand, idArg, paging } from "../api-command.js"
+import { isInUse } from "./keys.js"
 import { stringOf } from "../command.js"
 import { allOf, bodyFromFile, defined, FROM_FILE, intOf } from "../options.js"
 
@@ -208,6 +211,97 @@ export class MonitorActionCommand extends ApiCommand {
       await this.http(ctx, values)(`/monitors/${encodeURIComponent(id)}/${this.verb}`, { method: "POST", retry: "always" })
     )
     ctx.output.done(done, done.message)
+    return 0
+  }
+}
+
+/**
+ * @typedef {{ at: string | null, ok: boolean, probe: string, latency_ms: number | null, status_code: number | null,
+ *   error: string | null }} Check
+ * @typedef {{ id: string, started_at: string | null, resolved_at: string | null, cause: string | null,
+ *   confirmed_by: string[], imported_from: string | null }} Outage
+ */
+
+export class MonitorChecksCommand extends ApiCommand {
+  constructor() {
+    super("status", {
+      name: "status monitors checks",
+      effect: "read",
+      summary: "Liste les contrôles d'un moniteur, du plus récent : résultat, sonde, latence, statut HTTP, erreur (GET /api/v1/status/monitors/{id}/checks).",
+      args: MONITOR_ID,
+      options: {
+        result: { type: "string", description: "ok ou fail" },
+        "status-code": { type: "string", description: "seulement ce statut HTTP (100 à 599)" },
+        since: { type: "string", description: "depuis cette date, ISO 8601 avec fuseau ; défaut : tout l'historique gardé" },
+        ...paging("cursor"),
+      },
+      examples: ["basalte status monitors checks <id>", "basalte status monitors checks <id> --result fail --since 2026-11-30T00:00:00+01:00 --json"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const id = this.need(values, "id")
+    const query = { result: stringOf(values.result), status_code: stringOf(values["status-code"]), since: stringOf(values.since), limit: stringOf(values.limit), cursor: stringOf(values.cursor) }
+    const page = /** @type {Page<Check>} */ (await this.http(ctx, values)(`/monitors/${encodeURIComponent(id)}/checks`, { query }))
+    const rows = page.data.map((c) => [
+      c.at ?? "",
+      c.ok ? "ok" : "échec",
+      c.probe,
+      c.latency_ms === null ? "" : `${c.latency_ms} ms`,
+      c.status_code === null ? "" : `HTTP ${c.status_code}`,
+      c.error ?? "",
+    ])
+    ctx.output.list(page, rows, "--cursor")
+    return 0
+  }
+}
+
+export class MonitorOutagesCommand extends ApiCommand {
+  constructor() {
+    super("status", {
+      name: "status monitors outages",
+      effect: "read",
+      summary: "Liste les pannes d'un moniteur, de la plus récente : début, fin, cause, sondes qui l'ont confirmée (GET /api/v1/status/monitors/{id}/outages).",
+      args: MONITOR_ID,
+      options: paging("cursor"),
+      examples: ["basalte status monitors outages <id>", "basalte status monitors outages <id> --limit 100 --json"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const id = this.need(values, "id")
+    const query = { limit: stringOf(values.limit), cursor: stringOf(values.cursor) }
+    const page = /** @type {Page<Outage>} */ (await this.http(ctx, values)(`/monitors/${encodeURIComponent(id)}/outages`, { query }))
+    const rows = page.data.map((o) => [o.id, o.started_at ?? "", o.resolved_at ?? "en cours", o.cause ?? "", o.confirmed_by.join(","), o.imported_from ? `importée de ${o.imported_from}` : ""])
+    ctx.output.list(page, rows, "--cursor")
+    return 0
+  }
+}
+
+/**
+ * @typedef {{ id: string, name: string, preview: string, scopes: string[], status: string, created_at: string | null,
+ *   created_by: string, expires_at: string | null, last_used_at: string | null }} StatusKey
+ */
+
+export class StatusKeysListCommand extends ApiCommand {
+  constructor() {
+    super("status", {
+      name: "status keys list",
+      effect: "read",
+      summary:
+        "Liste les clés d'API de Surveillance de l'organisation : aperçu, état, nom, portées, dernier usage ; « en usage » marque la clé de l'appel. Clé « Écriture » (GET /api/v1/status/keys).",
+      examples: ["basalte status keys list", "basalte status keys list --json"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const { token } = this.access(ctx, values)
+    const page = /** @type {{ data: StatusKey[] }} */ (await this.http(ctx, values)("/keys"))
+    const rows = page.data.map((k) => [k.id, k.preview, k.status, k.name, k.scopes.join(","), (k.last_used_at ?? "").slice(0, 10), isInUse(k.preview, token) ? "en usage" : ""])
+    ctx.output.list(page, rows, "")
     return 0
   }
 }

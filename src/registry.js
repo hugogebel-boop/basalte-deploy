@@ -61,15 +61,23 @@ import {
 import {
   MonitorActionCommand,
   MonitorsCreateCommand,
+  MonitorChecksCommand,
   monitorsDelete,
   MonitorsGetCommand,
   MonitorsListCommand,
+  MonitorOutagesCommand,
   MonitorsUpdateCommand,
+  StatusKeysListCommand,
 } from "./commands/status.js"
 import {
   EventsListCommand,
   IncidentsCreateCommand,
+  incidentsDelete,
+  IncidentsEditUpdateCommand,
   IncidentsGetCommand,
+  IncidentsMergeCommand,
+  IncidentsRenameCommand,
+  IncidentsTakeOverCommand,
   IncidentsResolveCommand,
   IncidentsUpdateCommand,
   MaintenancesCreateCommand,
@@ -195,11 +203,18 @@ export const COMMANDS = [
   monitorsDelete(),
   new MonitorActionCommand("pause", "Met un moniteur en pause : plus de contrôle ni d'alerte"),
   new MonitorActionCommand("resume", "Reprend la surveillance d'un moniteur en pause"),
+  new MonitorChecksCommand(),
+  new MonitorOutagesCommand(),
   new EventsListCommand("incidents"),
   new IncidentsGetCommand(),
   new IncidentsCreateCommand(),
   new IncidentsUpdateCommand(),
   new IncidentsResolveCommand(),
+  new IncidentsRenameCommand(),
+  new IncidentsEditUpdateCommand(),
+  new IncidentsTakeOverCommand(),
+  new IncidentsMergeCommand(),
+  incidentsDelete(),
   new EventsListCommand("maintenances"),
   new MaintenancesCreateCommand(),
   new PagesListCommand(),
@@ -230,6 +245,7 @@ export const COMMANDS = [
   new InboundUpdateCommand(),
   new InboundRotateCommand(),
   inboundRemove(),
+  new StatusKeysListCommand(),
 ]
 
 /**
@@ -332,8 +348,8 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
   [
     "Surveillance",
     [
-      ["status monitors", "moniteurs"],
-      ["status incidents", "incidents et leurs mises à jour"],
+      ["status monitors", "moniteurs, leurs contrôles et leurs pannes"],
+      ["status incidents", "incidents et leurs mises à jour, fusion, suppression"],
       ["status maintenances", "maintenances"],
       ["status pages", "pages de statut : création, réglages, publication"],
       ["status pages domain", "domaine propre d'une page et enregistrements DNS"],
@@ -341,6 +357,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["status subscribers", "abonnés d'une page"],
       ["status channels", "canaux d'alerte et leurs envois"],
       ["status inbound", "alertes entrantes (format générique)"],
+      ["status keys", "clés d'API de Surveillance, en lecture"],
     ],
   ],
   [

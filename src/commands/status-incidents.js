@@ -1,8 +1,9 @@
 // Famille `status`, pages, incidents et maintenances : `/api/v1/status/pages`, `/incidents`, `/maintenances` (routes :
-// `convex/status/api.ts` du module, corps : `shared/status/apiSchemas.ts`). Un incident se déclare et se suit en
-// public : avec `--notify`, les abonnés de la page reçoivent un e-mail, d'où la confirmation (ou `--yes`).
+// `convex/status/api.ts` du module, corps : `shared/status/apiSchemas.ts` et `apiAlertSchemas.ts`). Un incident se
+// déclare et se suit en public : avec `--notify`, les abonnés de la page reçoivent un e-mail, d'où la confirmation (ou
+// `--yes`). Suivent les gestes de la console : renommer, corriger une mise à jour, prendre en main, fusionner, supprimer.
 
-import { ApiCommand, idArg, paging } from "../api-command.js"
+import { ApiCommand, DeleteCommand, idArg, paging } from "../api-command.js"
 import { stringOf } from "../command.js"
 import { confirm, YES } from "../stdin.js"
 import { defined, pairsOf } from "../options.js"
@@ -13,7 +14,7 @@ import { defined, pairsOf } from "../options.js"
  *   test: boolean, created_at: string | null, resolved_at: string | null, scheduled_for: string | null,
  *   scheduled_until: string | null, page: { id: string, name: string } | null,
  *   affected: { component_id: string, name: string, status: string }[],
- *   updates: { created_at: string | null, status: string, body: string, emailed: boolean }[] }} IncidentDetail
+ *   updates: { id: string, created_at: string | null, status: string, body: string, emailed: boolean }[] }} IncidentDetail
  * @typedef {{ id: string | null, message: string }} Outcome
  */
 
@@ -81,7 +82,8 @@ export class IncidentsGetCommand extends ApiCommand {
   async run(ctx, values) {
     const id = this.need(values, "id")
     const i = /** @type {IncidentDetail} */ (await this.http(ctx, values)(`/incidents/${encodeURIComponent(id)}`))
-    const updates = i.updates.map((u) => `${u.created_at ?? ""}  ${u.status}${u.emailed ? " (e-mail)" : ""}\n  ${u.body}`)
+    // L'identifiant d'une mise à jour sert à `status incidents edit-update`.
+    const updates = i.updates.map((u) => `${u.created_at ?? ""}  ${u.status}${u.emailed ? " (e-mail)" : ""}  ${u.id}\n  ${u.body}`)
     ctx.output.fields(
       i,
       [
@@ -263,3 +265,98 @@ export class MaintenancesCreateCommand extends ApiCommand {
     return publish(this, ctx, values, "/maintenances", body)
   }
 }
+
+/** Le chemin d'un incident. @param {string} id */
+const incidentPath = (id) => `/incidents/${encodeURIComponent(id)}`
+
+export class IncidentsRenameCommand extends ApiCommand {
+  constructor() {
+    super("status", {
+      name: "status incidents rename",
+      effect: "write",
+      summary: "Change le titre d'un incident ou d'une maintenance, sans prévenir les abonnés (PATCH /api/v1/status/incidents/{id}).",
+      args: INCIDENT_ID,
+      options: { title: { type: "string", description: "nouveau titre, 120 caractères au plus" } },
+      examples: ['basalte status incidents rename <id> --title "Paiements lents"'],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const id = this.need(values, "id")
+    const body = { title: this.need(values, "title") }
+    const done = /** @type {Outcome} */ (await this.http(ctx, values)(incidentPath(id), { method: "PATCH", json: body }))
+    ctx.output.done(done, done.message)
+    return 0
+  }
+}
+
+export class IncidentsEditUpdateCommand extends ApiCommand {
+  constructor() {
+    super("status", {
+      name: "status incidents edit-update",
+      effect: "write",
+      summary:
+        "Corrige le texte d'une mise à jour publiée ; la page affiche « Modifié le … », sans e-mail (PATCH /api/v1/status/incidents/{id}/updates/{update-id}).",
+      args: [...INCIDENT_ID, { name: "update-id", description: "identifiant de la mise à jour (`basalte status incidents get <id>`)" }],
+      options: { body: BODY },
+      examples: ['basalte status incidents edit-update <id> <update-id> --body "Cause trouvée : un certificat expiré."'],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const [id, update] = [this.need(values, "id"), this.need(values, "update-id")]
+    const body = { body: this.need(values, "body") }
+    const done = /** @type {Outcome} */ (await this.http(ctx, values)(`${incidentPath(id)}/updates/${encodeURIComponent(update)}`, { method: "PATCH", json: body }))
+    ctx.output.done(done, done.message)
+    return 0
+  }
+}
+
+export class IncidentsTakeOverCommand extends ApiCommand {
+  constructor() {
+    super("status", {
+      name: "status incidents take-over",
+      effect: "write",
+      summary: "Prend en main un incident ouvert seul par Surveillance : il n'avance plus de lui-même (POST /api/v1/status/incidents/{id}/take-over).",
+      args: INCIDENT_ID,
+      examples: ["basalte status incidents take-over <id>", "basalte status incidents take-over <id> --json"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const id = this.need(values, "id")
+    const done = /** @type {Outcome} */ (await this.http(ctx, values)(`${incidentPath(id)}/take-over`, { method: "POST", retry: "refused" }))
+    ctx.output.done(done, done.message)
+    return 0
+  }
+}
+
+export class IncidentsMergeCommand extends ApiCommand {
+  constructor() {
+    super("status", {
+      name: "status incidents merge",
+      effect: "destructive",
+      summary: "Fond un incident dans un autre, qui seul reste (POST /api/v1/status/incidents/{into}/merge, avec absorbed_id).",
+      args: idArg("identifiant de l'incident à fondre, qui disparaît (`basalte status incidents list`)"),
+      options: { into: { type: "string", description: "identifiant de l'incident qui reste et reçoit l'autre" }, yes: YES },
+      examples: ["basalte status incidents merge <id> --into <autre>", "basalte status incidents merge <id> --into <autre> --yes --json"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const [id, into] = [this.need(values, "id"), this.need(values, "into")]
+    const http = this.http(ctx, values)
+    await confirm(ctx, values, `Fondre l'incident ${id} dans ${into} ? Seul ${into} restera, c'est sans retour.`, this.name)
+    // Rejouée après une panne, la fusion répondrait que l'incident fondu n'existe plus : seul un 429 se rejoue.
+    const done = /** @type {Outcome} */ (await http(`${incidentPath(into)}/merge`, { method: "POST", json: { absorbed_id: id }, retry: "refused" }))
+    ctx.output.done(done, done.message)
+    return 0
+  }
+}
+
+export const incidentsDelete = () =>
+  new DeleteCommand("status", { name: "status incidents delete", path: "/incidents", what: "l'incident", list: "status incidents list" })
