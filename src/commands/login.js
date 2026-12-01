@@ -148,8 +148,11 @@ export class LogoutCommand extends Command {
     const revoked = outcome === "revoked" || outcome === "invalid"
     const still = env.BASALTE_TOKEN ? " BASALTE_TOKEN reste posée dans l'environnement." : ""
     const data = { removed, revoked }
+    const personal = Boolean(saved?.token && isPersonal(saved.token))
     if (outcome === "unknown") {
-      const where = `app.hgdc.ch, page « Clés d'API » du module ${KEY_MODULES[saved?.module ?? ""] ?? "de la clé"}`
+      const where = personal
+        ? "app.hgdc.ch, ton compte, page Appareils, carte « CLI connectées »"
+        : `app.hgdc.ch, page « Clés d'API » du module ${KEY_MODULES[saved?.module ?? ""] ?? "de la clé"}`
       const message = `Clé retirée de ce poste, mais toujours active : l'API n'a pas pu la révoquer. Révoque-la dans l'application (${where}).${still}`
       if (output.json) output.result(data)
       else output.info(output.paint("33", message))
@@ -157,7 +160,9 @@ export class LogoutCommand extends Command {
     }
     const message =
       outcome === "revoked"
-        ? "Clé révoquée et retirée de ce poste."
+        ? personal
+          ? "Jeton personnel révoqué dans toutes tes organisations, et retiré de ce poste."
+          : "Clé révoquée et retirée de ce poste."
         : outcome === "invalid"
           ? "La clé n'était déjà plus valable. Retirée de ce poste."
           : removed
