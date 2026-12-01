@@ -67,6 +67,7 @@ export class LoginCommand extends Command {
     const api = stringOf(values.api) ?? env.BASALTE_API ?? DEFAULT_API
     const grant = await deviceLogin({
       api,
+      personal: !expected,
       trace: output.trace,
       onCode: (start) => {
         const complete = start.verification_uri_complete ?? start.verification_uri
