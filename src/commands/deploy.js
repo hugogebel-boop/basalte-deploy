@@ -2,6 +2,7 @@ import { appendFileSync } from "node:fs"
 import { resolve } from "node:path"
 
 import { createClient, DEFAULT_API } from "../api.js"
+import { organizationOf } from "../api-command.js"
 import { Command, stringOf } from "../command.js"
 import { deploy } from "../deploy.js"
 import { resolveProject } from "../link.js"
@@ -20,6 +21,7 @@ export class DeployCommand extends Command {
         branch: { type: "string", description: "branche montrée dans la console (défaut : GitHub Actions, puis Git)", env: "BASALTE_BRANCH" },
         cwd: { type: "string", description: "dossier du projet, celui qui contient package.json (défaut : .)" },
         api: { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "BASALTE_API" },
+        org: { type: "string", description: "organisation d'un jeton personnel (défaut : BASALTE_ORG, le lien du dossier, puis `basalte switch`)", env: "BASALTE_ORG" },
       },
       examples: ["basalte deploy --project mon-site", "basalte deploy --project mon-site --prod --json"],
     })
@@ -40,7 +42,7 @@ export class DeployCommand extends Command {
 
     const branch = stringOf(values.branch)
     const result = await deploy({
-      client: createClient({ api, token, project, trace: output.trace }),
+      client: createClient({ api, token, project, trace: output.trace, ...organizationOf({ ...ctx, cwd: root }, values, token) }),
       root,
       production: values.prod === true,
       meta: metaOf(branch ? { ...env, BASALTE_BRANCH: branch } : env, root),

@@ -68,26 +68,37 @@ npm i -g basalte          # la commande basalte, partout
 basalte login
 ```
 
-La CLI affiche un code et ouvre `https://app.hgdc.ch/appareil` (`--no-browser` pour seulement l'afficher). Dans
-l'application, tu recopies le code, choisis l'organisation, le module (Déploiements, E-mails, Surveillance, Statistiques
-ou Documentation), l'accès et la durée (30, 90 ou 365 jours), puis tu autorises. La CLI reçoit une clé d'API du module,
-une seule fois, et l'enregistre dans `~/.config/basalte/auth.json` (lisible par toi seul) avec son module. Elle ne
-reçoit jamais de session. La clé se retrouve dans les clés d'API du module, sous le nom « CLI basalte », où elle se
-révoque.
+La CLI affiche un code et ouvre `https://app.hgdc.ch/appareil` (`--no-browser` pour seulement l'afficher). Tu
+recopies le code, puis tu autorises (l'application peut te redemander ton mot de passe). La CLI reçoit un **jeton
+personnel** (`hgdc_pat_…`), une seule fois, et l'enregistre dans `~/.config/basalte/auth.json` (lisible par toi seul).
+Il vaut pour toutes les organisations dont tu es admin, avec tes droits, pendant 90 jours renouvelés à chaque usage. Il
+se retire par `basalte logout`, ou dans ton compte, page Appareils, carte « CLI connectées ».
+
+L'organisation se choisit à chaque commande, dans cet ordre : `--org <slug>`, `BASALTE_ORG`, l'organisation du dossier
+(notée par `basalte link`), puis celle par défaut :
+
+```sh
+basalte orgs                 # tes organisations, la marque * est celle par défaut
+basalte switch kfisa         # l'organisation par défaut
+basalte status monitors list --org hgdc
+```
+
+Avec une seule organisation où tu es admin, `basalte login` la choisit d'office.
+
+### Clé d'un seul module (CI)
 
 ```sh
 basalte login --module analytics
 ```
 
-Le module se choisit dans l'application : `--module` le rappelle à l'écran, puis vérifie la clé reçue. Une clé d'un
-autre module est révoquée tout de suite, et rien n'est enregistré (code 3). Avec `--token-stdin`, `--module` note le
-module de la clé collée. Le fichier ne garde qu'une clé : se connecter à un autre module remplace la précédente. Pour
-travailler avec plusieurs modules, pose les autres clés dans leurs variables (voir [Clé](#clé)).
+Avec `--module`, la page propose l'ancienne clé d'API : une organisation, un module (Déploiements, E-mails,
+Surveillance, Statistiques ou Documentation), un accès et une durée (30, 90 ou 365 jours). La clé se retrouve dans les
+clés d'API du module, sous le nom « CLI basalte », où elle se révoque. Une clé d'un autre module est révoquée tout de
+suite, et rien n'est enregistré (code 3). Avec `--token-stdin`, `--module` note le module de la clé collée. Pour la CI,
+c'est cette clé qu'il faut : elle ne vaut que pour son organisation et son module.
 
 Avec l'accès complet d'un module, la page propose deux cases, décochées par défaut : « Lire l'organisation » (pour
-`basalte org`) et « Lire la facturation » (pour `basalte billing`). Une clé ne lit l'organisation ou les factures que si
-tu les as cochées. Les clés créées avant ces cases ne les ont pas : reconnecte-toi pour en avoir une. Elles existent
-aussi dans la fenêtre de création d'une clé de chaque console.
+`basalte org`) et « Lire la facturation » (pour `basalte billing`). Un jeton personnel les a toujours.
 
 Hors terminal (CI, agent), `basalte login` refuse : donne la clé par `BASALTE_TOKEN`, ou par l'entrée standard avec
 `basalte login --token-stdin`.

@@ -57,7 +57,8 @@ export class ApiError extends BasalteError {
  *
  * @typedef {{ api?: string, token: string, attempts?: number, sleep?: (ms: number) => Promise<void>,
  *   random?: () => number, fetch?: typeof fetch, userAgent?: string, timeoutMs?: number,
- *   trace?: (line: string) => void }} HttpOptions `trace` : reçoit une ligne par appel (`--debug`)
+ *   trace?: (line: string) => void, organization?: string }} HttpOptions `trace` : reçoit une ligne par appel
+ *   (`--debug`) ; `organization` : celle d'un jeton personnel, envoyée dans l'en-tête Basalte-Organization
  * @typedef {HttpOptions & { project: string }} ClientOptions
  */
 
@@ -137,6 +138,7 @@ export function createHttp(options) {
     for (const [key, value] of Object.entries(request.query ?? {})) if (value !== undefined) url.searchParams.set(key, value)
     /** @type {Record<string, string>} */
     const headers = { ...request.headers, authorization: `Bearer ${options.token}`, "user-agent": options.userAgent ?? "basalte-deploy" }
+    if (options.organization) headers["basalte-organization"] = options.organization
     let body = request.body
     if (request.json !== undefined) {
       headers["content-type"] = "application/json"

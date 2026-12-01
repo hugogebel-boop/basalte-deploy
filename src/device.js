@@ -16,7 +16,7 @@ const REQUEST_TIMEOUT_MS = 30_000
 /**
  * @typedef {{ device_code: string, user_code: string, verification_uri: string, verification_uri_complete?: string,
  *   expires_in: number, interval?: number }} DeviceStart
- * @typedef {{ token: string, module: string, organizationId?: string, organizationName?: string }} DeviceGrant
+ * @typedef {{ token: string, module: string, kind?: string, organizationId?: string, organizationName?: string }} DeviceGrant
  * @typedef {{ api: string, fetch?: typeof fetch, sleep?: (ms: number) => Promise<void>, now?: () => number,
  *   onCode: (start: DeviceStart) => void, userAgent?: string, trace?: (line: string) => void }} DeviceOptions
  */
@@ -104,9 +104,11 @@ export async function deviceLogin(options) {
       const text = (/** @type {unknown} */ value) => (typeof value === "string" && value ? value : undefined)
       const organizationId = text(info.organization_id)
       const organizationName = text(info.organization_name)
+      const kind = text(info.kind)
       return {
         token: body.access_token,
         module: text(info.module) ?? "",
+        ...(kind ? { kind } : {}),
         ...(organizationId ? { organizationId } : {}),
         ...(organizationName ? { organizationName } : {}),
       }
