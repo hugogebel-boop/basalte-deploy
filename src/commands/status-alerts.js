@@ -17,7 +17,7 @@ import { zurich } from "../format.js"
  *   signed: boolean, monitor_count: number }} Channel
  * @typedef {{ id: string, event: string, title: string, status: string, attempts: number, created_at: string | null,
  *   sent_at: string | null, last_error: string | null }} Delivery
- * @typedef {{ id: string, name: string, status: string, trial: boolean, signed: boolean, level: string,
+ * @typedef {{ id: string, name: string, status: string, format?: string, trial: boolean, signed: boolean, level: string,
  *   min_duration_seconds: number, channel_ids: string[] }} Inbound
  * @typedef {Inbound & { open_alerts: { title: string, first_at: string | null, last_at: string | null }[],
  *   messages: { at: string | null, http_status: number, outcome: string, reason: string | null, firing: number,
@@ -227,6 +227,7 @@ export class InboundGetCommand extends ApiCommand {
         ["Identifiant", i.id],
         ["Nom", i.name],
         ["État", i.status],
+        ["Format", i.format === "glitchtip" ? "GlitchTip" : i.format === "generic" ? "générique" : i.format],
         ["Mode", i.trial ? "essai : n'ouvre pas de panne" : "en service"],
         ["Signature", i.signed ? "oui" : "non"],
         ["Niveau", i.level],
@@ -251,13 +252,14 @@ export class InboundAddCommand extends ApiCommand {
       summary: "Crée une alerte entrante, en essai, et écrit son adresse (et son secret avec --signed), montrés cette fois seulement (POST /api/v1/status/inbound).",
       options: {
         name: { type: "string", description: "nom, 100 caractères au plus" },
+        format: { type: "string", description: "format des messages reçus : generic (défaut) ou glitchtip, qui ne signe pas" },
         "channel-id": CHANNEL,
         signed: { type: "boolean", description: "tire un secret Standard Webhooks (whsec_…) pour signer les messages" },
         level: LEVEL,
         "min-duration-seconds": MIN_DURATION,
         "core-project-id": { type: "string", description: "projet de Basalte auquel relier l'alerte" },
       },
-      examples: ["basalte status inbound add --name Grafana --signed", "basalte status inbound add --name Outil --level degraded_performance --channel-id <canal> --json"],
+      examples: ["basalte status inbound add --name Grafana --signed", "basalte status inbound add --name Erreurs --format glitchtip", "basalte status inbound add --name Outil --level degraded_performance --channel-id <canal> --json"],
     })
   }
 
@@ -266,6 +268,7 @@ export class InboundAddCommand extends ApiCommand {
     const body = {
       name: this.need(values, "name"),
       ...defined({
+        format: stringOf(values.format),
         channel_ids: allOf(values, "channel-id"),
         signed: values.signed ? true : undefined,
         level: stringOf(values.level),

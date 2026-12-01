@@ -23,11 +23,11 @@ const CASES = [
   { args: ["status", "channels", "remove", "ch_1", "--yes"], path: `${CHANNELS}/ch_1`, text: /^$/, json: json({ id: "ch_1" }), usage: ["status", "channels", "remove", "--yes"] },
   { args: ["status", "channels", "test", "ch_1"], path: [CHANNELS, `${CHANNELS}/ch_1/test`], text: /^$/, json: json({ id: "ch_1" }), usage: ["status", "channels", "test"] },
   { args: ["status", "channels", "deliveries", "ch_1"], path: `${CHANNELS}/ch_1/deliveries`, text: /^dl_1 +2026-11-30 10:00 +failed +monitor\.down +3 essais +Réponse 500 +Site en panne\n$/, json: json({ next_cursor: "c2" }), usage: ["status", "channels", "deliveries", "ch_1", "--cursor"] },
-  { args: ["status", "inbound", "list"], path: INBOUND, text: /^in_1 +up +essai +signée +degraded_performance +60 s +Grafana prod\n$/, json: json({ data: [{ id: "in_1", name: "Grafana prod", status: "up", trial: true, signed: true, level: "degraded_performance", min_duration_seconds: 60, channel_ids: ["ch_1"] }] }), usage: ["status", "inbound", "list", "--limit", "2"] },
+  { args: ["status", "inbound", "list"], path: INBOUND, text: /^in_1 +up +essai +signée +degraded_performance +60 s +Grafana prod\n$/, json: json({ data: [{ id: "in_1", name: "Grafana prod", status: "up", format: "generic", trial: true, signed: true, level: "degraded_performance", min_duration_seconds: 60, channel_ids: ["ch_1"] }] }), usage: ["status", "inbound", "list", "--limit", "2"] },
   {
     args: ["status", "inbound", "get", "in_1"],
     path: `${INBOUND}/in_1`,
-    text: /^Identifiant +: in_1\n[\s\S]*Mode +: essai : n'ouvre pas de panne\n[\s\S]*Canaux +: ch_1\n\nEn cours depuis 2026-11-30 10:00 : CPU haut\n2026-11-30 10:00 {2}HTTP 202 {2}trial {2}1 en alerte, 0 résolues {2}CPU haut\n$/,
+    text: /^Identifiant +: in_1\n[\s\S]*Format +: générique\nMode +: essai : n'ouvre pas de panne\n[\s\S]*Canaux +: ch_1\n\nEn cours depuis 2026-11-30 10:00 : CPU haut\n2026-11-30 10:00 {2}HTTP 202 {2}trial {2}1 en alerte, 0 résolues {2}CPU haut\n$/,
     json: json({ level: "degraded_performance" }),
     usage: ["status", "inbound", "get"],
   },
@@ -99,6 +99,13 @@ describe("status channels test", () => {
 })
 
 describe("status inbound", () => {
+  it("add --format glitchtip : le format part dans le corps ; absent, le serveur prend le générique", async () => {
+    const { server, env } = await statusSetup()
+    const out = await runCli(["status", "inbound", "add", "--name", "Erreurs", "--format", "glitchtip"], { env })
+    assert.equal(out.code, 0, out.stderr)
+    assert.deepEqual(bodies(server, "POST", INBOUND), [{ name: "Erreurs", format: "glitchtip" }])
+  })
+
   it("add --signed : l'adresse puis le secret sur stdout, une fois, jamais dans --debug", async () => {
     const { server, env } = await statusSetup()
     const out = await runCli(["status", "inbound", "add", "--name", "Grafana", "--signed", "--level", "degraded_performance", "--min-duration-seconds", "120", "--channel-id", "ch_1", "--debug"], { env })
