@@ -116,6 +116,32 @@ import {
   InboundRotateCommand,
   InboundUpdateCommand,
 } from "./commands/status-alerts.js"
+import { SitesAddCommand, SitesGetCommand, SitesListCommand, SitesRemoveCommand, SitesRetryCommand, SitesSnippetCommand, SitesUpdateCommand } from "./commands/analytics.js"
+import { ExportCommand, RealtimeCommand, ReportCommand } from "./commands/analytics-report.js"
+import {
+  DocsCreateCommand,
+  DocsFeedbackCommand,
+  DocsGetCommand,
+  DocsListCommand,
+  DocsPublicationsCommand,
+  DocsRemoveCommand,
+  DocsSyncCommand,
+  DocsUpdateCommand,
+  OnboardingFinishCommand,
+  OnboardingStepCommand,
+} from "./commands/docs.js"
+import { OrgActivityCommand, OrgMembersCommand, OrgProjectsCommand, OrgShowCommand } from "./commands/org.js"
+import {
+  ContractsGetCommand,
+  ContractsListCommand,
+  FilesDownloadCommand,
+  FilesListCommand,
+  InvoicesDownloadCommand,
+  InvoicesGetCommand,
+  InvoicesListCommand,
+  ProfileCommand,
+  SchedulesCommand,
+} from "./commands/billing.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
@@ -246,6 +272,39 @@ export const COMMANDS = [
   new InboundRotateCommand(),
   inboundRemove(),
   new StatusKeysListCommand(),
+  new SitesListCommand(),
+  new SitesGetCommand(),
+  new SitesAddCommand(),
+  new SitesUpdateCommand(),
+  new SitesRetryCommand(),
+  new SitesSnippetCommand(),
+  new SitesRemoveCommand(),
+  new ReportCommand(),
+  new RealtimeCommand(),
+  new ExportCommand(),
+  new DocsListCommand(),
+  new DocsGetCommand(),
+  new DocsCreateCommand(),
+  new DocsUpdateCommand(),
+  new DocsRemoveCommand(),
+  new DocsSyncCommand(),
+  new DocsPublicationsCommand(),
+  new DocsFeedbackCommand(),
+  new OnboardingStepCommand(),
+  new OnboardingFinishCommand(),
+  new OrgShowCommand(),
+  new OrgMembersCommand(),
+  new OrgProjectsCommand(),
+  new OrgActivityCommand(),
+  new InvoicesListCommand(),
+  new InvoicesGetCommand(),
+  new InvoicesDownloadCommand(),
+  new ContractsListCommand(),
+  new ContractsGetCommand(),
+  new FilesListCommand(),
+  new FilesDownloadCommand(),
+  new ProfileCommand(),
+  new SchedulesCommand(),
 ]
 
 /**
@@ -270,6 +329,10 @@ export const COMMANDS = [
  * `status channels list` en coûterait 280, `status pages get` 398. Ses autres commandes (pages, composants, domaine,
  * abonnés, canaux, alertes entrantes, gestes sur un incident) écrivent, ou lisent des données personnelles (abonnés) ou
  * sans besoin d'agent constaté (contrôles, pannes, clés).
+ * La 0.12.0 n'en ajoute aucun non plus, pour le même plafond. Les lectures les plus utiles à un agent, et leur coût :
+ * `org show` 237 caractères, `analytics sites list` 445, `docs publications` 588, `analytics report` 1 192 (ses
+ * options de période et de filtre). Les ajouter demande de relever le plafond en connaissance de cause (README).
+ * `org members` et `org activity` n'y entreront pas : des adresses e-mail. Les téléchargements écrivent sur le poste.
  * Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
 const MCP_TOOLS = [
@@ -365,6 +428,31 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
     ],
   ],
   [
+    "Statistiques",
+    [
+      ["analytics sites", "sites suivis, réglages, balise à coller"],
+      ["analytics", "tableau de bord, visiteurs en ce moment, export CSV"],
+    ],
+  ],
+  [
+    "Documentation",
+    [
+      ["docs projects", "docs : création, réglages, suppression"],
+      ["docs", "synchronisation, publications, retours des lecteurs"],
+      ["docs onboarding", "mise en route d'une doc"],
+    ],
+  ],
+  [
+    "Organisation et facturation, en lecture",
+    [
+      ["org", "organisation, membres, projets, journal"],
+      ["billing invoices", "factures et leur PDF"],
+      ["billing contracts", "contrats et leur signature"],
+      ["billing files", "fichiers de l'onglet Fichiers"],
+      ["billing", "profil de facturation, abonnements"],
+    ],
+  ],
+  [
     "Clé, dossier et agent",
     [
       ["whoami", "la clé utilisée"],
@@ -391,7 +479,8 @@ function verbsOf(family) {
 
 const KEY_HELP = [
   "Clé : BASALTE_TOKEN, BASALTE_TOKEN_FILE, ou le fichier écrit par `basalte login`. Jamais en option.",
-  "Les commandes mail et status lisent d'abord BASALTE_MAIL_TOKEN et BASALTE_STATUS_TOKEN.",
+  "Les commandes mail, status, analytics et docs lisent d'abord BASALTE_MAIL_TOKEN, BASALTE_STATUS_TOKEN,",
+  "BASALTE_ANALYTICS_TOKEN et BASALTE_DOCS_TOKEN. org et billing essaient chaque clé trouvée (--module : une seule).",
   "Projet : --project, sinon BASALTE_PROJECT, sinon le .basalte/project.json le plus proche (`basalte link`).",
 ].join("\n")
 
@@ -458,6 +547,6 @@ export function describeAll() {
     version: VERSION,
     commands: COMMANDS.map((command) => command.describe()),
     exitCodes: EXIT_HELP.map(([code, meaning]) => ({ code, meaning })),
-    env: ["BASALTE_TOKEN", "BASALTE_TOKEN_FILE", "BASALTE_MAIL_TOKEN", "BASALTE_STATUS_TOKEN", "BASALTE_PROJECT", "BASALTE_API", "BASALTE_BRANCH", "BASALTE_DEBUG", "XDG_CONFIG_HOME", "NO_COLOR"],
+    env: ["BASALTE_TOKEN", "BASALTE_TOKEN_FILE", "BASALTE_MAIL_TOKEN", "BASALTE_STATUS_TOKEN", "BASALTE_ANALYTICS_TOKEN", "BASALTE_DOCS_TOKEN", "BASALTE_PROJECT", "BASALTE_API", "BASALTE_BRANCH", "BASALTE_DEBUG", "XDG_CONFIG_HOME", "NO_COLOR"],
   }
 }

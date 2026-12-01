@@ -4,6 +4,7 @@
 import { BasalteError, EXIT } from "./errors.js"
 
 /** @typedef {{ write: (text: string) => unknown, isTTY?: boolean }} Stream */
+/** @typedef {{ write: (chunk: string | Uint8Array) => unknown, isTTY?: boolean }} OutStream stdout : texte, ou octets d'un fichier */
 
 /**
  * Des lignes en colonnes alignées, deux espaces entre elles, sans espace final.
@@ -16,7 +17,7 @@ export function align(rows) {
 
 export class Output {
   /**
-   * @param {{ json: boolean, debug?: boolean, stdout: Stream, stderr: Stream, env: NodeJS.ProcessEnv }} options
+   * @param {{ json: boolean, debug?: boolean, stdout: OutStream, stderr: Stream, env: NodeJS.ProcessEnv }} options
    */
   constructor(options) {
     this.json = options.json

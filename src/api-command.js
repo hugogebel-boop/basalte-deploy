@@ -1,17 +1,21 @@
-// Mère des commandes qui parlent à l'API par clé d'un module (`host`, `mail`, `status`) : l'option --api, la clé du
-// module et le client sous `/api/v1/<module>`. `ProjectCommand` y ajoute le projet de Déploiements (`resolveProject` de link.js) et le
-// client de l'API de build. Une fille ne définit que `run`. Ici aussi, ce que plusieurs familles partagent : la
-// pagination, l'argument `<id>`, la suppression confirmée.
+// Mère des commandes qui parlent à l'API par clé d'un module (`host`, `mail`, `status`, `analytics`, `docs`) : l'option
+// --api, la clé du module et le client sous `/api/v1/<module>`. `ProjectCommand` y ajoute le projet de Déploiements
+// (`resolveProject` de link.js) et le client de l'API de build ; `OrgCommand`, la clé de n'importe quel module pour
+// `/api/v1/org`. Une fille ne définit que `run`. Ici aussi, ce que plusieurs familles partagent : la pagination,
+// l'argument `<id>`, la suppression confirmée.
 
 import { ApiError, createClient, createHttp, DEFAULT_API } from "./api.js"
 import { Command, stringOf } from "./command.js"
+import { BasalteError, EXIT, usageError } from "./errors.js"
 import { resolveProject } from "./link.js"
-import { confirm, YES } from "./stdin.js"
-import { requireToken } from "./token.js"
+import { ask, canAsk, confirm, YES } from "./stdin.js"
+import { KEY_MODULES, keysByModule, requireToken, tokenVariable } from "./token.js"
+
+/** @typedef {"host" | "mail" | "status" | "analytics" | "docs" | "org"} Product */
 
 export class ApiCommand extends Command {
   /**
-   * @param {"host" | "mail" | "status"} product
+   * @param {Product} product
    * @param {ConstructorParameters<typeof Command>[0]} spec
    */
   constructor(product, spec) {
@@ -37,17 +41,99 @@ export class ApiCommand extends Command {
   }
 
   /**
-   * Le client du module. Surveillance : un refus 403 vient toujours d'une clé « Lecture » (écriture, domaine, abonnés,
-   * clés), le remède le dit pour chaque appel.
+   * Le client du module. Surveillance, Statistiques et Documentation : un refus 403 vient toujours de l'accès de la clé
+   * (une clé « Lecture » qui écrit), le remède le dit pour chaque appel.
    * @param {import("./command.js").Context} ctx
    * @param {import("./command.js").Values} values
    * @returns {ReturnType<typeof createHttp>}
    */
   http(ctx, values) {
     const call = createHttp({ ...this.access(ctx, values), base: `/api/v1/${this.product}` })
-    if (this.product !== "status") return call
-    return (path, request) => withKeyRemedy(call(path, request), FULL_KEY.status)
+    const product = this.product
+    const remedy = product === "status" || product === "analytics" || product === "docs" ? FULL_KEY[product] : undefined
+    if (!remedy) return call
+    return (path, request) => withKeyRemedy(call(path, request), remedy)
   }
+}
+
+/** Option `--module` des commandes `org` et `billing`. */
+const MODULE = /** @type {import("./command.js").OptionSpec} */ ({
+  type: "string",
+  description: "n'essaie que la clé de ce module : host, mail, status, analytics ou docs",
+  mcp: false,
+})
+
+/** Ce que demande un refus 403 de chaque clé, pour `org` et pour `billing`. */
+const SCOPE_REMEDY = {
+  org: "Aucune de tes clés ne peut lire l'organisation. Reconnecte-toi avec `basalte login`, choisis l'accès complet et coche « Lire l'organisation ».",
+  billing: "Aucune de tes clés ne peut lire la facturation. Reconnecte-toi avec `basalte login`, choisis l'accès complet et coche « Lire la facturation ».",
+}
+
+/**
+ * Mère des commandes `org` et `billing` : `/api/v1/org` et `/api/v1/org/billing`, en lecture seule. Ces routes
+ * demandent une clé qui porte `org.read` ou `billing.read`, cochés à sa création ; la CLI ne peut pas le savoir
+ * d'avance. Elle essaie donc les clés du poste dans l'ordre de `KEY_MODULES` (`keysByModule`), passe à la suivante
+ * sur un 403 et garde la première acceptée pour la suite de la commande. `--module` n'en essaie qu'une.
+ */
+export class OrgCommand extends ApiCommand {
+  /** @param {"org" | "billing"} family @param {ConstructorParameters<typeof Command>[0]} spec */
+  constructor(family, spec) {
+    super("org", { ...spec, options: { ...spec.options, module: MODULE } })
+    this.family = family
+  }
+
+  /**
+   * @param {import("./command.js").Context} ctx
+   * @param {import("./command.js").Values} values
+   * @returns {ReturnType<typeof createHttp>}
+   */
+  http(ctx, values) {
+    const base = this.family === "org" ? "/api/v1/org" : "/api/v1/org/billing"
+    const api = this.apiOf(ctx, values)
+    const keys = orgKeys(ctx.env, stringOf(values.module)).map(({ module, token }) => ({
+      module,
+      call: createHttp({ token, api, userAgent: "basalte", trace: ctx.output.trace, base }),
+    }))
+    let first = 0
+    return async (path, request) => {
+      /** @type {unknown} */
+      let refused
+      for (let index = first; index < keys.length; index++) {
+        const { module, call } = /** @type {(typeof keys)[number]} */ (keys[index])
+        // Le module seulement, jamais la clé.
+        ctx.output.trace(`clé essayée : ${module}`)
+        try {
+          const answer = await call(path, request)
+          first = index
+          return answer
+        } catch (error) {
+          if (!(error instanceof ApiError && error.status === 403)) throw error
+          refused = error
+        }
+      }
+      if (refused instanceof ApiError) refused.remedy = SCOPE_REMEDY[this.family]
+      throw refused
+    }
+  }
+}
+
+/**
+ * Les clés à essayer pour l'organisation : celle de `--module` seule (avec le repli de `findToken` sur
+ * BASALTE_TOKEN), sinon toutes celles de `keysByModule`. Aucune : code 3.
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string} [module]
+ * @returns {{ module: string, token: string }[]}
+ */
+export function orgKeys(env, module) {
+  if (module !== undefined && !Object.hasOwn(KEY_MODULES, module))
+    throw usageError(`Module inconnu : ${module}.`, `Donne --module ${Object.keys(KEY_MODULES).join(", ")}.`)
+  if (module) return [{ module, token: requireToken(env, module === "host" ? undefined : module).token }]
+  const keys = keysByModule(env)
+  if (keys.length) return keys
+  throw new BasalteError("auth_missing", "Aucune clé trouvée.", {
+    remedy: `Pose une clé dans ${Object.keys(KEY_MODULES).map(tokenVariable).join(", ")}, ou connecte-toi : \`basalte login\`.`,
+    exit: EXIT.auth,
+  })
 }
 
 /** @typedef {Record<string, import("./command.js").OptionSpec>} Options */
@@ -112,7 +198,39 @@ export const FULL_KEY = {
   deploy: "Il faut une clé « Déployer » ou d'accès complet : `basalte login`. La clé d'un dépôt ne fait pas ce geste.",
   mail: "Il faut une clé d'E-mails d'accès complet : `basalte login` puis choisis « Accès complet », ou pose-la dans BASALTE_MAIL_TOKEN. Une clé d'envoi ne fait pas ce geste.",
   status: "Il faut une clé de Surveillance « Écriture » : `basalte login` puis choisis « Écriture », ou pose-la dans BASALTE_STATUS_TOKEN. Une clé « Lecture » ne fait pas ce geste.",
+  analytics:
+    "Il faut une clé de Statistiques « Lecture et écriture » : `basalte login --module analytics` puis choisis « Lecture et écriture », ou pose-la dans BASALTE_ANALYTICS_TOKEN. Une clé « Lecture » ne fait pas ce geste.",
+  docs: "Il faut une clé de Documentation « Lecture et écriture » (« Synchroniser » suffit pour sync et la mise en route) : `basalte login --module docs`, ou pose-la dans BASALTE_DOCS_TOKEN. Une clé « Lecture » ne fait pas ce geste.",
 }
+
+/**
+ * Une suppression qui demande de recopier un nom, comme la console (slug d'un projet, domaine d'un site, nom d'une
+ * doc). Hors terminal : `--yes` et `--confirm <valeur>`, sinon erreur d'usage avant tout appel. Dans un terminal : `read`
+ * lit la ressource et rend la valeur attendue et l'avertissement, puis la personne la tape. Rend la valeur à envoyer
+ * dans `confirm` ; le serveur la compare et refuse si elle diffère.
+ * @param {import("./command.js").Context} ctx
+ * @param {import("./command.js").Values} values
+ * @param {{ command: string, what: string, label: string, mismatch: string, usage: string,
+ *   read: () => Promise<{ expected: string, warning: string }> }} spec `what` : « un projet », `label` : « le slug du
+ *   projet », `mismatch` : « Slug différent »
+ */
+export async function typedConfirmation(ctx, values, spec) {
+  const given = stringOf(values.confirm)
+  if (values.yes && given) return given
+  if (!canAsk(ctx))
+    throw usageError(`Supprimer ${spec.what} ne se rattrape pas. Hors terminal, donne --yes et --confirm <${spec.label.replace(/^l[ea] /, "")}>.`, spec.usage)
+  const { expected, warning } = await spec.read()
+  ctx.output.info(warning)
+  const answer = await ask(ctx, `Tape ${spec.label} pour confirmer (${expected}) : `)
+  if (answer !== expected) throw usageError(`${spec.mismatch} : rien n'a changé.`, `Relance \`basalte ${spec.command}\`.`)
+  return answer
+}
+
+/** Options `--confirm` et `--yes` d'une suppression confirmée par un nom recopié. @param {string} label */
+export const typedOptions = (label) => ({
+  confirm: /** @type {import("./command.js").OptionSpec} */ ({ type: "string", description: `${label}, recopié (obligatoire hors terminal)` }),
+  yes: YES,
+})
 
 /**
  * Un appel dont le refus 403 vient de la clé : le remède dit quelle clé prendre.

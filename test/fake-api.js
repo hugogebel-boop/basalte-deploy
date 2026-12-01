@@ -1,9 +1,10 @@
-// Une fausse API (build de Déploiements, E-mails, Surveillance), en vrai serveur HTTP local : les tests passent par le même `fetch` que l'outil.
+// Une fausse API (build de Déploiements, E-mails, Surveillance, Statistiques, Documentation, organisation), en vrai serveur HTTP local : les tests passent par le même `fetch` que l'outil.
 
 import { createHash } from "node:crypto"
 import { createServer } from "node:http"
 
 import { hostAnswer } from "./fake-host.js"
+import { orgAnswer } from "./fake-org.js"
 import { productAnswer } from "./fake-products.js"
 
 const ENV_VAR = { id: "env_1", key: "API_KEY", targets: ["production", "preview"], type: "sensitive", comment: null, updatedAt: 1 }
@@ -11,7 +12,7 @@ const ENV_VAR = { id: "env_1", key: "API_KEY", targets: ["production", "preview"
 /**
  * @typedef {{ method: string, path: string, project: string | undefined, query: URLSearchParams,
  *   auth: string | undefined, body: Buffer, idempotency?: string }} Seen `project` : celui de l'adresse, s'il y en a un
- * @typedef {(req: Seen) => { status?: number, json?: unknown, headers?: Record<string, string>, ndjson?: unknown[] } | undefined} Override
+ * @typedef {(req: Seen) => { status?: number, json?: unknown, headers?: Record<string, string>, ndjson?: unknown[], bytes?: Buffer } | undefined} Override
  */
 
 /** @param {{ known?: string[], override?: Override, logs?: unknown[][] }} [options] */
@@ -52,6 +53,12 @@ export async function fakeApi(options = {}) {
         res.end(forced.ndjson.map((line) => JSON.stringify(line)).join("\n") + "\n")
         return
       }
+      /** @param {{ status?: number, bytes: Buffer, headers?: Record<string, string> }} answer */
+      const sendBytes = (answer) => {
+        res.writeHead(answer.status ?? 200, answer.headers ?? {})
+        res.end(answer.bytes)
+      }
+      if (forced?.bytes) return sendBytes({ ...forced, bytes: forced.bytes })
       if (forced) return send(forced.status ?? 200, forced.json ?? {}, forced.headers)
       if (seen.auth !== "Bearer test-key") return send(401, { type: "https://hgdc.ch/problems/authentication_required", title: "Clé refusée", status: 401, detail: "Clé inconnue." })
       if (path === "/api/v1/device/revoke" && seen.method === "POST") {
@@ -100,6 +107,9 @@ export async function fakeApi(options = {}) {
       if (host) return send(host.status ?? 200, host.json)
       const product = productAnswer(seen)
       if (product) return send(product.status ?? 200, product.json)
+      const org = orgAnswer(seen)
+      if (org?.bytes) return sendBytes({ ...org, bytes: org.bytes })
+      if (org) return send(org.status ?? 200, org.json, org.headers)
       return send(404, { title: "Introuvable", status: 404 })
     })
   })
