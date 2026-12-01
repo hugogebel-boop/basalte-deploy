@@ -1,11 +1,11 @@
 // Modèles (lecture seule) et campagnes d'E-mails : `/api/v1/mail/templates` et `/api/v1/mail/broadcasts` (contrat :
 // `key.openapi.json` du module). Lancer une campagne écrit à de vraies personnes : confirmation, ou `--yes`.
 
-import { ApiCommand, DeleteCommand, FULL_KEY, idArg, paging, withKeyRemedy } from "../api-command.js"
+import { ApiCommand, DeleteCommand, FULL_KEY, idArg, pageQuery, paging, withKeyRemedy } from "../api-command.js"
 import { stringOf } from "../command.js"
 import { usageError } from "../errors.js"
 import { confirm, YES } from "../stdin.js"
-import { defined, HTML_FILE, htmlOf } from "../options.js"
+import { clearable, defined, HTML_FILE, htmlOf } from "../options.js"
 import { zurich } from "../format.js"
 
 /**
@@ -78,14 +78,14 @@ export class BroadcastsListCommand extends ApiCommand {
       name: "mail broadcasts list",
       effect: "read",
       summary: "Liste les campagnes : état, destinataires, objet (GET /api/v1/mail/broadcasts).",
-      options: paging("after"),
+      options: paging("after", { before: true }),
       examples: ["basalte mail broadcasts list", "basalte mail broadcasts list --json"],
     })
   }
 
   /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
   async run(ctx, values) {
-    const query = { limit: stringOf(values.limit), after: stringOf(values.after) }
+    const query = pageQuery(values)
     const page = /** @type {{ data: Broadcast[], has_more: boolean, next_cursor: string | null }} */ (
       await this.http(ctx, values)("/broadcasts", { query })
     )
@@ -141,7 +141,7 @@ const BROADCAST_FIELDS = /** @type {import("../api-command.js").Options} */ ({
   html: { type: "string", description: "corps en HTML" },
   "html-file": HTML_FILE,
   text: { type: "string", description: "corps en texte brut" },
-  "list-id": { type: "string", description: "liste des destinataires (`basalte mail lists list`)" },
+  "list-id": { type: "string", description: "liste des destinataires (`basalte mail lists list`) ; à la mise à jour, \"\" vise tous les contacts abonnés" },
 })
 
 /**
@@ -159,7 +159,7 @@ const broadcastBody = (ctx, values) =>
     html: htmlOf(ctx.cwd, values),
     text: stringOf(values.text),
     template_id: stringOf(values["template-id"]),
-    list_id: stringOf(values["list-id"]),
+    list_id: clearable(values, "list-id"),
   })
 
 export class BroadcastsCreateCommand extends ApiCommand {

@@ -18,7 +18,7 @@ import { zurich } from "../format.js"
  * @typedef {{ id: string, event: string, title: string, status: string, attempts: number, created_at: string | null,
  *   sent_at: string | null, last_error: string | null }} Delivery
  * @typedef {{ id: string, name: string, status: string, format?: string, trial: boolean, signed: boolean, level: string,
- *   min_duration_seconds: number, channel_ids: string[] }} Inbound
+ *   min_duration_seconds: number, quiet_seconds: number, channel_ids: string[] }} Inbound
  * @typedef {Inbound & { open_alerts: { title: string, first_at: string | null, last_at: string | null }[],
  *   messages: { at: string | null, http_status: number, outcome: string, reason: string | null, firing: number,
  *   resolved: number, titles: string[] }[] }} InboundDetail
@@ -232,6 +232,7 @@ export class InboundGetCommand extends ApiCommand {
         ["Signature", i.signed ? "oui" : "non"],
         ["Niveau", i.level],
         ["Délai", `${i.min_duration_seconds} s avant la panne`],
+        ["Silence", i.format === "glitchtip" ? `${i.quiet_seconds} s sans message clôt l'alerte` : undefined],
         ["Canaux", i.channel_ids],
       ],
       more,
@@ -242,6 +243,7 @@ export class InboundGetCommand extends ApiCommand {
 
 const LEVEL = /** @type {import("../command.js").OptionSpec} */ ({ type: "string", description: "niveau publié pendant une alerte : partial_outage (défaut) ou degraded_performance" })
 const MIN_DURATION = /** @type {import("../command.js").OptionSpec} */ ({ type: "string", description: "secondes avant d'ouvrir la panne, de 0 à 3600 (défaut : 60)" })
+const QUIET = /** @type {import("../command.js").OptionSpec} */ ({ type: "string", description: "glitchtip : secondes sans message qui closent une alerte (GlitchTip n'envoie pas de résolution), de 300 à 604800 (défaut : 900)" })
 const CHANNEL = /** @type {import("../command.js").OptionSpec} */ ({ type: "string", multiple: true, description: "canal d'alerte (`basalte status channels list`) ; répétable" })
 
 export class InboundAddCommand extends ApiCommand {
@@ -257,6 +259,7 @@ export class InboundAddCommand extends ApiCommand {
         signed: { type: "boolean", description: "tire un secret Standard Webhooks (whsec_…) pour signer les messages" },
         level: LEVEL,
         "min-duration-seconds": MIN_DURATION,
+        "quiet-seconds": QUIET,
         "core-project-id": { type: "string", description: "projet de Basalte auquel relier l'alerte" },
       },
       examples: ["basalte status inbound add --name Grafana --signed", "basalte status inbound add --name Erreurs --format glitchtip", "basalte status inbound add --name Outil --level degraded_performance --channel-id <canal> --json"],
@@ -273,6 +276,7 @@ export class InboundAddCommand extends ApiCommand {
         signed: values.signed ? true : undefined,
         level: stringOf(values.level),
         min_duration_seconds: intOf(values, "min-duration-seconds"),
+        quiet_seconds: intOf(values, "quiet-seconds"),
         core_project_id: stringOf(values["core-project-id"]),
       }),
     }
@@ -294,6 +298,7 @@ export class InboundUpdateCommand extends ApiCommand {
         "channel-id": { ...CHANNEL, description: "canal d'alerte ; répétable, remplace la liste" },
         level: LEVEL,
         "min-duration-seconds": MIN_DURATION,
+        "quiet-seconds": QUIET,
         live: { type: "boolean", description: "fin de l'essai : les alertes suivantes ouvrent de vraies pannes" },
         pause: { type: "boolean", description: "met l'alerte en pause" },
         resume: { type: "boolean", description: "reprend une alerte en pause" },
@@ -311,6 +316,7 @@ export class InboundUpdateCommand extends ApiCommand {
         channel_ids: allOf(values, "channel-id"),
         level: stringOf(values.level),
         min_duration_seconds: intOf(values, "min-duration-seconds"),
+        quiet_seconds: intOf(values, "quiet-seconds"),
         live: values.live ? true : undefined,
         paused: switchOf(values, "pause", "resume"),
       }),

@@ -168,8 +168,8 @@ le lien n'y change rien.
 | `basalte env audit` | montre qui a changé quelle variable, et quand, jamais une valeur (`--project`) |
 | `basalte keys list` | liste les clés d'API de Déploiements de l'organisation ; « en usage » marque la tienne |
 | `basalte keys revoke <id>` | révoque une clé (`--yes`) |
-| `basalte mail send`              | envoie un e-mail (`--from`, `--to` répétable, `--subject`, `--text`, `--html` ou `--html-file`, `--reply-to`, `--idempotency-key`), ou un lot de 100 au plus (`--batch <fichier.json>`) |
-| `basalte mail list`              | liste les e-mails envoyés (`--limit`, `--after`)                                           |
+| `basalte mail send`              | envoie un e-mail (`--from`, `--to`, `--cc` et `--bcc` répétables, `--subject`, `--text`, `--html` ou `--html-file`, ou `--template` et `--var clé=valeur` répétable, `--reply-to`, `--tag nom=valeur`, `--header "Nom: valeur"` et `--attach <fichier>` répétables, `--scheduled-at`, `--idempotency-key`), ou un lot de 100 au plus (`--batch <fichier.json>`) |
+| `basalte mail list`              | liste les e-mails envoyés (`--limit`, `--after` ou `--before`)                             |
 | `basalte mail get <id>`          | montre un e-mail, son état et son contenu                                                  |
 | `basalte mail cancel <id>` | annule un e-mail programmé |
 | `basalte mail reschedule <id>` | déplace un e-mail programmé (`--at`) |
@@ -179,22 +179,22 @@ le lien n'y change rien.
 | `basalte mail domains add <nom>` | ajoute un domaine d'envoi et écrit les enregistrements DNS à créer |
 | `basalte mail domains verify <domaine>` | vérifie les enregistrements tout de suite ; code 0 si vérifié, 1 sinon (`--wait`, `--interval`, `--timeout`) |
 | `basalte mail domains remove <domaine>` | retire un domaine d'envoi (`--yes`) |
-| `basalte mail contacts list` | liste les contacts (`--limit`, `--after`) |
+| `basalte mail contacts list` | liste les contacts (`--limit`, `--after` ou `--before`) |
 | `basalte mail contacts get <id>` | montre un contact (identifiant ou adresse) et ses propriétés |
 | `basalte mail contacts add` | ajoute un contact (`--email`, `--first-name`, `--last-name`, `--unsubscribed`, `--property clé=valeur` et `--list` répétables) |
 | `basalte mail contacts update <id>` | change un contact (mêmes options, plus `--subscribed`) |
 | `basalte mail contacts remove <id>` | supprime un contact (`--yes`) |
 | `basalte mail contacts import <fichier>` | importe un CSV ou un JSON par lots de 500 (`--list`, `--skip-invalid`, `--from-row`, `--dry-run`) |
 | `basalte mail contacts fields` | liste les propriétés libres des contacts, utilisables en variables |
-| `basalte mail lists list` | liste les listes de contacts et leur taille |
+| `basalte mail lists list` | liste les listes de contacts et leur taille (`--limit`, `--after` ou `--before`) |
 | `basalte mail lists add` | crée une liste (`--name`) |
 | `basalte mail lists remove <id>` | supprime une liste (`--yes`) |
 | `basalte mail templates list` | liste les modèles, en lecture seule |
 | `basalte mail templates get <id>` | montre un modèle : objet, variables, texte |
-| `basalte mail broadcasts list` | liste les campagnes |
+| `basalte mail broadcasts list` | liste les campagnes (`--limit`, `--after` ou `--before`) |
 | `basalte mail broadcasts get <id>` | montre une campagne |
 | `basalte mail broadcasts create` | crée une campagne en brouillon (`--from`, `--subject`, `--list-id`, `--template-id`, `--html` ou `--html-file`, `--text`…) |
-| `basalte mail broadcasts update <id>` | change un brouillon (options de `create`, sauf `--template-id`) |
+| `basalte mail broadcasts update <id>` | change un brouillon (options de `create`, sauf `--template-id` ; `--list-id ""` vise tous les contacts abonnés) |
 | `basalte mail broadcasts remove <id>` | supprime un brouillon (`--yes`) |
 | `basalte mail broadcasts duplicate <id>` | copie une campagne en un nouveau brouillon et écrit son identifiant |
 | `basalte mail broadcasts test <id>` | envoie un vrai e-mail d'essai à `--to`, sinon à l'auteur de la clé |
@@ -210,16 +210,16 @@ le lien n'y change rien.
 | `basalte status monitors list`   | liste les moniteurs et leur état (`--limit`, `--cursor`)                                   |
 | `basalte status monitors get <id>` | montre un moniteur : réglages, disponibilité, dernière erreur |
 | `basalte status monitors create` | crée un moniteur HTTP (`--url`…) ou heartbeat (`--period-seconds` ou `--cron`), ou depuis `--from-file` ; un heartbeat rend son adresse de ping une seule fois |
-| `basalte status monitors update <id>` | change un moniteur (mêmes options) |
+| `basalte status monitors update <id>` | change un moniteur (mêmes options ; `--keyword ""`, `--external-id ""` les effacent, `--cron ""` revient à l'intervalle fixe) |
 | `basalte status monitors delete <id>` | supprime un moniteur (`--yes`) |
 | `basalte status monitors pause <id>` | met un moniteur en pause                                                             |
 | `basalte status monitors resume <id>` | reprend la surveillance d'un moniteur                                               |
-| `basalte status incidents list`  | liste les incidents (`--state open` ou `closed`, `--limit`, `--cursor`)                   |
+| `basalte status incidents list`  | liste les incidents (`--state open` ou `closed`, `--search` dans les titres, `--test real` ou `test`, `--limit`, `--cursor`) |
 | `basalte status incidents get <id>` | montre un incident ou une maintenance et ses mises à jour |
 | `basalte status incidents create` | déclare un incident (`--page-id`, `--title`, `--status`, `--body`, `--severity`, `--affected`, `--notify`, `--test`) |
 | `basalte status incidents update <id>` | publie une mise à jour (`--status`, `--body`, `--notify`…) |
 | `basalte status incidents resolve <id>` | clôt un incident (`--body`, `--notify`) |
-| `basalte status maintenances list` | liste les maintenances (`--state`, `--limit`, `--cursor`) |
+| `basalte status maintenances list` | liste les maintenances (`--state`, `--search`, `--test`, `--limit`, `--cursor`) |
 | `basalte status maintenances create` | annonce une maintenance (`--page-id`, `--title`, `--body`, `--starts-at`, `--ends-at`, `--notify`) |
 | `basalte status monitors checks <id>` | liste les contrôles d'un moniteur : résultat, sonde, latence, statut HTTP, erreur (`--result`, `--status-code`, `--since`, `--limit`, `--cursor`) |
 | `basalte status monitors outages <id>` | liste les pannes d'un moniteur : début, fin, cause, sondes (`--limit`, `--cursor`) |
@@ -252,7 +252,7 @@ le lien n'y change rien.
 | `basalte status channels deliveries <id>` | liste les alertes envoyées sur un canal (`--status`, `--limit`, `--cursor`) |
 | `basalte status inbound list` | liste les alertes entrantes |
 | `basalte status inbound get <id>` | montre une alerte entrante, ses alertes ouvertes et ses derniers messages |
-| `basalte status inbound add` | crée une alerte entrante et écrit son adresse, et son secret avec `--signed`, une seule fois (`--name`, `--format generic` ou `glitchtip`, `--channel-id`, `--level`, `--min-duration-seconds`) |
+| `basalte status inbound add` | crée une alerte entrante et écrit son adresse, et son secret avec `--signed`, une seule fois (`--name`, `--format generic` ou `glitchtip`, `--channel-id`, `--level`, `--min-duration-seconds`, `--quiet-seconds` pour glitchtip) |
 | `basalte status inbound update <id>` | change une alerte entrante (mêmes options, plus `--live`, `--pause`, `--resume`) |
 | `basalte status inbound rotate <id>` | change l'adresse (`--address`) ou le secret (`--secret new` ou `none`) et écrit les nouveaux, une seule fois (`--yes`) |
 | `basalte status inbound remove <id>` | supprime une alerte entrante et son historique (`--yes`) |
@@ -509,14 +509,18 @@ le premier après l'en-tête).
 écrit l'identifiant de l'e-mail sur stdout, une liste écrit une ligne par élément, et l'option de la page suivante va
 sur stderr. `mail send` envoie toujours une clé d'idempotence : celle de `--idempotency-key`, sinon une clé tirée pour
 cet envoi. Il réessaie donc aussi après une panne réseau ou une erreur 5xx, et l'API n'envoie jamais deux fois. Donne
-ta propre clé pour qu'un second lancement de la commande, lui aussi, n'envoie rien. `mail send --batch` fait de même
+ta propre clé pour qu'un second lancement de la commande, lui aussi, n'envoie rien. Avec `--template`, le modèle donne le
+contenu, et son expéditeur et son objet servent sans `--from` ni `--subject` ; `--text` et `--html` sont alors refusés
+(code 2). `--attach` lit le fichier et l'envoie en base64 sous son nom ; le serveur en déduit le type. Au-delà de 100
+fichiers ou de 40 Mo une fois encodés, la CLI refuse avant l'envoi (code 2). `mail send --batch` fait de même
 pour un lot : le fichier porte la liste des e-mails (ou le corps `{"emails": […]}` tel quel), et la CLI écrit un
 identifiant par ligne.
 
 Une création écrit l'identifiant de ce qu'elle a créé sur stdout ; une mise à jour, une annulation ou une suppression
 écrit une phrase sur stderr. Une option correspond à un champ de l'API (`--first-name` pour `first_name`) ; un champ
 absent n'est pas envoyé, donc ne change pas. Un texte vide efface un champ facultatif (`status pages update <id>
---support-url ""`). Certaines valeurs ne sont rendues qu'une fois par l'API, à la création ou à la rotation : le secret
+--support-url ""`, `status monitors update <id> --keyword ""`). `--after` et `--before` d'une liste d'E-mails ne se
+combinent pas (code 2). Certaines valeurs ne sont rendues qu'une fois par l'API, à la création ou à la rotation : le secret
 de signature d'un webhook (`mail webhooks add`, `status channels add --kind webhook`), l'adresse de ping d'un heartbeat
 (`status monitors create`), l'adresse et le secret d'une alerte entrante (`status inbound add`, `status inbound
 rotate`). La CLI les écrit alors sur stdout, une par ligne, avec un avertissement sur stderr, et dans `--json`. Elles
@@ -658,15 +662,15 @@ La clé suit la même voie que la CLI : `basalte login` une fois, ou `BASALTE_TO
 Dans Claude Code :
 
 ```sh
-claude mcp add basalte -- npx -y basalte@0.13.2 mcp
+claude mcp add basalte -- npx -y basalte@0.14.0 mcp
 ```
 
-Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.13.2 mcp`.
+Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.14.0 mcp`.
 
 Dans Cursor, fichier `.cursor/mcp.json` du projet (ou `~/.cursor/mcp.json`) :
 
 ```json
-{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.13.2", "mcp"] } } }
+{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.14.0", "mcp"] } } }
 ```
 
 Restent hors du MCP, et donc dans la CLI :

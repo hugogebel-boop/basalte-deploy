@@ -155,13 +155,33 @@ export function orgKeys(env, module) {
 
 /**
  * Pagination d'une liste : E-mails rend la page suivante par `--after`, Surveillance et Déploiements par `--cursor`.
+ * `before` : la liste d'E-mails remonte aussi vers les plus récents (`--before <id>`), hors des outils MCP.
  * @param {"after" | "cursor"} next
+ * @param {{ before?: boolean }} [more]
  * @returns {Options}
  */
-export const paging = (next) => ({
+export const paging = (next, { before = false } = {}) => ({
   limit: { type: "string", description: "nombre d'éléments par page, de 1 à 100" },
   [next]: { type: "string", description: "curseur de la page suivante, donné par la page précédente" },
+  ...(before ? { before: BEFORE } : {}),
 })
+
+const BEFORE = /** @type {import("./command.js").OptionSpec} */ ({
+  type: "string",
+  description: "identifiant d'un élément de la liste : rend ceux qui le précèdent dans la liste (page précédente)",
+  mcp: false,
+})
+
+/**
+ * La requête d'une liste paginée par `after` et `before` : `limit`, `after`, `before`. Les deux ensemble : code 2.
+ * @param {import("./command.js").Values} values
+ */
+export function pageQuery(values) {
+  const after = stringOf(values.after)
+  const before = stringOf(values.before)
+  if (after !== undefined && before !== undefined) throw usageError("Donne --after ou --before, pas les deux.")
+  return { limit: stringOf(values.limit), after, before }
+}
 
 /** L'argument `<id>` d'une commande. @param {string} description */
 export const idArg = (description) => [{ name: "id", description }]

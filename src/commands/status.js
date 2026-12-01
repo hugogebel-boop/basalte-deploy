@@ -6,7 +6,7 @@
 import { ApiCommand, DeleteCommand, idArg, paging } from "../api-command.js"
 import { isInUse } from "./keys.js"
 import { stringOf } from "../command.js"
-import { allOf, bodyFromFile, defined, FROM_FILE, intOf } from "../options.js"
+import { allOf, bodyFromFile, clearable, defined, FROM_FILE, intOf } from "../options.js"
 import { zurich, zurichDay } from "../format.js"
 
 /** @template T @typedef {{ data: T[], has_more: boolean, next_cursor: string | null }} Page */
@@ -94,14 +94,14 @@ const MONITOR_FIELDS = /** @type {import("../api-command.js").Options} */ ({
   url: { type: "string", description: "moniteur HTTP : l'adresse appelée" },
   method: { type: "string", description: "moniteur HTTP : GET (défaut), HEAD, POST, PUT ou PATCH" },
   "interval-seconds": { type: "string", description: "moniteur HTTP : 30, 60 (défaut), 120, 300, 600, 900, 1800 ou 3600" },
-  keyword: { type: "string", description: "moniteur HTTP : mot attendu dans la réponse" },
+  keyword: { type: "string", description: "moniteur HTTP : mot attendu dans la réponse ; à la mise à jour, \"\" l'efface" },
   "expected-status": { type: "string", multiple: true, description: "moniteur HTTP : code ou classe attendus (200, 2xx) ; répétable" },
   "period-seconds": { type: "string", description: "heartbeat : secondes attendues entre deux pings (60 à 30 jours)" },
-  cron: { type: "string", description: "heartbeat : planning cron à 5 champs, à la place de --period-seconds" },
+  cron: { type: "string", description: "heartbeat : planning cron à 5 champs, à la place de --period-seconds ; à la mise à jour, \"\" revient à l'intervalle fixe" },
   timezone: { type: "string", description: "heartbeat : fuseau IANA du cron (défaut : Europe/Zurich)" },
   "grace-seconds": { type: "string", description: "heartbeat : tolérance après l'heure attendue, de 60 à 86400" },
   "channel-id": { type: "string", multiple: true, description: "canal d'alerte (identifiant de la console) ; répétable" },
-  "external-id": { type: "string", description: "identifiant choisi par ton outil, unique dans l'organisation" },
+  "external-id": { type: "string", description: "identifiant choisi par ton outil, unique dans l'organisation ; à la mise à jour, \"\" l'efface" },
   "from-file": FROM_FILE,
 })
 
@@ -116,7 +116,7 @@ function monitorBody(ctx, values) {
   const body = bodyFromFile(ctx.cwd, values)
   const heartbeat = defined({
     period_seconds: intOf(values, "period-seconds"),
-    cron: stringOf(values.cron),
+    cron: clearable(values, "cron"),
     timezone: stringOf(values.timezone),
     grace_seconds: intOf(values, "grace-seconds"),
   })
@@ -125,10 +125,10 @@ function monitorBody(ctx, values) {
     url: stringOf(values.url),
     method: stringOf(values.method),
     interval_seconds: intOf(values, "interval-seconds"),
-    keyword: stringOf(values.keyword),
+    keyword: clearable(values, "keyword"),
     expected_status: allOf(values, "expected-status"),
     channel_ids: allOf(values, "channel-id"),
-    external_id: stringOf(values["external-id"]),
+    external_id: clearable(values, "external-id"),
   })
   const merged = Object.keys(heartbeat).length ? { heartbeat: { .../** @type {object} */ (body.heartbeat ?? {}), ...heartbeat } } : {}
   return { ...body, ...fields, ...merged }
