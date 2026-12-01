@@ -145,6 +145,7 @@ import {
   SchedulesCommand,
 } from "./commands/billing.js"
 import { billingWrites } from "./commands/billing-writes.js"
+import { orgWrites } from "./commands/org-writes.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
@@ -303,6 +304,7 @@ export const COMMANDS = [
   new OrgMembersCommand(),
   new OrgProjectsCommand(),
   new OrgActivityCommand(),
+  ...orgWrites(),
   new InvoicesListCommand(),
   new InvoicesGetCommand(),
   new InvoicesDownloadCommand(),
@@ -455,9 +457,13 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
     ],
   ],
   [
-    "Organisation et facturation (écritures de la facturation : équipe HGDC, jeton personnel)",
+    "Organisation et facturation (écritures : équipe HGDC, jeton personnel)",
     [
       ["org", "organisation, membres, projets, journal"],
+      ["org members", "membres : invitation, rôle, retrait, transfert"],
+      ["org projects", "projets : création, modification, retrait"],
+      ["org branding", "personnalisation : nom affiché, couleur, icône"],
+      ["org allowlist", "liste d'accès à l'inscription"],
       ["billing invoices", "factures et leur PDF, brouillons, publication, paiement"],
       ["billing contracts", "contrats et leur signature"],
       ["billing schedules", "abonnements : création, pause, émission"],

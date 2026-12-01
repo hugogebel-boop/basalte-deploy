@@ -1,7 +1,7 @@
 // Famille `org` : l'organisation en lecture seule, `/api/v1/org…` (routes : `convex/org/api.ts` du module `id`,
 // fonctions : `convex/org/keyReads.ts`, ADR 0020). Une clé n'y lit que si un admin a coché « Lire l'organisation » à
-// sa création ; la CLI essaie les clés du poste l'une après l'autre (`OrgCommand`). Membres, rôles, invitations et
-// nom restent dans la console.
+// sa création ; la CLI essaie les clés du poste l'une après l'autre (`OrgCommand`). Les écritures (membres, rôles,
+// invitations, nom, projets) sont à l'équipe HGDC : `org-writes.js`.
 
 import { OrgCommand, paging } from "../api-command.js"
 import { stringOf } from "../command.js"

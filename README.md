@@ -294,6 +294,18 @@ le lien n'y change rien.
 | `basalte org members` | liste les membres : nom, adresse e-mail, rôle (`--module`) |
 | `basalte org projects` | liste les projets de l'organisation et leurs modules (`--module`) |
 | `basalte org activity` | liste le journal de l'organisation (`--limit`, `--cursor`, `--module`) |
+| `basalte org update` | renomme l'organisation ou change son IDE (`--name`, `--ide`) ; équipe HGDC |
+| `basalte org members invite <email>` | invite une personne comme membre ou admin (`--role`) ; équipe HGDC |
+| `basalte org members cancel-invite <email>` | annule l'invitation en attente de cette adresse ; équipe HGDC |
+| `basalte org members role <email>` | change le rôle d'un membre (`--role member\|admin\|owner`) ; équipe HGDC |
+| `basalte org members remove <email>` | retire un membre (`--yes`) ; équipe HGDC |
+| `basalte org members transfer <email>` | transfère la propriété : la personne devient propriétaire, toi admin (`--yes`) ; équipe HGDC |
+| `basalte org projects create` | crée un projet et rend son identifiant (`--name`, `--kind hosted\|external`) ; équipe HGDC |
+| `basalte org projects update <id>` | renomme un projet ou remplace ses modules (`--name`, `--module` répétable) ; équipe HGDC |
+| `basalte org projects delete <id>` | retire un projet, les données des modules restent (`--yes`) ; équipe HGDC |
+| `basalte org branding set` | écrit le nom affiché et la couleur (`--display-name`, `--color`) ; équipe HGDC |
+| `basalte org branding remove-logo` | retire l'icône de l'organisation (`--yes`) ; équipe HGDC |
+| `basalte org allowlist add <email>` | ouvre l'inscription à une adresse ; `remove` la ferme ; équipe HGDC |
 | `basalte billing invoices list` | liste les factures publiées : numéro, état, montant, échéance (`--limit`, `--cursor`, `--module`) |
 | `basalte billing invoices get <id>` | montre une facture, ses lignes et ses acomptes (`--module`) |
 | `basalte billing invoices download <id>` | télécharge le PDF d'une facture (`-o`, `--force`, `--module`) |
@@ -697,6 +709,29 @@ facture ou émettre celle d'un abonnement prend le prochain numéro légal : san
 comme supprimer et annuler. Restent à la console : déposer un fichier ou un contrat, et la signature elle-même, qui
 appartient à un admin du client.
 
+### Gérer l'organisation (équipe HGDC)
+
+Les écritures de `org` suivent la même règle que celles de `billing` : seulement le jeton personnel d'un compte de
+l'équipe HGDC, admin de l'organisation visée (`--org`). Les règles de rôle sont celles de la console : il faut être
+propriétaire pour toucher une personne propriétaire, nommer une personne propriétaire ou transférer la propriété, et
+personne ne change son propre rôle. Une personne se désigne par son adresse e-mail (`basalte org members`) ; une
+adresse d'une autre organisation répond 404 (code 4). La reconnexion récente que la console demande pour ces gestes est
+celle de `basalte login`, au moment de valider le jeton.
+
+```sh
+basalte org members invite ada@exemple.ch --org kfisa --role admin
+basalte org members role bob@exemple.ch --org kfisa --role member
+basalte org members remove bob@exemple.ch --org kfisa --yes
+basalte org projects create --org kfisa --name "Site vitrine" --kind hosted
+basalte org allowlist add ada@exemple.ch
+```
+
+Retirer un membre, transférer la propriété, retirer un projet ou l'icône demandent `--yes` hors terminal.
+`org branding set` écrit les deux réglages à chaque fois : donne-les tous deux, une valeur vide (`""`) retire le
+réglage. La liste d'accès est commune à toute l'instance ; `--org` ne sert qu'à choisir la clé déléguée. Restent à la
+console : créer une organisation, la quitter, répondre à une invitation (gestes d'une personne pour elle-même), et
+déposer une icône.
+
 ## Pour un agent (MCP)
 
 `basalte mcp` est un serveur MCP en stdio. Ses outils sont des commandes de la CLI : `whoami`, `projects_list`,
@@ -763,7 +798,7 @@ révisions 2025-11-25, 2025-06-18 et 2025-03-26 par `initialize`.
 
 ## Ce que la CLI ne fait pas encore
 
-La CLI appelle chaque route des API par clé de Basalte (état au 2026-12-01). Ce qui suit passe par l'application,
+La CLI appelle chaque route des API par clé de Basalte (état au 2026-12-02). Ce qui suit passe par l'application,
 `app.hgdc.ch`, pour l'une de deux raisons.
 
 Exprès dans la console, sans route par clé : ces gestes demandent une personne connectée, souvent une reconnexion
@@ -774,7 +809,8 @@ récente, et une clé posée sur un serveur ou dans un dépôt ne doit pas pouvo
 - Installer l'app GitHub et lier un dépôt à un projet.
 - Écrire ou changer un modèle d'e-mail.
 - Les images d'une page de statut (logo, icône).
-- Gérer l'organisation : nom, membres, rôles, invitations, suppression. `org` ne fait que lire.
+- Créer, quitter ou supprimer une organisation, répondre à une invitation, déposer une icône. Les autres écritures
+  de `org` sont réservées à l'équipe HGDC (voir [Gérer l'organisation](#gérer-lorganisation-équipe-hgdc)).
 - Déposer un fichier ou un contrat dans la facturation, et signer un contrat (un admin du client). Les autres
   écritures de `billing` sont réservées à l'équipe HGDC (voir [Écrire la facturation](#écrire-la-facturation-équipe-hgdc)).
 - « Vérifier mon site » de Statistiques : c'est le serveur de l'application qui lit la page d'accueil du site.
