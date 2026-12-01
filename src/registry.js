@@ -116,6 +116,8 @@ import {
   InboundRotateCommand,
   InboundUpdateCommand,
 } from "./commands/status-alerts.js"
+import { SitesAddCommand, SitesGetCommand, SitesListCommand, SitesRemoveCommand, SitesRetryCommand, SitesSnippetCommand, SitesUpdateCommand } from "./commands/analytics.js"
+import { ExportCommand, RealtimeCommand, ReportCommand } from "./commands/analytics-report.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
@@ -246,6 +248,16 @@ export const COMMANDS = [
   new InboundRotateCommand(),
   inboundRemove(),
   new StatusKeysListCommand(),
+  new SitesListCommand(),
+  new SitesGetCommand(),
+  new SitesAddCommand(),
+  new SitesUpdateCommand(),
+  new SitesRetryCommand(),
+  new SitesSnippetCommand(),
+  new SitesRemoveCommand(),
+  new ReportCommand(),
+  new RealtimeCommand(),
+  new ExportCommand(),
 ]
 
 /**
@@ -362,6 +374,13 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["status channels", "canaux d'alerte et leurs envois"],
       ["status inbound", "alertes entrantes (format générique)"],
       ["status keys", "clés d'API de Surveillance, en lecture"],
+    ],
+  ],
+  [
+    "Statistiques",
+    [
+      ["analytics sites", "sites suivis, réglages, balise à coller"],
+      ["analytics", "tableau de bord, visiteurs en ce moment, export CSV"],
     ],
   ],
   [

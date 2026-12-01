@@ -85,3 +85,18 @@ describe("projects delete dans un terminal", () => {
     assert.equal(server.calls.find((call) => call.method === "DELETE")?.query.get("confirm"), "site")
   })
 })
+
+describe("analytics sites remove dans un terminal", () => {
+  it("le domaine recopié supprime ; un autre domaine ne change rien", async () => {
+    const server = await api()
+    const refused = await inTerminal(["analytics", "sites", "remove", "site_1"], { api: server.api, answers: ["boulangerie.com"] })
+    assert.equal(refused.code, 2)
+    assert.match(refused.stderr, /Supprimer Boulangerie \(boulangerie\.ch\) : ses statistiques partent avec lui\./)
+    assert.match(refused.stderr, /Tape le domaine du site pour confirmer \(boulangerie\.ch\) : /)
+    assert.match(refused.stderr, /Domaine différent : rien n'a changé\./)
+    assert.equal(server.calls.filter((call) => call.method === "DELETE").length, 0)
+    const done = await inTerminal(["analytics", "sites", "remove", "site_1"], { api: server.api, answers: ["boulangerie.ch"] })
+    assert.equal(done.code, 0, done.stderr)
+    assert.equal(server.calls.find((call) => call.method === "DELETE")?.query.get("confirm"), "boulangerie.ch")
+  })
+})

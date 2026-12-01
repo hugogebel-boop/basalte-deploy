@@ -71,7 +71,9 @@ describe("aide", () => {
         "status components add", "status components update", "status components remove", "status channels list",
         "status channels add", "status channels remove", "status channels test", "status channels deliveries",
         "status inbound list", "status inbound get", "status inbound add", "status inbound update",
-        "status inbound rotate", "status inbound remove", "status keys list", "mcp",
+        "status inbound rotate", "status inbound remove", "status keys list", "analytics sites list", "analytics sites get",
+        "analytics sites add", "analytics sites update", "analytics sites retry", "analytics sites snippet",
+        "analytics sites remove", "analytics report", "analytics realtime", "analytics export", "mcp",
       ],
     )
     const effect = (/** @type {string} */ name) => all.commands.find((/** @type {{ name: string }} */ command) => command.name === name).effect
@@ -80,6 +82,7 @@ describe("aide", () => {
       "mail contacts remove", "mail webhooks remove", "mail broadcasts send", "status monitors delete", "status pages unpublish",
       "status pages delete", "status pages domain remove", "status subscribers remove", "status components remove",
       "status channels remove", "status inbound rotate", "status inbound remove", "status incidents merge", "status incidents delete",
+      "analytics sites remove",
     ]
     assert.deepEqual(destructive.map(effect), destructive.map(() => "destructive"))
     for (const command of all.commands) {
