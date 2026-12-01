@@ -95,7 +95,8 @@ const bodyOf = (/** @type {Request} */ req) => JSON.parse(req.body.toString() ||
 const ROUTES = {
   "POST /api/v1/mail/emails": (req) => {
     const body = bodyOf(req)
-    const good = body.from && body.to?.length && body.subject && (body.text || body.html)
+    // Comme `sendSchema` : un modèle remplace le contenu et donne l'expéditeur et l'objet.
+    const good = body.to?.length && (body.template ? !(body.text || body.html) : body.from && body.subject && (body.text || body.html))
     return good ? ok({ id: "em_1" }) : { status: 422, json: { title: "Invalide", status: 422, detail: "Corps incomplet." } }
   },
   "GET /api/v1/mail/emails": () => page(EMAIL, true),

@@ -1,7 +1,7 @@
 // Contacts et listes d'E-mails : `/api/v1/mail/contacts` et `/api/v1/mail/lists` (contrat : `key.openapi.json` du module).
 // L'import est dans `mail-import.js`.
 
-import { ApiCommand, DeleteCommand, FULL_KEY, idArg, paging, withKeyRemedy } from "../api-command.js"
+import { ApiCommand, DeleteCommand, FULL_KEY, idArg, pageQuery, paging, withKeyRemedy } from "../api-command.js"
 import { stringOf } from "../command.js"
 import { usageError } from "../errors.js"
 import { allOf, defined, pairsOf, switchOf } from "../options.js"
@@ -21,14 +21,14 @@ export class ContactsListCommand extends ApiCommand {
       name: "mail contacts list",
       effect: "read",
       summary: "Liste les contacts : état, adresse, nom (GET /api/v1/mail/contacts).",
-      options: paging("after"),
+      options: paging("after", { before: true }),
       examples: ["basalte mail contacts list --limit 50", "basalte mail contacts list --json"],
     })
   }
 
   /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
   async run(ctx, values) {
-    const query = { limit: stringOf(values.limit), after: stringOf(values.after) }
+    const query = pageQuery(values)
     const page = /** @type {{ data: Contact[], has_more: boolean, next_cursor: string | null }} */ (
       await this.http(ctx, values)("/contacts", { query })
     )
@@ -174,14 +174,14 @@ export class ListsListCommand extends ApiCommand {
       name: "mail lists list",
       effect: "read",
       summary: "Liste les listes de contacts et leur taille (GET /api/v1/mail/lists).",
-      options: paging("after"),
+      options: paging("after", { before: true }),
       examples: ["basalte mail lists list", "basalte mail lists list --json"],
     })
   }
 
   /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
   async run(ctx, values) {
-    const query = { limit: stringOf(values.limit), after: stringOf(values.after) }
+    const query = pageQuery(values)
     const page = /** @type {{ data: List[], has_more: boolean, next_cursor: string | null }} */ (
       await this.http(ctx, values)("/lists", { query })
     )

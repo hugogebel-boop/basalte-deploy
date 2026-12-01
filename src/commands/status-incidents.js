@@ -48,15 +48,20 @@ export class EventsListCommand extends ApiCommand {
       name: `status ${kind} list`,
       effect: "read",
       summary: `Liste les ${kind === "incidents" ? "incidents" : "maintenances"} des pages de statut (GET /api/v1/status/${kind}).`,
-      options: { state: { type: "string", description: "open (en cours, défaut) ou closed (clos)" }, ...paging("cursor") },
-      examples: [`basalte status ${kind} list`, `basalte status ${kind} list --state closed --json`],
+      options: {
+        state: { type: "string", description: "open (en cours, défaut) ou closed (clos)" },
+        search: { type: "string", description: "mot cherché dans les titres, 100 caractères au plus", mcp: false },
+        test: { type: "string", description: "real (vrais événements seulement) ou test (essais seulement)", mcp: false },
+        ...paging("cursor"),
+      },
+      examples: [`basalte status ${kind} list`, `basalte status ${kind} list --state closed --json`, `basalte status ${kind} list --search panne --test real`],
     })
     this.kind = kind
   }
 
   /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
   async run(ctx, values) {
-    const query = { state: stringOf(values.state), limit: stringOf(values.limit), cursor: stringOf(values.cursor) }
+    const query = { state: stringOf(values.state), q: stringOf(values.search), test: stringOf(values.test), limit: stringOf(values.limit), cursor: stringOf(values.cursor) }
     const page = /** @type {{ data: Incident[], has_more: boolean, next_cursor: string | null }} */ (
       await this.http(ctx, values)(`/${this.kind}`, { query })
     )
