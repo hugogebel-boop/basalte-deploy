@@ -16,7 +16,7 @@ import {
 } from "./commands/deployments.js"
 import { DomainsAddCommand, DomainsCheckCommand, DomainsGetCommand, DomainsListCommand, DomainsRemoveCommand, DomainsSetCommand } from "./commands/domains.js"
 import { ProjectsCreateCommand, ProjectsDeleteCommand, ProjectsGetCommand, ProjectsListCommand, ProjectsUpdateCommand } from "./commands/projects.js"
-import { EnvAuditCommand, EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
+import { EnvAuditCommand, EnvGetCommand, EnvListCommand, EnvRemoveCommand, EnvSetCommand } from "./commands/env.js"
 import { KeysListCommand, KeysRevokeCommand, ModuleKeysListCommand } from "./commands/keys.js"
 import { LinkCommand, UnlinkCommand } from "./commands/link.js"
 import { LogsCommand } from "./commands/logs.js"
@@ -145,6 +145,7 @@ import {
   SchedulesCommand,
 } from "./commands/billing.js"
 import { billingWrites } from "./commands/billing-writes.js"
+import { hostKeysCreate, moduleKeyWrites } from "./commands/key-writes.js"
 import { orgWrites } from "./commands/org-writes.js"
 import { WhoamiCommand } from "./commands/whoami.js"
 import { COMMON } from "./command.js"
@@ -187,8 +188,10 @@ export const COMMANDS = [
   new EnvSetCommand(),
   new EnvRemoveCommand(),
   new EnvAuditCommand(),
+  new EnvGetCommand(),
   new KeysListCommand(),
   new KeysRevokeCommand(),
+  hostKeysCreate(),
   new MailSendCommand(),
   new MailListCommand(),
   new MailGetCommand(),
@@ -228,6 +231,7 @@ export const COMMANDS = [
   webhooksRemove(),
   new WebhooksDeliveriesCommand(),
   new MailKeysListCommand(),
+  ...moduleKeyWrites("mail"),
   new MonitorsListCommand(),
   new MonitorsGetCommand(),
   new MonitorsCreateCommand(),
@@ -278,6 +282,7 @@ export const COMMANDS = [
   new InboundRotateCommand(),
   inboundRemove(),
   new StatusKeysListCommand(),
+  ...moduleKeyWrites("status"),
   new SitesListCommand(),
   new SitesGetCommand(),
   new SitesAddCommand(),
@@ -289,6 +294,7 @@ export const COMMANDS = [
   new RealtimeCommand(),
   new ExportCommand(),
   new ModuleKeysListCommand("analytics"),
+  ...moduleKeyWrites("analytics"),
   new DocsListCommand(),
   new DocsGetCommand(),
   new DocsCreateCommand(),
@@ -300,6 +306,7 @@ export const COMMANDS = [
   new OnboardingStepCommand(),
   new OnboardingFinishCommand(),
   new ModuleKeysListCommand("docs"),
+  ...moduleKeyWrites("docs"),
   new OrgShowCommand(),
   new OrgMembersCommand(),
   new OrgProjectsCommand(),
@@ -344,6 +351,7 @@ export const COMMANDS = [
  * `billing contracts download`). Les lectures les plus utiles à un agent, et leur coût :
  * `org show` 237 caractères, `analytics sites list` 445, `docs publications` 588, `analytics report` 1 192 (ses
  * options de période et de filtre). Les ajouter demande de relever le plafond en connaissance de cause (README).
+ * `env get` et les `keys create` n'y entreront jamais : une valeur ou une clé passerait par le modèle.
  * `org members` et `org activity` n'y entreront pas : des adresses e-mail. Les téléchargements écrivent sur le poste.
  * Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
@@ -421,7 +429,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["mail templates", "modèles, en lecture"],
       ["mail broadcasts", "campagnes"],
       ["mail webhooks", "webhooks et leurs livraisons"],
-      ["mail keys", "clés d'API d'E-mails, en lecture"],
+      ["mail keys", "clés d'API d'E-mails"],
     ],
   ],
   [
@@ -436,7 +444,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["status subscribers", "abonnés d'une page"],
       ["status channels", "canaux d'alerte et leurs envois"],
       ["status inbound", "alertes entrantes (format générique)"],
-      ["status keys", "clés d'API de Surveillance, en lecture"],
+      ["status keys", "clés d'API de Surveillance"],
     ],
   ],
   [
@@ -444,7 +452,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
     [
       ["analytics sites", "sites suivis, réglages, balise à coller"],
       ["analytics", "tableau de bord, visiteurs en ce moment, export CSV"],
-      ["analytics keys", "clés d'API de Statistiques, en lecture"],
+      ["analytics keys", "clés d'API de Statistiques"],
     ],
   ],
   [
@@ -453,7 +461,7 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["docs projects", "docs : création, réglages, suppression"],
       ["docs", "synchronisation, publications, retours des lecteurs"],
       ["docs onboarding", "mise en route d'une doc"],
-      ["docs keys", "clés d'API de Documentation, en lecture"],
+      ["docs keys", "clés d'API de Documentation"],
     ],
   ],
   [

@@ -1,14 +1,17 @@
-// Famille `env` : les variables d'un projet de Déploiements, `/api/v1/host/projects/:project/env…`. Aucune valeur ne
-// sort : `list` montre les noms ; `set` lit la valeur sur l'entrée standard ou dans un fichier, jamais en option.
+// Famille `env` : les variables d'un projet de Déploiements, `/api/v1/host/projects/:project/env…`. `list` montre les
+// noms ; `set` lit la valeur sur l'entrée standard ou dans un fichier, jamais en option. Une valeur ne sort que par
+// `get`, réservé à l'équipe HGDC (route `staff`), jamais pour une variable sensible : sur stdout seulement.
 
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
+import { ApiError } from "../api.js"
 import { ProjectCommand } from "../api-command.js"
 import { stringOf } from "../command.js"
 import { BasalteError, EXIT, usageError } from "../errors.js"
 import { confirm, readStdin, YES } from "../stdin.js"
 import { zurich } from "../format.js"
+import { STAFF_ONLY } from "./billing-writes.js"
 
 /** @typedef {{ id: string, key: string, targets: string[], type: string, comment: string | null }} EnvVar */
 
@@ -135,6 +138,41 @@ export class EnvRemoveCommand extends ProjectCommand {
     await confirm(ctx, values, `Retirer ${key} (${rows.map((v) => v.targets.join(",")).join(" ; ")}) ?`, this.name)
     for (const row of rows) await client.removeEnv(row.id)
     ctx.output.done({ key, removed: rows.map((v) => v.id) }, `${key} retirée.`)
+    return 0
+  }
+}
+
+export class EnvGetCommand extends ProjectCommand {
+  constructor() {
+    super({
+      name: "env get",
+      effect: "read",
+      summary: "Affiche la valeur d'une variable ordinaire, sur stdout seulement ; une sensible ne se relit jamais. Chaque lecture entre au journal du coffre. Équipe HGDC seulement, par son jeton personnel (POST …/env/{id}/reveal).",
+      args: [NAME],
+      options: { target: { type: "string", description: "production, preview ou development : la ligne de cet environnement, si le nom en a plusieurs" } },
+      examples: ["basalte env get SITE_URL --project mon-site --org kfisa", "basalte env get SITE_URL --project mon-site --target preview --json"],
+    })
+  }
+
+  /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
+  async run(ctx, values) {
+    const key = this.need(values, "nom")
+    const target = stringOf(values.target)
+    const client = this.client(ctx, values)
+    const { data } = /** @type {{ data: EnvVar[] }} */ (await client.envVars())
+    const rows = data.filter((v) => v.key === key && (!target || v.targets.includes(target)))
+    if (!rows.length) throw new BasalteError("not_found", `Aucune variable ${key}${target ? ` en ${target}` : ""} dans ce projet.`, { exit: EXIT.notFound, remedy: "Lance `basalte env list`." })
+    if (rows.length > 1)
+      throw usageError(`${key} a une ligne par environnement (${rows.map((v) => v.targets.join(",")).join(" ; ")}) : choisis-en une avec --target.`)
+    const row = /** @type {EnvVar} */ (rows[0])
+    if (row.type === "sensitive") throw usageError(`${key} est sensible : sa valeur ne se relit jamais, ni dans la console ni ici.`)
+    try {
+      const { value } = /** @type {{ key: string, value: string }} */ (await client.revealEnv(row.id))
+      ctx.output.result({ key, targets: row.targets, value }, value)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 403 && error.message.includes("équipe HGDC")) error.remedy = STAFF_ONLY
+      throw error
+    }
     return 0
   }
 }

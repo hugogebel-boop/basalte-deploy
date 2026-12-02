@@ -176,9 +176,11 @@ le lien n'y change rien.
 | `basalte env list`               | liste les variables : nom, environnements, type, jamais une valeur (`--project`)         |
 | `basalte env set <nom>`          | pose une variable, valeur sur l'entrée standard ou par `--from-file` (`--project`, `--target` répétable, `--sensitive`, `--comment`) |
 | `basalte env remove <nom>`       | retire une variable (`--project`, `--target`, `--yes`)                                  |
+| `basalte env get <nom>` | affiche la valeur d'une variable ordinaire sur stdout, jamais une sensible (`--project`, `--target`) ; équipe HGDC |
 | `basalte env audit` | montre qui a changé quelle variable, et quand, jamais une valeur (`--project`) |
 | `basalte keys list` | liste les clés d'API de Déploiements de l'organisation ; « en usage » marque la tienne |
 | `basalte keys revoke <id>` | révoque une clé (`--yes`) |
+| `basalte keys create` | crée une clé de Déploiements, rendue une fois sur stdout (`--name`, `--scope`, `--project`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
 | `basalte mail send`              | envoie un e-mail (`--from`, `--to`, `--cc` et `--bcc` répétables, `--subject`, `--text`, `--html` ou `--html-file`, ou `--template` et `--var clé=valeur` répétable, `--reply-to`, `--tag nom=valeur`, `--header "Nom: valeur"` et `--attach <fichier>` répétables, `--scheduled-at`, `--idempotency-key`), ou un lot de 100 au plus (`--batch <fichier.json>`) |
 | `basalte mail list`              | liste les e-mails envoyés (`--limit`, `--after` ou `--before`)                             |
 | `basalte mail get <id>`          | montre un e-mail, son état et son contenu                                                  |
@@ -218,6 +220,8 @@ le lien n'y change rien.
 | `basalte mail webhooks remove <id>` | supprime un webhook (`--yes`) |
 | `basalte mail webhooks deliveries <id>` | liste les livraisons d'un webhook : état, essais, dernière réponse (`--limit`, `--after`) |
 | `basalte mail keys list` | liste les clés d'API d'E-mails ; « en usage » marque la tienne |
+| `basalte mail keys create` | crée une clé, rendue une fois sur stdout (`--access full\|send`, `--domain`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
+| `basalte mail keys revoke <id>` | révoque une clé, ses webhooks en pause (`--yes`) ; équipe HGDC |
 | `basalte status monitors list`   | liste les moniteurs et leur état (`--limit`, `--cursor`)                                   |
 | `basalte status monitors get <id>` | montre un moniteur : réglages, disponibilité, dernière erreur |
 | `basalte status monitors create` | crée un moniteur HTTP (`--url`…) ou heartbeat (`--period-seconds` ou `--cron`), ou depuis `--from-file` ; un heartbeat rend son adresse de ping une seule fois |
@@ -268,6 +272,8 @@ le lien n'y change rien.
 | `basalte status inbound rotate <id>` | change l'adresse (`--address`) ou le secret (`--secret new` ou `none`) et écrit les nouveaux, une seule fois (`--yes`) |
 | `basalte status inbound remove <id>` | supprime une alerte entrante et son historique (`--yes`) |
 | `basalte status keys list` | liste les clés d'API de Surveillance ; « en usage » marque la tienne |
+| `basalte status keys create` | crée une clé, rendue une fois sur stdout (`--access read\|write`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
+| `basalte status keys revoke <id>` | révoque une clé (`--yes`) ; équipe HGDC |
 | `basalte analytics sites list` | liste les sites de Statistiques : domaine, nom, moteur, dernière visite (`--limit`, `--cursor`) |
 | `basalte analytics sites get <site>` | montre un site : domaines, moteur, conservation, confidentialité, dates des visites |
 | `basalte analytics sites add <domaine>` | ajoute un site et écrit son identifiant (`--name`) |
@@ -279,6 +285,8 @@ le lien n'y change rien.
 | `basalte analytics realtime <site>` | dit combien de visiteurs sont sur le site en ce moment (`--watch`, `--interval`) |
 | `basalte analytics export <site>` | exporte le tableau de bord en CSV, sur stdout ou dans un fichier (mêmes filtres que `report`, `-o`, `--force`) |
 | `basalte analytics keys list` | liste les clés d'API de Statistiques, leur accès et ce qu'elles lisent de l'organisation ; « en usage » marque la tienne |
+| `basalte analytics keys create` | crée une clé, rendue une fois sur stdout (`--access read\|write`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
+| `basalte analytics keys revoke <id>` | révoque une clé (`--yes`) ; équipe HGDC |
 | `basalte docs projects list` | liste les docs et leur dernière publication (`--limit`, `--cursor`) |
 | `basalte docs projects get <doc>` | montre une doc : adresse, dépôt, lien avec Déploiements, publication, mise en route |
 | `basalte docs projects create` | crée une doc et écrit son identifiant (`--name`, `--site-url`, `--repository`, `--core-project-id`) |
@@ -290,6 +298,8 @@ le lien n'y change rien.
 | `basalte docs onboarding step <doc>` | coche une étape de la mise en route (`--step`, `--undone` pour la décocher) |
 | `basalte docs onboarding finish <doc>` | termine la mise en route (`--reopen` pour la rouvrir) |
 | `basalte docs keys list` | liste les clés d'API de Documentation, leur accès et ce qu'elles lisent de l'organisation ; « en usage » marque la tienne |
+| `basalte docs keys create` | crée une clé, rendue une fois sur stdout (`--access read\|sync\|write`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
+| `basalte docs keys revoke <id>` | révoque une clé (`--yes`) ; équipe HGDC |
 | `basalte org show` | montre l'organisation : nom, slug, IDE, nombre de membres et de projets (`--module`) |
 | `basalte org members` | liste les membres : nom, adresse e-mail, rôle (`--module`) |
 | `basalte org projects` | liste les projets de l'organisation et leurs modules (`--module`) |
@@ -732,6 +742,29 @@ réglage. La liste d'accès est commune à toute l'instance ; `--org` ne sert qu
 console : créer une organisation, la quitter, répondre à une invitation (gestes d'une personne pour elle-même), et
 déposer une icône.
 
+### Clés et valeurs (équipe HGDC)
+
+Créer une clé d'API, révoquer une clé d'E-mails, de Surveillance, de Statistiques ou de Documentation, et lire la
+valeur d'une variable de Déploiements suivent la règle de `org` et de `billing` : seulement le jeton personnel d'un
+compte de l'équipe HGDC, admin de l'organisation visée (`--org`). Les choix et les plafonds sont ceux de la console :
+nom, accès ou droits, durée (`--expires 30|90|365|never`, 90 jours par défaut), cases « Lire l'organisation » et
+« Lire la facturation » (accès complet seulement), clé d'envoi d'E-mails limitée à un domaine (`--domain`), clé de
+Déploiements limitée à un projet (`--project`, droits d'un dépôt par défaut). La clé créée est une clé ordinaire à ton
+nom : elle survit à `basalte logout`, comme une clé créée dans la console.
+
+```sh
+basalte keys create --org kfisa --name CI --read-org > cle.txt
+basalte mail keys create --org kfisa --name Formulaire --access send --domain kfisa.ch
+basalte status keys revoke <id> --org kfisa --yes
+basalte env get SITE_URL --project site --org kfisa --target production
+```
+
+La clé créée et la valeur lue ne sortent que sur stdout (dans l'objet avec `--json`), jamais dans un message ni dans
+`--debug` : redirige-les vers un fichier ou un gestionnaire de secrets, pas dans un journal. Une variable sensible ne
+se relit jamais, et chaque lecture entre au journal du coffre (`basalte env audit`). Révoquer demande `--yes` hors
+terminal ; une clé d'E-mails révoquée met ses webhooks en pause. Une clé de Déploiements se révoque toujours par
+`basalte keys revoke`, avec toute clé d'accès complet.
+
 ## Pour un agent (MCP)
 
 `basalte mcp` est un serveur MCP en stdio. Ses outils sont des commandes de la CLI : `whoami`, `projects_list`,
@@ -780,6 +813,7 @@ Restent hors du MCP, et donc dans la CLI :
   le plafond (voir plus bas).
 - `status subscribers list`, `org members` et `org activity` : des adresses e-mail, données personnelles, n'ont rien à
   faire dans le contexte d'un modèle.
+- `env get` et les `keys create` : une valeur ou une clé n'a rien à faire dans le contexte d'un modèle.
 - `link`, `unlink` et les téléchargements (`analytics export`, `billing … download`), qui écrivent sur le poste.
 
 Les outils qui demandent un projet lisent aussi le lien du dossier où le serveur a été lancé.
@@ -804,8 +838,8 @@ La CLI appelle chaque route des API par clé de Basalte (état au 2026-12-02). C
 Exprès dans la console, sans route par clé : ces gestes demandent une personne connectée, souvent une reconnexion
 récente, et une clé posée sur un serveur ou dans un dépôt ne doit pas pouvoir les faire.
 
-- Créer une clé d'API (la console, ou `basalte login`), et cocher « Lire l'organisation » ou « Lire la facturation ».
-- Révéler la valeur d'une variable de Déploiements.
+- Créer une clé d'API et révéler la valeur d'une variable hors de l'équipe HGDC : la console, ou `basalte login`.
+  L'équipe HGDC les fait par la CLI (voir [Clés et valeurs](#clés-et-valeurs-équipe-hgdc)).
 - Installer l'app GitHub et lier un dépôt à un projet.
 - Écrire ou changer un modèle d'e-mail.
 - Les images d'une page de statut (logo, icône).
@@ -818,7 +852,7 @@ récente, et une clé posée sur un serveur ou dans un dépôt ne doit pas pouvo
 Pas encore de route ; la liste raccourcira à mesure qu'elles arrivent :
 
 - **Déploiements** : choisir le slug d'un projet ou changer sa branche de production.
-- **E-mails** : révoquer une clé d'API (`mail keys list` les lit) ; renommer une liste, retirer un contact d'une
+- **E-mails** : renommer une liste, retirer un contact d'une
   liste ; les adresses supprimées (suppressions) ; poser les enregistrements d'un domaine d'envoi chez Cloudflare.
 - **Surveillance** : changer ou supprimer une maintenance (`status incidents update` publie toutefois ses mises à jour,
   `rename` change son titre) ; révoquer une clé d'API (`status keys list` les lit). Une page n'a pas de champ de
