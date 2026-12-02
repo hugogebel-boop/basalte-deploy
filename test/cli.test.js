@@ -34,7 +34,7 @@ describe("aide", () => {
     assert.match(family.stdout, /mail contacts remove <id> +Supprime le contact/)
     assert.doesNotMatch(family.stdout, /mail webhooks/)
     const json = await runCli(["status", "--help", "--json"], { env })
-    assert.equal(onlyJson(json.stdout).commands.length, 50)
+    assert.equal(onlyJson(json.stdout).commands.length, 52)
     assert.equal((await runCli(["nope", "--help"], { env })).code, 2, "famille inconnue")
   })
 
@@ -49,8 +49,8 @@ describe("aide", () => {
         "projects update", "projects delete", "deployments list",
         "deployments get", "deployments promote", "deployments rollback", "deployments rollback-targets",
         "deployments cancel", "deployments redeploy", "deployments delete", "domains list", "domains get", "domains add",
-        "domains check", "domains set", "domains remove", "logs", "env list", "env set", "env remove", "env audit",
-        "keys list", "keys revoke",
+        "domains check", "domains set", "domains remove", "logs", "env list", "env set", "env remove", "env audit", "env get",
+        "keys list", "keys revoke", "keys create",
         "mail send", "mail list", "mail get", "mail cancel", "mail reschedule", "mail account", "mail domains list",
         "mail domains get", "mail domains add", "mail domains verify", "mail domains remove", "mail contacts list",
         "mail contacts get", "mail contacts add", "mail contacts update", "mail contacts remove", "mail contacts import",
@@ -58,7 +58,7 @@ describe("aide", () => {
         "mail templates get", "mail broadcasts list", "mail broadcasts get", "mail broadcasts create",
         "mail broadcasts update", "mail broadcasts remove", "mail broadcasts duplicate", "mail broadcasts test",
         "mail broadcasts send", "mail broadcasts cancel", "mail webhooks list", "mail webhooks get", "mail webhooks add",
-        "mail webhooks update", "mail webhooks remove", "mail webhooks deliveries", "mail keys list",
+        "mail webhooks update", "mail webhooks remove", "mail webhooks deliveries", "mail keys list", "mail keys create", "mail keys revoke",
         "status monitors list", "status monitors get", "status monitors create", "status monitors update",
         "status monitors delete", "status monitors pause", "status monitors resume", "status monitors checks",
         "status monitors outages", "status incidents list",
@@ -72,11 +72,11 @@ describe("aide", () => {
         "status components add", "status components update", "status components remove", "status channels list",
         "status channels add", "status channels remove", "status channels test", "status channels deliveries",
         "status inbound list", "status inbound get", "status inbound add", "status inbound update",
-        "status inbound rotate", "status inbound remove", "status keys list", "analytics sites list", "analytics sites get",
+        "status inbound rotate", "status inbound remove", "status keys list", "status keys create", "status keys revoke", "analytics sites list", "analytics sites get",
         "analytics sites add", "analytics sites update", "analytics sites retry", "analytics sites snippet",
-        "analytics sites remove", "analytics report", "analytics realtime", "analytics export", "analytics keys list", "docs projects list",
+        "analytics sites remove", "analytics report", "analytics realtime", "analytics export", "analytics keys list", "analytics keys create", "analytics keys revoke", "docs projects list",
         "docs projects get", "docs projects create", "docs projects update", "docs projects remove", "docs sync",
-        "docs publications", "docs feedback", "docs onboarding step", "docs onboarding finish", "docs keys list", "org show", "org members",
+        "docs publications", "docs feedback", "docs onboarding step", "docs onboarding finish", "docs keys list", "docs keys create", "docs keys revoke", "org show", "org members",
         "org projects", "org activity", "org update", "org members invite", "org members cancel-invite",
         "org members role", "org members remove", "org members transfer", "org projects create", "org projects update",
         "org projects delete", "org branding set", "org branding remove-logo", "org allowlist add", "org allowlist remove",
@@ -95,7 +95,8 @@ describe("aide", () => {
       "mail contacts remove", "mail webhooks remove", "mail broadcasts send", "status monitors delete", "status pages unpublish",
       "status pages delete", "status pages domain remove", "status subscribers remove", "status components remove",
       "status channels remove", "status inbound rotate", "status inbound remove", "status incidents merge", "status incidents delete",
-      "analytics sites remove", "docs projects remove",
+      "analytics sites remove", "docs projects remove", "mail keys revoke", "status keys revoke", "analytics keys revoke",
+      "docs keys revoke",
     ]
     assert.deepEqual(destructive.map(effect), destructive.map(() => "destructive"))
     for (const command of all.commands) {

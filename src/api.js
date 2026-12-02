@@ -231,6 +231,9 @@ export function createClient(options) {
     /** @param {string} id */
     removeEnv: (id) => call(`/env/${encodeURIComponent(id)}`, { method: "DELETE", retry: "refused" }),
     envAudit: () => call("/env/audit"),
+    // La valeur d'une variable (équipe HGDC seulement) : chaque lecture entre au journal du coffre, seul un 429 se rejoue.
+    /** @param {string} id */
+    revealEnv: (id) => call(`/env/${encodeURIComponent(id)}/reveal`, { method: "POST", retry: "refused" }),
     // Domaines : `:domain` est l'identifiant ou le nom. Changer la cible ou vérifier donne le même état, rejoué sans
     // risque ; un ajout ou un retrait rejoué après une panne échouerait (déjà pris, introuvable) : seul un 429 se rejoue.
     domains: () => call("/domains"),
