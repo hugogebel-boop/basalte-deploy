@@ -1,4 +1,4 @@
-// Modèles (lecture seule) et campagnes d'E-mails : `/api/v1/mail/templates` et `/api/v1/mail/broadcasts` (contrat :
+// Modèles (lecture ; écriture dans `mail-studio.js`) et campagnes d'E-mails : `/api/v1/mail/templates` et `/api/v1/mail/broadcasts` (contrat :
 // `key.openapi.json` du module). Lancer une campagne écrit à de vraies personnes : confirmation, ou `--yes`.
 
 import { ApiCommand, DeleteCommand, FULL_KEY, idArg, pageQuery, paging, withKeyRemedy } from "../api-command.js"
@@ -22,7 +22,7 @@ export class TemplatesListCommand extends ApiCommand {
     super("mail", {
       name: "mail templates list",
       effect: "read",
-      summary: "Liste les modèles d'e-mails (GET /api/v1/mail/templates). Ils se rédigent dans la console.",
+      summary: "Liste les modèles d'e-mails (GET /api/v1/mail/templates). Ils s'écrivent par `mail templates create` ou dans la console.",
       options: paging("after"),
       examples: ["basalte mail templates list", "basalte mail templates list --json"],
     })

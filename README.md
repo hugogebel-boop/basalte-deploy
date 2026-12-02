@@ -158,6 +158,14 @@ le lien n'y change rien.
 | `basalte projects create <nom>` | crée un projet et écrit son slug (`--framework`, `--node-version`, `--root-directory`, `--install-command`, `--build-command`, `--output-directory`) |
 | `basalte projects update` | change le nom et les réglages de build ; une option absente garde sa valeur (`--project`, `--name` et les options de `create`) |
 | `basalte projects delete` | supprime le projet (`--project` ; hors terminal, `--confirm <slug>` et `--yes`) |
+| `basalte projects git repos` | liste les dépôts des installations GitHub de l'organisation, importables ou déjà importés |
+| `basalte projects git detect` | déduit les réglages d'un dépôt pour l'import (`--installation`, `--repo`) |
+| `basalte projects git import` | importe un dépôt : projet, clé de dépôt, secret, workflow et PR ; écrit l'adresse de la PR (`--installation`, `--repo`, `--name`, `--branch`, `--framework`, `--node-version`, `--root-directory`, `--install-command`, `--build-command`, `--output-directory`) |
+| `basalte projects git workflow` | repose le workflow à jour par une PR, avec une clé de dépôt neuve (`--project`) |
+| `basalte projects git disconnect` | débranche le dépôt GitHub, ses clés de dépôt révoquées (`--project`, `--yes`) |
+| `basalte projects git detach` | délie le dépôt de l'éditeur de la documentation ; admins (`--project`, `--yes`) |
+| `basalte projects retention get` | montre les durées de conservation des déploiements (`--project`) |
+| `basalte projects retention set` | change ces durées, en jours ou `never` ; admins (`--project`, `--canceled`, `--errored`, `--preview`, `--production`) |
 | `basalte deployments list`       | liste les déploiements, « en ligne » marque la production (`--project`, `--target`, `--limit`, `--cursor`) |
 | `basalte deployments get <id>`   | montre un déploiement : état, cible, adresse, branche, commit, date, erreur (`--project`, `--wait`, `--interval`, `--timeout`) |
 | `basalte deployments promote <id>` | met un déploiement prêt en production (`--project`, `--yes`)                        |
@@ -191,19 +199,28 @@ le lien n'y change rien.
 | `basalte mail domains get <domaine>` | montre un domaine d'envoi et ses enregistrements DNS |
 | `basalte mail domains add <nom>` | ajoute un domaine d'envoi et écrit les enregistrements DNS à créer |
 | `basalte mail domains verify <domaine>` | vérifie les enregistrements tout de suite ; code 0 si vérifié, 1 sinon (`--wait`, `--interval`, `--timeout`) |
+| `basalte mail domains project <domaine>` | relie le domaine à un projet de Basalte (`--project <id>` ou `--none`) |
 | `basalte mail domains remove <domaine>` | retire un domaine d'envoi (`--yes`) |
 | `basalte mail contacts list` | liste les contacts (`--limit`, `--after` ou `--before`) |
 | `basalte mail contacts get <id>` | montre un contact (identifiant ou adresse) et ses propriétés |
 | `basalte mail contacts add` | ajoute un contact (`--email`, `--first-name`, `--last-name`, `--unsubscribed`, `--property clé=valeur` et `--list` répétables) |
 | `basalte mail contacts update <id>` | change un contact (mêmes options, plus `--subscribed`) |
+| `basalte mail contacts status <id> <statut>` | abonne (`subscribed`) ou désabonne (`unsubscribed`) un contact à la main |
 | `basalte mail contacts remove <id>` | supprime un contact (`--yes`) |
 | `basalte mail contacts import <fichier>` | importe un CSV ou un JSON par lots de 500 (`--list`, `--skip-invalid`, `--from-row`, `--dry-run`) |
 | `basalte mail contacts fields` | liste les propriétés libres des contacts, utilisables en variables |
 | `basalte mail lists list` | liste les listes de contacts et leur taille (`--limit`, `--after` ou `--before`) |
 | `basalte mail lists add` | crée une liste (`--name`) |
 | `basalte mail lists remove <id>` | supprime une liste (`--yes`) |
-| `basalte mail templates list` | liste les modèles, en lecture seule |
+| `basalte mail templates list` | liste les modèles |
 | `basalte mail templates get <id>` | montre un modèle : objet, variables, texte |
+| `basalte mail templates create` | crée un modèle et écrit son identifiant (`--name`, `--subject`, `--preview-text`, `--from`, `--reply-to`, `--html` ou `--html-file`, `--text`, ou `--from-template`, `--from-broadcast`) |
+| `basalte mail templates update <id>` | change un modèle ; une option absente garde sa valeur (mêmes options, sans copie) |
+| `basalte mail templates remove <id>` | supprime un modèle (`--yes`) |
+| `basalte mail brands get` | montre la marque des e-mails : nom, couleurs, police, logo |
+| `basalte mail brands set` | change la marque ; `""` efface un texte (`--name`, `--website`, `--description`, `--voice`, `--address`, `--font`, `--primary` avec `--background` et `--text`, `--accent`, `--logo <image>` ou `--no-logo`) |
+| `basalte mail assets list` | liste les images de la médiathèque et leur adresse publique |
+| `basalte mail assets remove <id>` | supprime une image ; les e-mails partis la perdent aussi (`--yes`) |
 | `basalte mail broadcasts list` | liste les campagnes (`--limit`, `--after` ou `--before`) |
 | `basalte mail broadcasts get <id>` | montre une campagne |
 | `basalte mail broadcasts create` | crée une campagne en brouillon (`--from`, `--subject`, `--list-id`, `--template-id`, `--html` ou `--html-file`, `--text`…) |
@@ -222,6 +239,13 @@ le lien n'y change rien.
 | `basalte mail keys list` | liste les clés d'API d'E-mails ; « en usage » marque la tienne |
 | `basalte mail keys create` | crée une clé, rendue une fois sur stdout (`--access full\|send`, `--domain`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
 | `basalte mail keys revoke <id>` | révoque une clé, ses webhooks en pause (`--yes`) ; équipe HGDC |
+| `basalte mail settings retention` | règle la conservation des contenus et des réponses ; admins (`--body-days 7|30|90`, `--response-days 30|90|365|never`) |
+| `basalte mail settings quota-request` | demande à HGDC une limite du jour plus haute (`--requested`, `--reason`) |
+| `basalte mail admin suspend` | suspend les envois de l'organisation (`--reason`, `--yes`) ; équipe HGDC |
+| `basalte mail admin resume` | lève la suspension ; équipe HGDC |
+| `basalte mail admin resume-stream <flux>` | reprend un flux en pause, `transactional` ou `marketing` ; équipe HGDC |
+| `basalte mail admin approve` | valide l'organisation ; équipe HGDC |
+| `basalte mail admin decide-quota` | accorde (`--granted`) ou refuse (`--refuse --note`) la demande de hausse ouverte ; équipe HGDC |
 | `basalte status monitors list`   | liste les moniteurs et leur état (`--limit`, `--cursor`)                                   |
 | `basalte status monitors get <id>` | montre un moniteur : réglages, disponibilité, dernière erreur |
 | `basalte status monitors create` | crée un moniteur HTTP (`--url`…) ou heartbeat (`--period-seconds` ou `--cron`), ou depuis `--from-file` ; un heartbeat rend son adresse de ping une seule fois |
@@ -238,6 +262,7 @@ le lien n'y change rien.
 | `basalte status maintenances create` | annonce une maintenance (`--page-id`, `--title`, `--body`, `--starts-at`, `--ends-at`, `--notify`) |
 | `basalte status monitors checks <id>` | liste les contrôles d'un moniteur : résultat, sonde, latence, statut HTTP, erreur (`--result`, `--status-code`, `--since`, `--limit`, `--cursor`) |
 | `basalte status monitors outages <id>` | liste les pannes d'un moniteur : début, fin, cause, sondes (`--limit`, `--cursor`) |
+| `basalte status monitors project <id>` | relie un moniteur à un projet de Basalte (`--project <id>` ou `--none`) |
 | `basalte status incidents rename <id>` | change le titre d'un incident (`--title`) |
 | `basalte status incidents edit-update <id> <update-id>` | corrige le texte d'une mise à jour publiée, sans e-mail (`--body`) |
 | `basalte status incidents take-over <id>` | prend en main un incident ouvert seul par Surveillance |
@@ -248,6 +273,7 @@ le lien n'y change rien.
 | `basalte status pages create` | crée une page, pas encore publiée, et écrit son identifiant (`--name`, `--slug`, `--core-project-id`) |
 | `basalte status pages update <id>` | change une page (`--name`, `--slug`, `--theme`, `--accent-color`, `--template statut=texte`…, ou `--from-file`) |
 | `basalte status pages publish <id>` | publie une page |
+| `basalte status pages test-email <id>` | t'envoie l'e-mail aux abonnés tel qu'il part, à l'adresse de ton compte (`--kind`, `--status`) |
 | `basalte status pages unpublish <id>` | retire une page du public (`--yes`) |
 | `basalte status pages delete <id>` | supprime une page, ses incidents et ses abonnés (`--yes`) |
 | `basalte status pages domain get <page>` | montre le domaine propre d'une page et ses enregistrements DNS |
@@ -265,11 +291,14 @@ le lien n'y change rien.
 | `basalte status channels remove <id>` | supprime un canal (`--yes`) |
 | `basalte status channels test <id>` | envoie une vraie alerte de test et dit où elle part |
 | `basalte status channels deliveries <id>` | liste les alertes envoyées sur un canal (`--status`, `--limit`, `--cursor`) |
+| `basalte status channels reminder <id>` | règle les rappels pendant une panne qui dure (`--hours 0|1|2|3|6|12|24`) |
+| `basalte status channels resend <id>` | renvoie le lien de confirmation à un destinataire e-mail en attente |
 | `basalte status inbound list` | liste les alertes entrantes |
 | `basalte status inbound get <id>` | montre une alerte entrante, ses alertes ouvertes et ses derniers messages |
 | `basalte status inbound add` | crée une alerte entrante et écrit son adresse, et son secret avec `--signed`, une seule fois (`--name`, `--format generic` ou `glitchtip`, `--channel-id`, `--level`, `--min-duration-seconds`, `--quiet-seconds` pour glitchtip) |
 | `basalte status inbound update <id>` | change une alerte entrante (mêmes options, plus `--live`, `--pause`, `--resume`) |
 | `basalte status inbound rotate <id>` | change l'adresse (`--address`) ou le secret (`--secret new` ou `none`) et écrit les nouveaux, une seule fois (`--yes`) |
+| `basalte status inbound test <id>` | envoie un message d'essai à l'adresse d'une alerte en essai et écrit sa réponse (`--hook-url`) |
 | `basalte status inbound remove <id>` | supprime une alerte entrante et son historique (`--yes`) |
 | `basalte status keys list` | liste les clés d'API de Surveillance ; « en usage » marque la tienne |
 | `basalte status keys create` | crée une clé, rendue une fois sur stdout (`--access read\|write`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
@@ -603,8 +632,8 @@ la validation de l'organisation ; `--json` rend l'objet de l'API.
 Suppressions (`mail contacts remove`, `mail lists remove`, `mail broadcasts remove`, `mail domains remove`,
 `mail webhooks remove`, `status monitors delete`, `status pages delete`, `status pages domain remove`,
 `status components remove`, `status subscribers remove`, `status channels remove`, `status inbound remove`,
-`status incidents delete`), gestes qui coupent une adresse ou un réglage en service (`status pages unpublish`,
-`status inbound rotate`), fusion d'incidents (`status incidents merge`) et lancement d'une campagne
+`status incidents delete`, `mail templates remove`, `mail assets remove`), gestes qui coupent une adresse ou un réglage en service (`status pages unpublish`,
+`status inbound rotate`, `projects git disconnect`, `projects git detach`, `mail admin suspend`), fusion d'incidents (`status incidents merge`) et lancement d'une campagne
 (`mail broadcasts send`, qui écrit à chaque contact de sa liste) demandent une confirmation dans un terminal et `--yes`
 ailleurs. Avant de lancer une campagne, la CLI relit son objet et sa liste, et les montre dans la question ; avant de
 retirer une page du public ou de la supprimer, son nom et son adresse ; avant de retirer un domaine propre, son nom. Un
@@ -830,35 +859,22 @@ retirer un, ou de relever ce plafond en connaissance de cause.
 Le serveur sert MCP 2026-07-28 (version et capacités dans `_meta` de chaque requête, `server/discover`) et les
 révisions 2025-11-25, 2025-06-18 et 2025-03-26 par `initialize`.
 
-## Ce que la CLI ne fait pas encore
+## Ce que la CLI ne fait pas
 
-La CLI appelle chaque route des API par clé de Basalte (état au 2026-12-02). Ce qui suit passe par l'application,
-`app.hgdc.ch`, pour l'une de deux raisons.
+La CLI fait ce que fait la console de Basalte (état au 2026-12-02), à l'exception de ce qui demande un navigateur :
 
-Exprès dans la console, sans route par clé : ces gestes demandent une personne connectée, souvent une reconnexion
-récente, et une clé posée sur un serveur ou dans un dépôt ne doit pas pouvoir les faire.
+- installer l'app GitHub pour l'organisation (`projects git` importe ensuite les dépôts qu'elle couvre) ;
+- déposer une image ou un fichier : image de la médiathèque d'E-mails, images d'une page de statut, icône de
+  l'organisation, fichier ou contrat de la facturation ;
+- les passkeys, la double authentification et le mot de passe d'un compte ;
+- signer un contrat (un admin du client, avec le code reçu par e-mail).
 
-- Créer une clé d'API et révéler la valeur d'une variable hors de l'équipe HGDC : la console, ou `basalte login`.
-  L'équipe HGDC les fait par la CLI (voir [Clés et valeurs](#clés-et-valeurs-équipe-hgdc)).
-- Installer l'app GitHub et lier un dépôt à un projet.
-- Écrire ou changer un modèle d'e-mail.
-- Les images d'une page de statut (logo, icône).
-- Créer, quitter ou supprimer une organisation, répondre à une invitation, déposer une icône. Les autres écritures
-  de `org` sont réservées à l'équipe HGDC (voir [Gérer l'organisation](#gérer-lorganisation-équipe-hgdc)).
-- Déposer un fichier ou un contrat dans la facturation, et signer un contrat (un admin du client). Les autres
-  écritures de `billing` sont réservées à l'équipe HGDC (voir [Écrire la facturation](#écrire-la-facturation-équipe-hgdc)).
-- « Vérifier mon site » de Statistiques : c'est le serveur de l'application qui lit la page d'accueil du site.
-
-Pas encore de route ; la liste raccourcira à mesure qu'elles arrivent :
-
-- **Déploiements** : choisir le slug d'un projet ou changer sa branche de production.
-- **E-mails** : renommer une liste, retirer un contact d'une
-  liste ; les adresses supprimées (suppressions) ; poser les enregistrements d'un domaine d'envoi chez Cloudflare.
-- **Surveillance** : changer ou supprimer une maintenance (`status incidents update` publie toutefois ses mises à jour,
-  `rename` change son titre) ; révoquer une clé d'API (`status keys list` les lit). Une page n'a pas de champ de
-  description dans l'API ; un composant se déplace d'un cran (`--move up` ou `down`), pas à une position donnée.
-- **Statistiques, Documentation** : révoquer une clé d'API (`analytics keys list` et `docs keys list` les lisent) ;
-  le thème d'une doc (couleur, logo) se lit dans `docs projects get --json`, sans route pour le changer.
+Certains gestes restent à l'application exprès, pour une personne connectée : créer, quitter ou supprimer une
+organisation, répondre à une invitation, poser les enregistrements d'un domaine d'envoi chez Cloudflare (jeton d'un
+tiers), « Vérifier mon site » de Statistiques (le serveur de l'application lit la page). Créer une clé d'API, en
+révoquer une (hors Déploiements) et lire la valeur d'une variable passent par la console, ou par la CLI pour l'équipe
+HGDC (voir [Clés et valeurs](#clés-et-valeurs-équipe-hgdc)). La console de l'équipe d'E-mails (`mail admin`) agit sur
+l'organisation de `--org` : il faut en être admin.
 
 ## Clé
 

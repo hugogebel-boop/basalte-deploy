@@ -27,14 +27,14 @@ describe("aide", () => {
   it("aide par famille : les commandes groupées, et `basalte mail contacts --help` liste la famille", async () => {
     const env = await cleanEnv()
     const top = await runCli(["--help"], { env })
-    assert.match(top.stdout, /E-mails :\n {2}mail +e-mails envoyés ou programmés, compte du jour \(send, list, get, cancel, reschedule, account\)\n {2}mail domains +domaines d'envoi et enregistrements DNS \(list, get, add, verify, remove\)\n/)
-    assert.match(top.stdout, /status monitors +moniteurs, leurs contrôles et leurs pannes \(list, get, create, update, delete, pause, resume, checks, outages\)/)
+    assert.match(top.stdout, /E-mails :\n {2}mail +e-mails envoyés ou programmés, compte du jour \(send, list, get, cancel, reschedule, account\)\n {2}mail domains +domaines d'envoi et enregistrements DNS \(list, get, add, verify, remove, project\)\n/)
+    assert.match(top.stdout, /status monitors +moniteurs, leurs contrôles et leurs pannes \(list, get, create, update, delete, pause, resume, checks, outages, project\)/)
     const family = await runCli(["mail", "contacts", "--help"], { env })
     assert.equal(family.code, 0)
     assert.match(family.stdout, /mail contacts remove <id> +Supprime le contact/)
     assert.doesNotMatch(family.stdout, /mail webhooks/)
     const json = await runCli(["status", "--help", "--json"], { env })
-    assert.equal(onlyJson(json.stdout).commands.length, 52)
+    assert.equal(onlyJson(json.stdout).commands.length, 57)
     assert.equal((await runCli(["nope", "--help"], { env })).code, 2, "famille inconnue")
   })
 
@@ -46,33 +46,39 @@ describe("aide", () => {
       all.commands.map((/** @type {{ name: string }} */ command) => command.name),
       [
         "deploy", "whoami", "login", "logout", "orgs", "switch", "link", "unlink", "projects list", "projects get", "projects create",
-        "projects update", "projects delete", "deployments list",
+        "projects update", "projects delete", "projects git repos", "projects git detect", "projects git import",
+        "projects git workflow", "projects git disconnect", "projects git detach", "projects retention get",
+        "projects retention set", "deployments list",
         "deployments get", "deployments promote", "deployments rollback", "deployments rollback-targets",
         "deployments cancel", "deployments redeploy", "deployments delete", "domains list", "domains get", "domains add",
         "domains check", "domains set", "domains remove", "logs", "env list", "env set", "env remove", "env audit", "env get",
         "keys list", "keys revoke", "keys create",
         "mail send", "mail list", "mail get", "mail cancel", "mail reschedule", "mail account", "mail domains list",
-        "mail domains get", "mail domains add", "mail domains verify", "mail domains remove", "mail contacts list",
-        "mail contacts get", "mail contacts add", "mail contacts update", "mail contacts remove", "mail contacts import",
+        "mail domains get", "mail domains add", "mail domains verify", "mail domains remove", "mail domains project", "mail contacts list",
+        "mail contacts get", "mail contacts add", "mail contacts update", "mail contacts remove", "mail contacts status", "mail contacts import",
         "mail contacts fields", "mail lists list", "mail lists add", "mail lists remove", "mail templates list",
-        "mail templates get", "mail broadcasts list", "mail broadcasts get", "mail broadcasts create",
+        "mail templates get", "mail templates create", "mail templates update", "mail templates remove",
+        "mail brands get", "mail brands set", "mail assets list", "mail assets remove", "mail broadcasts list", "mail broadcasts get", "mail broadcasts create",
         "mail broadcasts update", "mail broadcasts remove", "mail broadcasts duplicate", "mail broadcasts test",
         "mail broadcasts send", "mail broadcasts cancel", "mail webhooks list", "mail webhooks get", "mail webhooks add",
         "mail webhooks update", "mail webhooks remove", "mail webhooks deliveries", "mail keys list", "mail keys create", "mail keys revoke",
+        "mail settings retention", "mail settings quota-request", "mail admin suspend", "mail admin resume",
+        "mail admin resume-stream", "mail admin approve", "mail admin decide-quota",
         "status monitors list", "status monitors get", "status monitors create", "status monitors update",
         "status monitors delete", "status monitors pause", "status monitors resume", "status monitors checks",
-        "status monitors outages", "status incidents list",
+        "status monitors outages", "status monitors project", "status incidents list",
         "status incidents get", "status incidents create", "status incidents update", "status incidents resolve",
         "status incidents rename", "status incidents edit-update", "status incidents take-over", "status incidents merge",
         "status incidents delete",
         "status maintenances list", "status maintenances create", "status pages list", "status pages get",
-        "status pages create", "status pages update", "status pages publish", "status pages unpublish",
+        "status pages create", "status pages update", "status pages publish", "status pages test-email", "status pages unpublish",
         "status pages delete", "status pages domain get", "status pages domain set", "status pages domain verify",
         "status pages domain remove", "status subscribers list", "status subscribers remove", "status components list",
         "status components add", "status components update", "status components remove", "status channels list",
         "status channels add", "status channels remove", "status channels test", "status channels deliveries",
+        "status channels reminder", "status channels resend",
         "status inbound list", "status inbound get", "status inbound add", "status inbound update",
-        "status inbound rotate", "status inbound remove", "status keys list", "status keys create", "status keys revoke", "analytics sites list", "analytics sites get",
+        "status inbound rotate", "status inbound test", "status inbound remove", "status keys list", "status keys create", "status keys revoke", "analytics sites list", "analytics sites get",
         "analytics sites add", "analytics sites update", "analytics sites retry", "analytics sites snippet",
         "analytics sites remove", "analytics report", "analytics realtime", "analytics export", "analytics keys list", "analytics keys create", "analytics keys revoke", "docs projects list",
         "docs projects get", "docs projects create", "docs projects update", "docs projects remove", "docs sync",
