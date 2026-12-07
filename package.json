@@ -1,6 +1,6 @@
 {
   "name": "basalte",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "La CLI de Basalte : déploie et gère les projets de Déploiements, envoie des e-mails, pilote Surveillance.",
   "license": "MIT",
   "keywords": [
