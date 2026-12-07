@@ -371,6 +371,19 @@ le lien n'y change rien.
 | `basalte billing schedules issue <id>` | émet et publie maintenant la facture de la période en cours (`--yes`) ; équipe HGDC |
 | `basalte billing profile set` | écrit le profil de facturation entier (`--name`, `--street`, `--number`, `--postal-code`, `--locality`, `--email`, `--contact`, `--uid`) ; équipe HGDC |
 | `basalte billing files delete <id>` | supprime un fichier de l'onglet Fichiers (`--yes`) ; équipe HGDC |
+| `basalte tickets projects list` | liste les projets suivis : slug, clé, nom, groupe, état, tickets ouverts ; équipe HGDC |
+| `basalte tickets projects get <projet>` | montre un projet suivi : client, taux horaire, liens ; équipe HGDC |
+| `basalte tickets projects create` | crée un projet suivi et écrit son slug (`--name`, `--key`, `--group`, `--hue`, `--description`, `--folder`, `--rate`, `--client`, `--link`) ; équipe HGDC |
+| `basalte tickets projects update <projet>` | change un projet suivi (les options de `create`, `--state`) ; équipe HGDC |
+| `basalte tickets list <projet>` | liste les tickets d'un projet suivi (`--status`, `--type`, `--assignee`) ; équipe HGDC |
+| `basalte tickets get <ticket>` | montre un ticket : étapes, détail, compte rendu ; équipe HGDC |
+| `basalte tickets create <projet>` | crée un ticket et écrit sa clé (`--title`, `--detail`, `--type`, `--status`, `--priority`, `--due`, `--assignee`, `--version`, `--link`, `--parent`, `--step`, `--number`) ; équipe HGDC |
+| `basalte tickets update <ticket>` | change un ticket (les options de `create`, `--report`, `--step`, `--done-step`) ; équipe HGDC |
+| `basalte tickets done <ticket>` | clôt un ticket : état fait et compte rendu (`--report`) ; équipe HGDC |
+| `basalte tickets delete <ticket>` | supprime un ticket (`--yes`) ; équipe HGDC |
+| `basalte tickets time list <projet>` | liste les heures d'un projet suivi, le total sur stderr ; équipe HGDC |
+| `basalte tickets time log <projet>` | saisit du temps et écrit l'identifiant de la saisie (`--minutes` ou `--duration`, `--date`, `--ticket`, `--note`, `--no-billable`) ; équipe HGDC |
+| `basalte tickets time delete <id>` | supprime une saisie de temps (`--yes`) ; équipe HGDC |
 | `basalte mcp`                    | serveur MCP en stdio pour un agent (voir [Pour un agent](#pour-un-agent-mcp))               |
 
 Toutes acceptent `--help`, `--json` et `--debug`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
@@ -793,6 +806,33 @@ La clé créée et la valeur lue ne sortent que sur stdout (dans l'objet avec `-
 se relit jamais, et chaque lecture entre au journal du coffre (`basalte env audit`). Révoquer demande `--yes` hors
 terminal ; une clé d'E-mails révoquée met ses webhooks en pause. Une clé de Déploiements se révoque toujours par
 `basalte keys revoke`, avec toute clé d'accès complet.
+
+### Suivre les tickets (équipe HGDC)
+
+`tickets` lit et écrit les projets suivis, les tickets et les heures de Tickets. Toutes ses commandes, lectures
+comprises, demandent le jeton personnel d'un compte de l'équipe HGDC (`basalte login`, sans `--module`) ; l'organisation
+est celle de `--org`. Sans jeton personnel, la CLI n'appelle rien (code 3). Un projet suivi se désigne par son slug
+(`basalte`), un ticket par sa clé (`BAS-12`).
+
+```sh
+basalte tickets projects create --org hgdc --name Basalte --key BAS --group produit
+basalte tickets create basalte --title "Corriger l'export CSV" --type bug --assignee claude --step "Corriger" --step "Tester"
+basalte tickets list basalte --status encours --assignee claude
+basalte tickets update BAS-12 --status revue --done-step 1 --done-step 2
+basalte tickets done BAS-12 --report "Export corrigé et testé. Reste : la doc."
+basalte tickets time log basalte --duration 1h30 --ticket BAS-12 --note "Export CSV"
+```
+
+`update` n'envoie que les options données ; un texte vide (`--due ""`) vide le champ. Les étapes s'envoient en
+entier : avec `--step` (ajoutée à la fin) ou `--done-step <n>` (cochée, 1 pour la première), la CLI lit d'abord les
+étapes du ticket. `list` ne demande au serveur que l'état (`--status`) ; le type et la personne se filtrent dans la CLI.
+`--parent` prend l'identifiant de l'objectif (champ `id` de `tickets get`), pas sa clé. Un projet naît actif, avec la
+teinte 296 (violet) sans `--hue` ; `--link "libellé;https://…"` et `--rate` (taux horaire en CHF) suivent la console,
+et `--link` remplace tous les liens. `time log` prend la durée en minutes (`--minutes 90`) ou comme dans la console
+(`--duration 1h30`, `1.5`, `90m`), le jour d'aujourd'hui à Zurich sans `--date`, et compte le temps facturable sans
+`--no-billable`. Supprimer un ticket ou une saisie demande `--yes` hors terminal ; les heures d'un ticket supprimé
+restent, sans ticket. Supprimer un projet suivi reste à la console. Aucune commande de `tickets` n'entre dans
+`basalte mcp`.
 
 ## Pour un agent (MCP)
 
