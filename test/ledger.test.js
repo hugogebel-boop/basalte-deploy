@@ -33,16 +33,40 @@ const MOVEMENT = {
   proposal: { account: "3400", privatePercent: 0, invoice: "hgdc-2026-015", sure: false },
 }
 
+const PDF = Buffer.from("%PDF-1.7\n%%EOF\n")
+const entry = (/** @type {number} */ piece, /** @type {Record<string, unknown>} */ more) => ({
+  piece,
+  date: "2026-03-10",
+  debit: "6570",
+  credit: "2850",
+  amountCents: 1470,
+  label: `Pièce ${piece}`,
+  origin: "bank",
+  reverses: null,
+  reversedBy: null,
+  hash: "h",
+  receipts: [],
+  ...more,
+})
+const ENTRIES = [
+  entry(1, { receipts: [{ id: "rct_1", name: "recu.pdf", size: 15 }] }),
+  entry(2, {}),
+  entry(3, { origin: "depreciation" }),
+]
+
 /** @type {{ method: string, path: string, organization: string | undefined, body: any }[]} */
 let seen = []
 const server = createServer((request, response) => {
-  let raw = ""
-  request.on("data", (chunk) => (raw += chunk))
+  /** @type {Buffer[]} */
+  const chunks = []
+  request.on("data", (chunk) => chunks.push(chunk))
   request.on("end", () => {
+    const bytes = Buffer.concat(chunks)
+    const raw = bytes.toString("utf8")
     const organization = request.headers["basalte-organization"]
     const method = request.method ?? "GET"
     const path = request.url ?? ""
-    seen.push({ method, path, organization: typeof organization === "string" ? organization : undefined, body: raw ? JSON.parse(raw) : undefined })
+    seen.push({ method, path, organization: typeof organization === "string" ? organization : undefined, body: !raw ? undefined : request.headers["content-type"] === "application/json" ? JSON.parse(raw) : bytes })
     /** @param {number} status @param {unknown} [body] */
     const answer = (status, body) => {
       if (body === undefined) {
@@ -54,6 +78,12 @@ const server = createServer((request, response) => {
     }
     if (request.headers.authorization !== `Bearer ${TOKEN}`) return answer(401, { title: "refus" })
     if (method === "GET" && path === `${BASE}/years/2026/statements`) return answer(200, STATES)
+    if (method === "GET" && path === `${BASE}/years/2026/entries`) return answer(200, { entries: ENTRIES })
+    if (method === "POST" && path.includes("/receipts?")) return answer(200, { id: "rct_1" })
+    if (method === "GET" && path === `${BASE}/receipts/rct_1`) {
+      response.writeHead(200, { "content-type": "application/pdf", "content-disposition": "attachment; filename=\"recu.pdf\"" })
+      return response.end(PDF)
+    }
     if (method === "GET" && path.startsWith(`${BASE}/movements`)) return answer(200, { movements: [MOVEMENT] })
     if (method === "POST" && path === `${BASE}/movements/import`) return answer(200, { added: 3, skipped: 0 })
     if (method === "POST" && path === `${BASE}/entries`) return answer(200, { piece: 4 })
@@ -153,5 +183,41 @@ describe("ledger : relevés et tri", () => {
     assert.deepEqual(last().body, { pattern: "swisscom", account: "6510", privatePercent: 30 })
     await run(["ledger", "assets", "add", "--account", "1520", "--label", "Portable", "--cost", "2499", "--date", "2026-04-01"])
     assert.deepEqual(last().body, { account: "1520", label: "Portable", costCents: 249900, boughtOn: "2026-04-01" })
+  })
+})
+
+describe("ledger : justificatifs", () => {
+  it("receipts list : les pièces sans justificatif avec --missing, le compte des pièces justifiées", async () => {
+    const all = await run(["ledger", "receipts", "list", "2026"])
+    assert.equal(all.code, 0, all.stderr)
+    assert.match(all.stdout, /recu\.pdf \(rct_1\)/)
+    assert.match(all.stdout, /à joindre/)
+    assert.match(all.stderr, /1 pièces justifiées sur 2/)
+    const missing = onlyJson((await run(["ledger", "receipts", "list", "2026", "--missing", "--json"])).stdout)
+    assert.deepEqual([missing.expected, missing.missing, missing.entries.map((/** @type {{ piece: number }} */ e) => e.piece)], [2, 1, [2]])
+  })
+
+  it("receipts attach : les octets du PDF tels quels, son nom dans la requête ; un fichier absent refusé avant l'appel", async () => {
+    const env = await staffEnv()
+    const dir = /** @type {string} */ (env.XDG_CONFIG_HOME)
+    await writeFile(join(dir, "Reçu mars.pdf"), PDF)
+    const out = await runCli(["ledger", "receipts", "attach", "2026", "2", "Reçu mars.pdf"], { env, cwd: dir })
+    assert.equal(out.code, 0, out.stderr)
+    assert.equal(last().path, `${BASE}/years/2026/entries/2/receipts?name=Re%C3%A7u+mars.pdf`)
+    assert.deepEqual(last().body, PDF)
+    const absent = await runCli(["ledger", "receipts", "attach", "2026", "2", "absent.pdf"], { env, cwd: dir })
+    assert.equal(absent.code, 2)
+    assert.equal(seen.length, 1)
+  })
+
+  it("receipts download : le PDF écrit sous son nom ; remove demande --yes", async () => {
+    const env = await staffEnv()
+    const dir = /** @type {string} */ (env.XDG_CONFIG_HOME)
+    const out = await runCli(["ledger", "receipts", "download", "rct_1"], { env, cwd: dir })
+    assert.equal(out.code, 0, out.stderr)
+    assert.match(out.stdout, /recu\.pdf/)
+    assert.notEqual((await run(["ledger", "receipts", "remove", "rct_1"])).code, 0)
+    assert.equal((await run(["ledger", "receipts", "remove", "rct_1", "--yes"])).code, 0)
+    assert.deepEqual([last().method, last().path], ["DELETE", `${BASE}/receipts/rct_1`])
   })
 })

@@ -12,7 +12,8 @@ import { StaffWriteCommand } from "./billing-writes.js"
 /** @typedef {import("../command.js").Context} Context @typedef {import("../command.js").Values} Values */
 /**
  * @typedef {{ piece: number, date: string, debit: string, credit: string, amountCents: number, label: string,
- *   origin: string, reverses: number | null, reversedBy: number | null, hash: string }} Entry
+ *   origin: string, reverses: number | null, reversedBy: number | null, hash: string,
+ *   receipts: { id: string, name: string, size: number }[] }} Entry
  * @typedef {{ title: string, lines: { number: string, label: string, cents: number }[], totalCents: number }} Section
  */
 
@@ -131,7 +132,7 @@ class EntriesCommand extends LedgerCommand {
     super({
       name: "ledger entries",
       effect: "read",
-      summary: "Le journal d'un exercice, pièce par pièce : date, débit, crédit, montant, libellé, extourne. Équipe HGDC seulement (GET /api/v1/org/ledger/years/{exercice}/entries).",
+      summary: "Le journal d'un exercice, pièce par pièce : date, débit, crédit, montant, libellé, extourne, justificatifs joints. Équipe HGDC seulement (GET /api/v1/org/ledger/years/{exercice}/entries).",
       args: YEAR_ARG,
       examples: ["basalte ledger entries 2026", "basalte ledger entries 2026 --json"],
     })
@@ -147,6 +148,7 @@ class EntriesCommand extends LedgerCommand {
       chf(e.amountCents),
       e.label,
       e.reverses ? `extourne de ${e.reverses}` : e.reversedBy ? `extournée par ${e.reversedBy}` : "",
+      e.receipts?.length ? `${e.receipts.length} PDF` : "",
     ])
     if (ctx.output.json) ctx.output.result(answer)
     else ctx.output.list({ data: rows }, rows, "")

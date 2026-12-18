@@ -155,6 +155,7 @@ import { ticketsItems } from "./commands/tickets.js"
 import { ticketsBoards } from "./commands/tickets-boards.js"
 import { ledgerBook } from "./commands/ledger.js"
 import { ledgerMovements } from "./commands/ledger-movements.js"
+import { ledgerReceipts } from "./commands/ledger-receipts.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
 
@@ -352,6 +353,7 @@ export const COMMANDS = [
   ...ticketsBoards(),
   ...ledgerBook(),
   ...ledgerMovements(),
+  ...ledgerReceipts(),
 ]
 
 /**
@@ -528,8 +530,9 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
   [
     "Comptabilité (équipe HGDC, jeton personnel)",
     [
-      ["ledger", "livre comptable : relevés, tri, écritures, extournes, états"],
+      ["ledger", "livre comptable : relevés, tri, écritures, extournes, justificatifs, états"],
       ["ledger years", "exercices : ouverture, clôture"],
+      ["ledger receipts", "justificatifs PDF des pièces"],
       ["ledger rules", "règles de tri des mouvements"],
       ["ledger assets", "registre des biens amortis"],
     ],
