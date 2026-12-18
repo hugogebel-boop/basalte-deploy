@@ -42,6 +42,7 @@ const server = createServer((request, response) => {
     }
     if (method === "GET" && path === BASE) return answer(200, { id: "org_1", name: "KFI SA", slug: "kfisa" })
     if (method === "POST" && path === `${BASE}/projects`) return answer(200, { id: "prj_1" })
+    if (method === "POST" && path === `${BASE}/organizations`) return answer(200, { id: "org_2", slug: "jl-immobilier", name: "JL Immobilier" })
     if (method === "POST" && path === `${BASE}/allowlist`) return answer(200, { result: "added" })
     if (method === "POST" && path === `${BASE}/allowlist/remove`) return answer(200, { result: "absent" })
     return answer(204)
@@ -109,6 +110,20 @@ describe("org : écritures de l'équipe HGDC", () => {
       assert.deepEqual(onlyJson(out.stdout), { ok: true, email: "ada@exemple.ch", done: true })
       assert.deepEqual(last(), { method: "POST", path: `${BASE}/members/${verb}`, organization: "kfisa", body: { email: "ada@exemple.ch" } })
     }
+  })
+
+  it("create : le nom en argument, l'IDE s'il est donné, l'appel part de --org ; rend l'adresse", async () => {
+    const out = await run(["org", "create", "JL Immobilier", "--org", "hgdc"])
+    assert.equal(out.code, 0, out.stderr)
+    assert.deepEqual(last(), { method: "POST", path: `${BASE}/organizations`, organization: "hgdc", body: { name: "JL Immobilier" } })
+    assert.match(out.stdout, /jl-immobilier/)
+    const json = await run(["org", "create", "JL Immobilier", "--ide", "CHE-123.456.789", "--json"])
+    assert.equal(json.code, 0, json.stderr)
+    assert.deepEqual(last().body, { name: "JL Immobilier", ide: "CHE-123.456.789" })
+    assert.deepEqual(onlyJson(json.stdout), { ok: true, id: "org_2", slug: "jl-immobilier", name: "JL Immobilier" })
+    seen = []
+    assert.equal((await run(["org", "create"])).code, 2)
+    assert.equal(seen.length, 0)
   })
 
   it("update : sans --name, garde le nom actuel ; sans rien, erreur d'usage", async () => {

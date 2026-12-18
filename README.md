@@ -333,6 +333,7 @@ le lien n'y change rien.
 | `basalte org members` | liste les membres : nom, adresse e-mail, rôle (`--module`) |
 | `basalte org projects` | liste les projets de l'organisation et leurs modules (`--module`) |
 | `basalte org activity` | liste le journal de l'organisation (`--limit`, `--cursor`, `--module`) |
+| `basalte org create <nom>` | crée une organisation dont tu deviens propriétaire, adresse tirée du nom (`--ide`) ; `--org` dit d'où part l'appel ; équipe HGDC |
 | `basalte org update` | renomme l'organisation ou change son IDE (`--name`, `--ide`) ; équipe HGDC |
 | `basalte org members invite <email>` | invite une personne comme membre ou admin (`--role`) ; équipe HGDC |
 | `basalte org members cancel-invite <email>` | annule l'invitation en attente de cette adresse ; équipe HGDC |
