@@ -153,6 +153,8 @@ import { mailStudio } from "./commands/mail-studio.js"
 import { statusTools } from "./commands/status-tools.js"
 import { ticketsItems } from "./commands/tickets.js"
 import { ticketsBoards } from "./commands/tickets-boards.js"
+import { ledgerBook } from "./commands/ledger.js"
+import { ledgerMovements } from "./commands/ledger-movements.js"
 import { COMMON } from "./command.js"
 import { EXIT_HELP, usageError } from "./errors.js"
 
@@ -348,6 +350,8 @@ export const COMMANDS = [
   ...billingWrites(),
   ...ticketsItems(),
   ...ticketsBoards(),
+  ...ledgerBook(),
+  ...ledgerMovements(),
 ]
 
 /**
@@ -519,6 +523,15 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
       ["tickets", "tickets d'un projet suivi : création, suivi, clôture"],
       ["tickets projects", "projets suivis : création, réglages"],
       ["tickets time", "heures saisies sur un projet suivi"],
+    ],
+  ],
+  [
+    "Comptabilité (équipe HGDC, jeton personnel)",
+    [
+      ["ledger", "livre comptable : relevés, tri, écritures, extournes, états"],
+      ["ledger years", "exercices : ouverture, clôture"],
+      ["ledger rules", "règles de tri des mouvements"],
+      ["ledger assets", "registre des biens amortis"],
     ],
   ],
   [
