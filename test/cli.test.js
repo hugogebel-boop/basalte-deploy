@@ -94,7 +94,10 @@ describe("aide", () => {
         "billing schedules update", "billing schedules enable", "billing schedules disable", "billing schedules delete",
         "billing schedules issue", "billing profile set", "billing files delete", "tickets list", "tickets get",
         "tickets create", "tickets update", "tickets done", "tickets delete", "tickets projects list", "tickets projects get",
-        "tickets projects create", "tickets projects update", "tickets time list", "tickets time log", "tickets time delete", "mcp",
+        "tickets projects create", "tickets projects update", "tickets time list", "tickets time log", "tickets time delete", "ledger accounts", "ledger years list",
+        "ledger years open", "ledger years close", "ledger entries", "ledger post", "ledger reverse", "ledger statements",
+        "ledger import", "ledger movements", "ledger book", "ledger auto", "ledger ignore", "ledger restore", "ledger rules list",
+        "ledger rules add", "ledger rules remove", "ledger assets add", "mcp",
       ],
     )
     const effect = (/** @type {string} */ name) => all.commands.find((/** @type {{ name: string }} */ command) => command.name === name).effect
@@ -104,7 +107,7 @@ describe("aide", () => {
       "status pages delete", "status pages domain remove", "status subscribers remove", "status components remove",
       "status channels remove", "status inbound rotate", "status inbound remove", "status incidents merge", "status incidents delete",
       "analytics sites remove", "docs projects remove", "mail keys revoke", "status keys revoke", "analytics keys revoke",
-      "docs keys revoke", "tickets delete", "tickets time delete",
+      "docs keys revoke", "tickets delete", "tickets time delete", "ledger years close",
     ]
     assert.deepEqual(destructive.map(effect), destructive.map(() => "destructive"))
     for (const command of all.commands) {

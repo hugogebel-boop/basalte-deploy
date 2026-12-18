@@ -384,6 +384,21 @@ le lien n'y change rien.
 | `basalte tickets time list <projet>` | liste les heures d'un projet suivi, le total sur stderr ; équipe HGDC |
 | `basalte tickets time log <projet>` | saisit du temps et écrit l'identifiant de la saisie (`--minutes` ou `--duration`, `--date`, `--ticket`, `--note`, `--no-billable`) ; équipe HGDC |
 | `basalte tickets time delete <id>` | supprime une saisie de temps (`--yes`) ; équipe HGDC |
+| `basalte ledger accounts` | liste le plan comptable ; équipe HGDC |
+| `basalte ledger years list` | liste les exercices : dates, état, nombre de pièces ; équipe HGDC |
+| `basalte ledger years open <exercice>` | ouvre un exercice et y reporte les soldes du précédent s'il est clos (`--start`, `--end`) ; équipe HGDC |
+| `basalte ledger years close <exercice>` | clôt un exercice : amortissements, chaîne figée, soldes reportés (`--yes`) ; équipe HGDC |
+| `basalte ledger entries <exercice>` | le journal, pièce par pièce ; équipe HGDC |
+| `basalte ledger post` | inscrit une écriture (`--date`, `--debit`, `--credit`, `--amount` en francs, `--label`) ; équipe HGDC |
+| `basalte ledger reverse <exercice> <pièce>` | extourne une pièce (`--date`) ; équipe HGDC |
+| `basalte ledger statements <exercice>` | recettes et dépenses, fortune, apports et prélèvements privés, contrôle de la chaîne ; équipe HGDC |
+| `basalte ledger import <fichier>` | importe un relevé camt.053, MT940 ou CSV d'une carte UBS (`--source 1020` ou `2850`) ; équipe HGDC |
+| `basalte ledger movements` | liste les mouvements et ce qui est proposé pour eux (`--status pending`, `booked`, `ignored`) ; équipe HGDC |
+| `basalte ledger book <mouvement>` | inscrit un mouvement (`--account`, `--private` en %, `--invoice` : la facture passe à payée) ; équipe HGDC |
+| `basalte ledger auto` | inscrit les mouvements qu'une règle ou une facture classe sans doute ; équipe HGDC |
+| `basalte ledger ignore <mouvement>`, `restore` | laisse un mouvement de côté, ou le remet à trier ; équipe HGDC |
+| `basalte ledger rules list`, `add`, `remove` | règles de tri (`--pattern`, `--account`, `--private`) ; équipe HGDC |
+| `basalte ledger assets add` | inscrit un bien au registre des amortissements (`--account`, `--label`, `--cost`, `--date`) ; équipe HGDC |
 | `basalte mcp`                    | serveur MCP en stdio pour un agent (voir [Pour un agent](#pour-un-agent-mcp))               |
 
 Toutes acceptent `--help`, `--json` et `--debug`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
