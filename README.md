@@ -400,6 +400,9 @@ le lien n'y change rien.
 | `basalte ledger ignore <mouvement>`, `restore` | laisse un mouvement de côté, ou le remet à trier ; équipe HGDC |
 | `basalte ledger rules list`, `add`, `remove` | règles de tri (`--pattern`, `--account`, `--private`) ; équipe HGDC |
 | `basalte ledger assets add` | inscrit un bien au registre des amortissements (`--account`, `--label`, `--cost`, `--date`) ; équipe HGDC |
+| `basalte ledger receipts list <exercice>` | les justificatifs de chaque pièce (`--missing` : les pièces sans PDF) ; équipe HGDC |
+| `basalte ledger receipts attach <exercice> <pièce> <fichier>` | joint un PDF à une pièce d'un exercice ouvert (10 Mo au plus) ; équipe HGDC |
+| `basalte ledger receipts download <id>`, `remove <id>` | télécharge un justificatif (`-o`), ou le retire d'un exercice ouvert (`--yes`) ; équipe HGDC |
 | `basalte mcp`                    | serveur MCP en stdio pour un agent (voir [Pour un agent](#pour-un-agent-mcp))               |
 
 Toutes acceptent `--help`, `--json` et `--debug`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
