@@ -83,7 +83,7 @@ describe("aide", () => {
         "analytics sites remove", "analytics report", "analytics realtime", "analytics export", "analytics keys list", "analytics keys create", "analytics keys revoke", "docs projects list",
         "docs projects get", "docs projects create", "docs projects update", "docs projects remove", "docs sync",
         "docs publications", "docs feedback", "docs onboarding step", "docs onboarding finish", "docs keys list", "docs keys create", "docs keys revoke", "org show", "org members",
-        "org projects", "org activity", "org update", "org members invite", "org members cancel-invite",
+        "org projects", "org activity", "org create", "org update", "org members invite", "org members cancel-invite",
         "org members role", "org members remove", "org members transfer", "org projects create", "org projects update",
         "org projects delete", "org branding set", "org branding remove-logo", "org allowlist add", "org allowlist remove",
         "billing invoices list", "billing invoices get", "billing invoices download",

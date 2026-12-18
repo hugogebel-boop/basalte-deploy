@@ -3,8 +3,9 @@
 // basalte). Seul le jeton personnel d'un compte de l'équipe y passe (`basalte login`, sans --module), jamais une clé de
 // module ; la personne doit être admin de l'organisation visée (--org), propriétaire pour ce qui touche une personne
 // propriétaire et pour transférer : les règles de rôle de la console. Une personne se désigne par son adresse e-mail.
-// Restent à la console : créer une organisation, la quitter, répondre à une invitation (gestes d'une personne pour
-// elle-même), déposer une icône.
+// `org create` part de l'organisation de --org (celle de la porte) et fait de toi la propriétaire de la nouvelle. Restent
+// à la console : quitter une organisation, répondre à une invitation (gestes d'une personne pour elle-même), déposer une
+// icône.
 
 import { idArg } from "../api-command.js"
 import { stringOf } from "../command.js"
@@ -35,6 +36,28 @@ class OrgWriteCommand extends StaffWriteCommand {
 function oneOf(value, allowed, flag) {
   if (!allowed.includes(value)) throw usageError(`${flag} attend ${allowed.join(", ")} (reçu : ${value}).`)
   return value
+}
+
+class OrgCreateCommand extends OrgWriteCommand {
+  constructor() {
+    super({
+      name: "org create",
+      summary: "Crée une organisation dont tu deviens propriétaire ; son adresse est tirée du nom. --org dit d'où part l'appel (une organisation dont tu es admin). Équipe HGDC seulement (POST /api/v1/org/organizations).",
+      args: [{ name: "name", description: "nom de la nouvelle organisation" }],
+      options: { ide: { type: "string", description: "numéro IDE CHE-123.456.789 (facultatif)" } },
+      examples: ["basalte org create \"JL Immobilier\" --org hgdc", "basalte org create \"KFI SA\" --ide CHE-123.456.789"],
+    })
+  }
+
+  /** @param {Context} ctx @param {Values} values */
+  async run(ctx, values) {
+    const body = { name: this.need(values, "name"), ...defined({ ide: stringOf(values.ide) }) }
+    const created = /** @type {{ id: string, slug: string, name: string }} */ (
+      await this.http(ctx, values)("/organizations", { method: "POST", json: body })
+    )
+    ctx.output.result(created, `Organisation créée : ${created.name} (${created.slug}). Lance \`basalte switch ${created.slug}\` pour y travailler.`)
+    return 0
+  }
 }
 
 class OrgUpdateCommand extends OrgWriteCommand {
@@ -297,6 +320,7 @@ class AllowlistCommand extends OrgWriteCommand {
 
 /** Les écritures de l'organisation, dans l'ordre de l'aide : organisation, membres, projets, personnalisation, liste. */
 export const orgWrites = () => [
+  new OrgCreateCommand(),
   new OrgUpdateCommand(),
   MembersInviteCommand(),
   MembersCancelInviteCommand(),
