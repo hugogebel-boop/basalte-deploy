@@ -1,6 +1,6 @@
 {
   "name": "hgdc",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "La CLI de l'Espace HGDC : déploie et gère les projets de Déploiements, envoie des e-mails, pilote Surveillance.",
   "license": "MIT",
   "keywords": [
