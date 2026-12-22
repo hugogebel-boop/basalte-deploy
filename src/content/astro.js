@@ -1,4 +1,4 @@
-// `hgdc/astro` : l'intégration qui rend un site Astro modifiable depuis l'Espace HGDC. Elle n'ajoute rien au site public. À la
+// `@hgdc/cli/astro` : l'intégration qui rend un site Astro modifiable depuis l'Espace HGDC. Elle n'ajoute rien au site public. À la
 // fin du build, elle écrit `_basalte/content.json` (les fichiers de contenu et leurs réglages) et construit une seconde
 // fois le site dans `_basalte/site`, où chaque texte porte l'adresse de son champ (`marks.js`).
 

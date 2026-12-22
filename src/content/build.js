@@ -1,4 +1,4 @@
-// Le travail de `hgdc/astro` : lire le contenu, le repérer, construire la version modifiable. À part de l'intégration
+// Le travail de `@hgdc/cli/astro` : lire le contenu, le repérer, construire la version modifiable. À part de l'intégration
 // pour que ses types (`astro.d.ts`) ne montrent que ce qu'un site appelle.
 
 import { execFileSync, spawn } from "node:child_process"

@@ -1,4 +1,4 @@
-// `hgdc/content` : ce qu'un composant du site appelle pour lire son contenu. Sans dépendance ni module de Node : sert
+// `@hgdc/cli/content` : ce qu'un composant du site appelle pour lire son contenu. Sans dépendance ni module de Node : sert
 // aussi dans le navigateur.
 
 import { mark, readMark, segment, unmark } from "./marks.js"

@@ -87,7 +87,7 @@ describe("anciens noms : fichiers et paquet", () => {
     for (const file of ["package.json", "scripts/legacy-package.js"]) await cp(join(source, file), join(root, file))
     execFileSync(process.execPath, [join(root, "scripts/legacy-package.js")])
     const [now, legacy] = await Promise.all([source, root].map(async (dir) => JSON.parse(await readFile(join(dir, "package.json"), "utf8"))))
-    assert.equal(now.name, "hgdc")
+    assert.equal(now.name, "@hgdc/cli")
     assert.deepEqual(now.bin, { hgdc: "src/cli.js" })
     assert.equal(legacy.name, "basalte")
     assert.deepEqual(legacy.bin, { basalte: "src/cli.js", "basalte-deploy": "src/alias.js" })

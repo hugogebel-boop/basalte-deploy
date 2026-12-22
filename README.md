@@ -54,12 +54,12 @@ Node 22 au moins doit être installé avant l'action (`actions/setup-node`).
 
 ## Installer
 
-Le paquet `hgdc` est sur npm, publié depuis ce dépôt par GitHub Actions avec sa provenance (`npm view hgdc`).
+Le paquet `@hgdc/cli` est sur npm, publié depuis ce dépôt par GitHub Actions avec sa provenance (`npm view @hgdc/cli`).
 Node 22 au moins.
 
 ```sh
-npx hgdc --help        # sans installation
-npm i -g hgdc          # la commande hgdc, partout
+npx @hgdc/cli --help   # sans installation
+npm i -g @hgdc/cli    # la commande hgdc, partout
 ```
 
 ## Se connecter
@@ -108,13 +108,13 @@ Hors terminal (CI, agent), `hgdc login` refuse : donne la clé par `HGDC_TOKEN`,
 Pour un projet sans dépôt GitHub :
 
 ```sh
-HGDC_TOKEN=<clé du projet> npx hgdc deploy --project mon-site --prod
+HGDC_TOKEN=<clé du projet> npx @hgdc/cli deploy --project mon-site --prod
 ```
 
 Sous PowerShell :
 
 ```powershell
-$env:HGDC_TOKEN = "<clé du projet>"; npx hgdc deploy --project mon-site --prod
+$env:HGDC_TOKEN = "<clé du projet>"; npx @hgdc/cli deploy --project mon-site --prod
 ```
 
 
@@ -863,13 +863,13 @@ restent, sans ticket. Supprimer un projet suivi reste à la console. Aucune comm
 Un site Astro statique peut se modifier dans l'Espace HGDC : on ouvre la page, on clique sur un texte ou une image, on publie.
 Le contenu reste dans le dépôt du site, en JSON. Le site public ne change pas.
 
-1. Installer le paquet : `npm install hgdc --save-exact` (0.21.0 ou plus récent).
+1. Installer le paquet : `npm install @hgdc/cli --save-exact` (0.21.0 ou plus récent).
 2. Mettre les textes dans `src/content/*.json`, un fichier par page ou par sujet. Un texte traduit s'écrit
    `{ "en": "About", "fr": "À propos" }` ; une image, `"/images/photo.webp"`.
 3. Ajouter l'intégration dans `astro.config.mjs` :
 
 ```js
-import hgdc from "hgdc/astro"
+import hgdc from "@hgdc/cli/astro"
 
 export default defineConfig({
   integrations: [
@@ -886,7 +886,7 @@ export default defineConfig({
 
 ```astro
 ---
-import { localizer, rich } from "hgdc/content"
+import { localizer, rich } from "@hgdc/cli/content"
 import home from "../content/home.json"
 
 const content = localizer(["en", "fr"], "en")(home, "fr")
@@ -947,20 +947,20 @@ La clé suit la même voie que la CLI : `hgdc login` une fois, ou `HGDC_TOKEN` (
 Dans Claude Code :
 
 ```sh
-claude mcp add hgdc -- npx -y hgdc@0.23.0 mcp
+claude mcp add hgdc -- npx -y @hgdc/cli@0.23.0 mcp
 ```
 
-Sous Windows, sans WSL : `claude mcp add hgdc -- cmd /c npx -y hgdc@0.23.0 mcp`.
+Sous Windows, sans WSL : `claude mcp add hgdc -- cmd /c npx -y @hgdc/cli@0.23.0 mcp`.
 
 Dans Cursor, fichier `.cursor/mcp.json` du projet (ou `~/.cursor/mcp.json`) :
 
 ```json
-{ "mcpServers": { "hgdc": { "command": "npx", "args": ["-y", "hgdc@0.23.0", "mcp"] } } }
+{ "mcpServers": { "hgdc": { "command": "npx", "args": ["-y", "@hgdc/cli@0.23.0", "mcp"] } } }
 ```
 
 Restent hors du MCP, et donc dans la CLI :
 
-- `deploy` envoie un dossier du poste et dure des minutes. L'agent a un terminal pour `npx hgdc deploy`.
+- `deploy` envoie un dossier du poste et dure des minutes. L'agent a un terminal pour `npx @hgdc/cli deploy`.
 - `env set` : la valeur passerait par le modèle.
 - `deployments promote`, `deployments rollback`, `deployments delete`, `env remove`, `projects delete`,
   `domains remove` et `keys revoke` changent la production ou effacent quelque chose. Un
@@ -1092,12 +1092,12 @@ Ce qui portait le nom `basalte` marche encore. Le nouveau nom passe devant quand
 
 | Avant                                             | Maintenant                                  |
 | ------------------------------------------------- | ------------------------------------------- |
-| `npx basalte …`, `npx -p basalte basalte-deploy`   | `npx hgdc …`, `npx hgdc deploy`             |
+| `npx basalte …`, `npx -p basalte basalte-deploy`   | `npx @hgdc/cli …`, `npx @hgdc/cli deploy`             |
 | variables `BASALTE_TOKEN`, `BASALTE_ORG`, etc.     | `HGDC_TOKEN`, `HGDC_ORG`, etc.              |
 | `basalte.json`                                    | `hgdc.json` (un seul des deux par projet)   |
 | `.basalte/project.json`                           | `.hgdc/project.json`                        |
 | `~/.config/basalte/auth.json`                     | `~/.config/hgdc/auth.json`, à la prochaine connexion |
-| `basalte/content`, `basalte/astro`                | `hgdc/content`, `hgdc/astro`                |
+| `basalte/content`, `basalte/astro`                | `@hgdc/cli/content`, `@hgdc/cli/astro`                |
 
 Le paquet npm `basalte` reste publié : même code, même version.
 
@@ -1118,8 +1118,8 @@ Une commande qui appelle l'API d'un module (`mail`, `status`, `analytics`, `docs
 d'`OrgCommand`, qui essaie les clés une à une. Les téléchargements passent par `src/download.js`, la mise en forme
 des nombres, des montants et des dates par `src/format.js`.
 
-Les versions sont des étiquettes `vX.Y.Z`. Une étiquette `v*` publie le paquet `hgdc` sur npm, puis le même code sous
-l'ancien nom `basalte`, avec leur provenance (`release.yml`, trusted publishing) : `npx hgdc` prend la dernière version publiée.
+Les versions sont des étiquettes `vX.Y.Z`. Une étiquette `v*` publie le paquet `@hgdc/cli` sur npm, puis le même code sous
+l'ancien nom `basalte`, avec leur provenance (`release.yml`, trusted publishing) : `npx @hgdc/cli` prend la dernière version publiée.
 
 ## Licence
 

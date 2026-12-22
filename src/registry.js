@@ -364,11 +364,11 @@ export const COMMANDS = [
  * Les outils de `hgdc mcp` : peu, parce que chacun coûte du contexte à chaque requête de l'agent (environ 100 jetons
  * par outil ; mesure dans le README). Seulement des lectures : aucune écriture n'y entre, un texte que l'agent a lu
  * (un e-mail, une ligne de journal) ne doit rien pouvoir changer. Hors du MCP : `deploy` (envoie un dossier du poste et
- * dure des minutes : l'agent a un terminal pour `npx hgdc deploy`), `env set` (la valeur passerait par le modèle),
+ * dure des minutes : l'agent a un terminal pour `npx @hgdc/cli deploy`), `env set` (la valeur passerait par le modèle),
  * toute écriture ou suppression (`promote`, `rollback`, `env remove`, `mail send`, contacts, campagnes, webhooks,
  * moniteurs, incidents ; la CLI les garde, avec `--yes` pour ce qui ne se rattrape pas), `login`, `logout`, `link`,
  * `unlink` (écrivent sur le poste), et les lectures sans besoin d'agent constaté (`mail get`, modèles, listes, pages,
- * maintenances, webhooks). `deployments get` y entre, sans --wait : l'état d'un déploiement après un `npx hgdc
+ * maintenances, webhooks). `deployments get` y entre, sans --wait : l'état d'un déploiement après un `npx @hgdc/cli
  * deploy`. Depuis la 0.8.0, quatre lectures de plus, demandées pour suivre l'audience, une campagne, un moniteur et un
  * incident : `mail contacts list`, `mail broadcasts list`, `status monitors get`, `status incidents get`. Depuis la
  * 0.9.0, `domains list` et `domains get` : l'état d'un domaine et les enregistrements DNS qui manquent. Les gestes de la
