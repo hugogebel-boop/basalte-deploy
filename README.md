@@ -385,6 +385,12 @@ le lien n'y change rien.
 | `basalte tickets time list <projet>` | liste les heures d'un projet suivi, le total sur stderr ; équipe HGDC |
 | `basalte tickets time log <projet>` | saisit du temps et écrit l'identifiant de la saisie (`--minutes` ou `--duration`, `--date`, `--ticket`, `--note`, `--no-billable`) ; équipe HGDC |
 | `basalte tickets time delete <id>` | supprime une saisie de temps (`--yes`) ; équipe HGDC |
+| `basalte tickets sheet get <projet>` | montre la fiche d'un projet suivi en Markdown ; équipe HGDC |
+| `basalte tickets sheet update <projet>` | écrit la fiche (`--pitch`, `--start`, `--work`, `--effort`, `--result`, `--advice`, `--angles`, `--published`, `--where`, `--year`, `--citable`, `--not-citable`, `--from-file`) ; équipe HGDC |
+| `basalte contacts list` | liste les contacts (`--status`, `--tag`, `--project`, `--due`) ; équipe HGDC |
+| `basalte contacts create` | ajoute un contact et écrit son identifiant (`--name`, `--company`, `--email`, `--phone`, `--status`, `--form`, `--project`, `--tag`, `--last-contact`, `--next`, `--follow-up`, `--note`) ; équipe HGDC |
+| `basalte contacts update <id>` | change un contact (les options de `create`) ; équipe HGDC |
+| `basalte contacts delete <id>` | supprime un contact (`--yes`) ; équipe HGDC |
 | `basalte ledger accounts` | liste le plan comptable ; équipe HGDC |
 | `basalte ledger years list` | liste les exercices : dates, état, nombre de pièces ; équipe HGDC |
 | `basalte ledger years open <exercice>` | ouvre un exercice et y reporte les soldes du précédent s'il est clos (`--start`, `--end`) ; équipe HGDC |
