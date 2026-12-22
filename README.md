@@ -384,6 +384,12 @@ le lien n'y change rien.
 | `hgdc tickets time list <projet>` | liste les heures d'un projet suivi, le total sur stderr ; équipe HGDC |
 | `hgdc tickets time log <projet>` | saisit du temps et écrit l'identifiant de la saisie (`--minutes` ou `--duration`, `--date`, `--ticket`, `--note`, `--no-billable`) ; équipe HGDC |
 | `hgdc tickets time delete <id>` | supprime une saisie de temps (`--yes`) ; équipe HGDC |
+| `hgdc tickets sheet get <projet>` | montre la fiche d'un projet suivi en Markdown ; équipe HGDC |
+| `hgdc tickets sheet update <projet>` | écrit la fiche (`--pitch`, `--start`, `--work`, `--effort`, `--result`, `--advice`, `--angles`, `--published`, `--where`, `--year`, `--citable`, `--not-citable`, `--from-file`) ; équipe HGDC |
+| `hgdc contacts list` | liste les contacts (`--status`, `--tag`, `--project`, `--due`) ; équipe HGDC |
+| `hgdc contacts create` | ajoute un contact et écrit son identifiant (`--name`, `--company`, `--email`, `--phone`, `--status`, `--form`, `--project`, `--tag`, `--last-contact`, `--next`, `--follow-up`, `--note`) ; équipe HGDC |
+| `hgdc contacts update <id>` | change un contact (les options de `create`) ; équipe HGDC |
+| `hgdc contacts delete <id>` | supprime un contact (`--yes`) ; équipe HGDC |
 | `hgdc ledger accounts` | liste le plan comptable ; équipe HGDC |
 | `hgdc ledger years list` | liste les exercices : dates, état, nombre de pièces ; équipe HGDC |
 | `hgdc ledger years open <exercice>` | ouvre un exercice et y reporte les soldes du précédent s'il est clos (`--start`, `--end`) ; équipe HGDC |
