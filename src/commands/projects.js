@@ -57,7 +57,7 @@ export class ProjectsListCommand extends ApiCommand {
       name: "projects list",
       effect: "read",
       summary: "Liste les projets de Déploiements que la clé voit (GET /api/v1/host/projects).",
-      examples: ["basalte projects list", "basalte projects list --json"],
+      examples: ["hgdc projects list", "hgdc projects list --json"],
     })
   }
 
@@ -77,7 +77,7 @@ export class ProjectsGetCommand extends ProjectCommand {
       name: "projects get",
       effect: "read",
       summary: "Montre les réglages de build d'un projet : framework, dossiers, commandes, Node, branche de production (GET /api/v1/host/projects/{projet}).",
-      examples: ["basalte projects get --project mon-site", "basalte projects get --json"],
+      examples: ["hgdc projects get --project mon-site", "hgdc projects get --json"],
     })
   }
 
@@ -96,7 +96,7 @@ export class ProjectsCreateCommand extends ApiCommand {
       summary: "Crée un projet de Déploiements et écrit son slug ; il se déploie par la CLI tant qu'aucun dépôt n'est relié (POST /api/v1/host/projects).",
       args: [{ name: "nom", description: "le nom du projet ; le slug en est tiré par l'API" }],
       options: { ...SETTINGS, "node-version": { type: "string", description: "22.x ou 24.x (défaut : 24.x)" } },
-      examples: ["basalte projects create \"Mon site\" --framework astro", "basalte projects create Docs --framework hgdc-docs --node-version 22.x --json"],
+      examples: ["hgdc projects create \"Mon site\" --framework astro", "hgdc projects create Docs --framework hgdc-docs --node-version 22.x --json"],
     })
   }
 
@@ -107,7 +107,7 @@ export class ProjectsCreateCommand extends ApiCommand {
     const body = { name, nodeVersion: "24.x", ...settingsBody(values) }
     // Rejouée après une panne, la création ferait un second projet : seul un 429 se rejoue.
     const created = /** @type {Settings} */ (await withKeyRemedy(this.http(ctx, values)("/projects", { method: "POST", json: body, retry: "refused" })))
-    if (!ctx.output.json) ctx.output.info(`Projet ${created.slug} créé. Pour déployer depuis ce dossier : \`basalte link --project ${created.slug}\`, puis \`basalte deploy\`.`)
+    if (!ctx.output.json) ctx.output.info(`Projet ${created.slug} créé. Pour déployer depuis ce dossier : \`hgdc link --project ${created.slug}\`, puis \`hgdc deploy\`.`)
     ctx.output.result(created, created.slug)
     return EXIT.ok
   }
@@ -120,14 +120,14 @@ export class ProjectsUpdateCommand extends ProjectCommand {
       effect: "write",
       summary: "Change le nom et les réglages de build du projet ; une option absente garde sa valeur (PATCH /api/v1/host/projects/{projet}).",
       options: { name: { type: "string", description: "nouveau nom (le slug ne change pas)" }, ...SETTINGS },
-      examples: ["basalte projects update --project mon-site --build-command \"npm run build:site\"", "basalte projects update --node-version 22.x --json"],
+      examples: ["hgdc projects update --project mon-site --build-command \"npm run build:site\"", "hgdc projects update --node-version 22.x --json"],
     })
   }
 
   /** @param {import("../command.js").Context} ctx @param {import("../command.js").Values} values */
   async run(ctx, values) {
     const body = { ...defined({ name: stringOf(values.name) }), ...settingsBody(values) }
-    if (!Object.keys(body).length) throw usageError("Rien à changer : donne au moins une option.", `Lance \`basalte ${this.name} --help\`.`)
+    if (!Object.keys(body).length) throw usageError("Rien à changer : donne au moins une option.", `Lance \`hgdc ${this.name} --help\`.`)
     const saved = /** @type {Settings} */ (await withKeyRemedy(this.client(ctx, values).updateProject(body)))
     ctx.output.done(saved, `${saved.slug} mis à jour.`)
     return EXIT.ok
@@ -142,7 +142,7 @@ export class ProjectsDeleteCommand extends ProjectCommand {
       summary:
         "Supprime le projet, ses déploiements, ses domaines, ses variables et ses clés de dépôt, sans retour possible (DELETE /api/v1/host/projects/{projet}). Dans un terminal, tu recopies le slug ; ailleurs, --yes et --confirm <slug>.",
       options: typedOptions("le slug du projet"),
-      examples: ["basalte projects delete --project mon-site", "basalte projects delete --project mon-site --confirm mon-site --yes --json"],
+      examples: ["hgdc projects delete --project mon-site", "hgdc projects delete --project mon-site --confirm mon-site --yes --json"],
     })
   }
 
@@ -155,7 +155,7 @@ export class ProjectsDeleteCommand extends ProjectCommand {
       what: "un projet",
       label: "le slug du projet",
       mismatch: "Slug différent",
-      usage: `basalte ${this.name} --project <projet> --confirm <slug> --yes`,
+      usage: `hgdc ${this.name} --project <projet> --confirm <slug> --yes`,
       read: async () => {
         client = this.client(ctx, values)
         const project = /** @type {Settings} */ (await client.settings())

@@ -22,7 +22,7 @@ import { accountOf, centsOf, LedgerCommand } from "./ledger.js"
 const MAX_STATEMENT_BYTES = 5 * 1024 * 1024
 const SOURCE = /** @type {Record<string, string>} */ ({ 1020: "banque de l'entreprise", 2850: "compte ou carte privés" })
 const STATUS = /** @type {Record<string, string>} */ ({ pending: "à trier", booked: "inscrits", ignored: "laissés de côté" })
-const MOVEMENT_ARG = [{ name: "mouvement", description: "identifiant du mouvement (`basalte ledger movements`)" }]
+const MOVEMENT_ARG = [{ name: "mouvement", description: "identifiant du mouvement (`hgdc ledger movements`)" }]
 
 /** La part privée, en pour cent entier. @param {Values} values */
 function percentOf(values) {
@@ -39,14 +39,14 @@ class ImportCommand extends LedgerCommand {
       summary: "Importe un relevé (camt.053, MT940 ou CSV d'une carte UBS) ; ses soldes doivent tomber juste. Un mouvement déjà importé n'est pas repris. Équipe HGDC seulement (POST /api/v1/org/ledger/movements/import).",
       args: [{ name: "fichier", description: "chemin du relevé, 5 Mo au plus" }],
       options: { source: { type: "string", description: "1020 (banque de l'entreprise) ou 2850 (compte ou carte privés) ; obligatoire" } },
-      examples: ["basalte ledger import releve-2026-03.xml --source 1020", "basalte ledger import carte.csv --source 2850"],
+      examples: ["hgdc ledger import releve-2026-03.xml --source 1020", "hgdc ledger import carte.csv --source 2850"],
     })
   }
 
   /** @param {Context} ctx @param {Values} values */
   async run(ctx, values) {
     const source = choiceOf(values, "source", SOURCE)
-    if (source === undefined) throw usageError("Option manquante : --source.", `Lance \`basalte ${this.name} --help\`.`)
+    if (source === undefined) throw usageError("Option manquante : --source.", `Lance \`hgdc ${this.name} --help\`.`)
     const path = resolve(ctx.cwd, this.need(values, "fichier"))
     let size
     try {
@@ -70,7 +70,7 @@ class MovementsCommand extends LedgerCommand {
       effect: "read",
       summary: "Liste les mouvements d'un état, avec ce que règles et factures proposent pour ceux à trier. Équipe HGDC seulement (GET /api/v1/org/ledger/movements).",
       options: { status: { type: "string", description: "pending (défaut), booked ou ignored" } },
-      examples: ["basalte ledger movements", "basalte ledger movements --status booked --json"],
+      examples: ["hgdc ledger movements", "hgdc ledger movements --status booked --json"],
     })
   }
 
@@ -105,7 +105,7 @@ class BookCommand extends LedgerCommand {
         private: { type: "string", description: "part privée en pour cent (défaut : 0)" },
         invoice: { type: "string", description: "numéro de la facture que l'encaissement paie, comme hgdc-2026-015" },
       },
-      examples: ["basalte ledger book k57abc --account 6510 --private 30", "basalte ledger book k57def --account 3400 --invoice hgdc-2026-015"],
+      examples: ["hgdc ledger book k57abc --account 6510 --private 30", "hgdc ledger book k57def --account 3400 --invoice hgdc-2026-015"],
     })
   }
 
@@ -130,7 +130,7 @@ class SetAsideCommand extends LedgerCommand {
           ? "Laisse de côté un mouvement à trier : il n'entre pas au livre (dépense privée, virement entre ses comptes). Équipe HGDC seulement (POST /api/v1/org/ledger/movements/{mouvement}/ignore)."
           : "Remet à trier un mouvement laissé de côté. Équipe HGDC seulement (POST /api/v1/org/ledger/movements/{mouvement}/restore).",
       args: MOVEMENT_ARG,
-      examples: [`basalte ledger ${verb} k57abc`],
+      examples: [`hgdc ledger ${verb} k57abc`],
     })
     this.verb = verb
   }
@@ -149,7 +149,7 @@ class AutoCommand extends LedgerCommand {
     super({
       name: "ledger auto",
       summary: "Inscrit ce qui ne demande pas d'avis : un encaissement apparié à sa facture par sa référence et son montant, ou un mouvement qu'une règle classe. Le reste attend. Équipe HGDC seulement (POST /api/v1/org/ledger/movements/auto).",
-      examples: ["basalte ledger auto"],
+      examples: ["hgdc ledger auto"],
     })
   }
 
@@ -167,7 +167,7 @@ class RulesListCommand extends LedgerCommand {
       name: "ledger rules list",
       effect: "read",
       summary: "Liste les règles de tri : mot cherché dans le libellé, compte, part privée. Équipe HGDC seulement (GET /api/v1/org/ledger/rules).",
-      examples: ["basalte ledger rules list"],
+      examples: ["hgdc ledger rules list"],
     })
   }
 
@@ -191,7 +191,7 @@ class RulesAddCommand extends LedgerCommand {
         account: { type: "string", description: "compte, comme 6510 (obligatoire)" },
         private: { type: "string", description: "part privée en pour cent (défaut : 0)" },
       },
-      examples: ['basalte ledger rules add --pattern swisscom --account 6510 --private 30'],
+      examples: ['hgdc ledger rules add --pattern swisscom --account 6510 --private 30'],
     })
   }
 
@@ -209,8 +209,8 @@ class RulesRemoveCommand extends LedgerCommand {
     super({
       name: "ledger rules remove",
       summary: "Retire une règle de tri ; les écritures déjà inscrites restent. Équipe HGDC seulement (DELETE /api/v1/org/ledger/rules/{règle}).",
-      args: [{ name: "règle", description: "identifiant de la règle (`basalte ledger rules list`)" }],
-      examples: ["basalte ledger rules remove k97xyz"],
+      args: [{ name: "règle", description: "identifiant de la règle (`hgdc ledger rules list`)" }],
+      examples: ["hgdc ledger rules remove k97xyz"],
     })
   }
 
@@ -234,7 +234,7 @@ class AssetsAddCommand extends LedgerCommand {
         cost: { type: "string", description: "prix d'achat en francs (obligatoire)" },
         date: { type: "string", description: "jour d'achat AAAA-MM-JJ (obligatoire)" },
       },
-      examples: ['basalte ledger assets add --account 1520 --label "MacBook Pro" --cost 2499 --date 2026-04-01'],
+      examples: ['hgdc ledger assets add --account 1520 --label "MacBook Pro" --cost 2499 --date 2026-04-01'],
     })
   }
 

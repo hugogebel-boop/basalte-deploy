@@ -67,7 +67,7 @@ commandCases(CASES)
 describe("mail send : contenu et idempotence", () => {
   it("lit --html-file, répète --to, transmet Idempotency-Key ; refuse --html avec --html-file (2)", async () => {
     const server = await api()
-    const env = await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api })
+    const env = await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api })
     const file = `${env.XDG_CONFIG_HOME}/mail.html`
     await writeFile(file, "<p>Bonjour</p>")
     const base = ["mail", "send", "--from", "a@exemple.ch", "--to", "b@exemple.ch", "--to", "c@exemple.ch", "--subject", "S"]
@@ -86,7 +86,7 @@ describe("mail send : contenu et idempotence", () => {
     const server = await api({
       override: (req) => (req.method === "POST" && ++posts === 1 ? { status: 503, json: { status: 503, title: "Indisponible" } } : undefined),
     })
-    const env = await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api })
+    const env = await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api })
     const sent = await runCli(SEND, { env })
     assert.equal(sent.code, 0, sent.stderr)
     assert.equal(sent.stdout, "em_1\n")
@@ -101,19 +101,19 @@ describe("mail send : contenu et idempotence", () => {
 })
 
 describe("clé et limites", () => {
-  it("la clé du module passe avant BASALTE_TOKEN ; sans clé : 3", async () => {
+  it("la clé du module passe avant HGDC_TOKEN ; sans clé : 3", async () => {
     const server = await api()
-    const env = await cleanEnv({ BASALTE_TOKEN: "hgdc_host_autre", BASALTE_MAIL_TOKEN: KEY, BASALTE_API: server.api })
+    const env = await cleanEnv({ HGDC_TOKEN: "hgdc_host_autre", HGDC_MAIL_TOKEN: KEY, HGDC_API: server.api })
     assert.equal((await runCli(["mail", "list"], { env })).code, 0)
-    assert.equal((await runCli(["status", "monitors", "list"], { env })).code, 3, "BASALTE_TOKEN refusée par Surveillance")
-    const none = await runCli(["status", "monitors", "list", "--json"], { env: await cleanEnv({ BASALTE_API: server.api }) })
+    assert.equal((await runCli(["status", "monitors", "list"], { env })).code, 3, "HGDC_TOKEN refusée par Surveillance")
+    const none = await runCli(["status", "monitors", "list", "--json"], { env: await cleanEnv({ HGDC_API: server.api }) })
     assert.equal(none.code, 3)
-    assert.match(onlyJson(none.stdout).error.remedy, /BASALTE_STATUS_TOKEN/)
+    assert.match(onlyJson(none.stdout).error.remedy, /HGDC_STATUS_TOKEN/)
   })
 
   it("429 au Retry-After trop long : 6 tout de suite, le délai dans le remède", async () => {
     const server = await api({ override: () => ({ status: 429, json: { title: "Trop de requêtes", status: 429 }, headers: { "retry-after": "120" } }) })
-    const { code, stdout } = await runCli(["mail", "list", "--json"], { env: await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api }) })
+    const { code, stdout } = await runCli(["mail", "list", "--json"], { env: await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api }) })
     assert.equal(code, 6)
     assert.match(onlyJson(stdout).error.remedy, /réessaie dans 120 s \(Retry-After\)/)
     assert.equal(server.calls.length, 1)

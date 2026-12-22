@@ -7,12 +7,12 @@ import { after, describe, it } from "node:test"
 import { cleanEnv, onlyJson, runCli } from "./helpers.js"
 
 // Jeton personnel (`hgdc_pat_…`, ADR 0030 du dépôt basalte) : une connexion pour toutes les organisations, choisie par
-// --org, BASALTE_ORG, le lien du dossier ou `basalte switch`, envoyée dans l'en-tête Basalte-Organization.
+// --org, HGDC_ORG, le lien du dossier ou `hgdc switch`, envoyée dans l'en-tête Basalte-Organization.
 
 const TOKEN = `hgdc_pat_${"a".repeat(38)}`
 const ME = {
   user: { id: "u1", name: "Hugo", email: "h@example.ch", staff: true },
-  token: { name: "CLI basalte (toutes mes organisations)", preview: "hgdc_pat_…aaaa", expires_at: "2027-03-01T00:00:00.000Z" },
+  token: { name: "CLI hgdc (toutes mes organisations)", preview: "hgdc_pat_…aaaa", expires_at: "2027-03-01T00:00:00.000Z" },
   organizations: [
     { id: "o1", slug: "hgdc", name: "HGDC", role: "owner", admin: true },
     { id: "o2", slug: "kfisa", name: "KFISA", role: "owner", admin: true },
@@ -41,8 +41,8 @@ after(() => server.close())
 
 /** Un poste connecté par jeton personnel, avec l'organisation par défaut donnée. @param {string} [organization] */
 async function personal(organization) {
-  const env = await cleanEnv({ BASALTE_API: API })
-  const dir = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "basalte")
+  const env = await cleanEnv({ HGDC_API: API })
+  const dir = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "hgdc")
   await mkdir(dir, { recursive: true })
   await writeFile(join(dir, "auth.json"), JSON.stringify({ token: TOKEN, ...(organization ? { organization } : {}) }))
   return { env, file: join(dir, "auth.json") }
@@ -53,14 +53,14 @@ describe("jeton personnel", () => {
     const { env } = await personal()
     const out = await runCli(["status", "monitors", "list"], { env })
     assert.equal(out.code, 2, out.stderr)
-    assert.match(out.stderr, /basalte switch <slug>/)
+    assert.match(out.stderr, /hgdc switch <slug>/)
   })
 
-  it("--org, puis BASALTE_ORG, puis l'organisation par défaut, dans l'en-tête Basalte-Organization", async () => {
+  it("--org, puis HGDC_ORG, puis l'organisation par défaut, dans l'en-tête Basalte-Organization", async () => {
     const { env } = await personal("hgdc")
     seen.length = 0
     assert.equal((await runCli(["status", "monitors", "list", "--org", "kfisa"], { env })).code, 0)
-    assert.equal((await runCli(["status", "monitors", "list"], { env: { ...env, BASALTE_ORG: "o2" } })).code, 0)
+    assert.equal((await runCli(["status", "monitors", "list"], { env: { ...env, HGDC_ORG: "o2" } })).code, 0)
     assert.equal((await runCli(["status", "monitors", "list"], { env })).code, 0)
     assert.deepEqual(
       seen.map((call) => call.organization),
@@ -99,7 +99,7 @@ describe("jeton personnel", () => {
   })
 
   it("une clé de module n'envoie jamais d'organisation", async () => {
-    const env = await cleanEnv({ BASALTE_API: API, BASALTE_STATUS_TOKEN: "hgdc_status_x", BASALTE_ORG: "hgdc" })
+    const env = await cleanEnv({ HGDC_API: API, HGDC_STATUS_TOKEN: "hgdc_status_x", HGDC_ORG: "hgdc" })
     seen.length = 0
     await runCli(["status", "monitors", "list"], { env })
     assert.equal(seen[0]?.organization, undefined)

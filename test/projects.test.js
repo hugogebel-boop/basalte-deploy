@@ -1,5 +1,5 @@
 // La famille `projects` au-delà de la lecture, sur l'exécutable, contre la fausse API : création (slug sur stdout,
-// conseil de `basalte link`), réglages (seulement les options données), suppression (règles de `confirm`), 403.
+// conseil de `hgdc link`), réglages (seulement les options données), suppression (règles de `confirm`), 403.
 
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
@@ -15,19 +15,19 @@ commandCases([
 /** Une fausse API et l'environnement qui y mène. @param {Parameters<typeof api>[0]} [options] */
 async function setup(options) {
   const server = await api(options)
-  return { server, env: await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api }) }
+  return { server, env: await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api }) }
 }
 
 /** Le corps JSON du dernier appel `method`. @param {Awaited<ReturnType<typeof api>>} server @param {string} method */
 const sent = (server, method) => JSON.parse(String(server.calls.filter((call) => call.method === method).at(-1)?.body))
 
 describe("projects create et update", () => {
-  it("create : Node 24.x par défaut, les réglages donnés aux noms de l'API, le conseil de `basalte link`", async () => {
+  it("create : Node 24.x par défaut, les réglages donnés aux noms de l'API, le conseil de `hgdc link`", async () => {
     const { server, env } = await setup()
     const out = await runCli(["projects", "create", "Docs", "--framework", "hgdc-docs", "--root-directory", "docs", "--output-directory", "dist"], { env })
     assert.equal(out.code, 0, out.stderr)
     assert.equal(out.stdout, "docs\n")
-    assert.match(out.stderr, /Projet docs créé\. Pour déployer depuis ce dossier : `basalte link --project docs`/)
+    assert.match(out.stderr, /Projet docs créé\. Pour déployer depuis ce dossier : `hgdc link --project docs`/)
     assert.deepEqual(sent(server, "POST"), { name: "Docs", nodeVersion: "24.x", framework: "hgdc-docs", rootDirectory: "docs", outputDirectory: "dist" })
     await runCli(["projects", "create", "Docs", "--framework", "vite", "--node-version", "22.x"], { env })
     assert.equal(sent(server, "POST").nodeVersion, "22.x")

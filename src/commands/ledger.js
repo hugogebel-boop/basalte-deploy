@@ -37,7 +37,7 @@ export function centsOf(raw, flag) {
 /** Un compte du plan : quatre chiffres. @param {Values} values @param {string} name @param {LedgerCommand} command */
 export function accountOf(values, name, command) {
   const value = command.need(values, name)
-  if (!/^\d{4}$/.test(value)) throw usageError(`--${name} attend un compte du plan, quatre chiffres (reçu : ${value}).`, "Lance `basalte ledger accounts`.")
+  if (!/^\d{4}$/.test(value)) throw usageError(`--${name} attend un compte du plan, quatre chiffres (reçu : ${value}).`, "Lance `hgdc ledger accounts`.")
   return value
 }
 
@@ -47,7 +47,7 @@ class AccountsCommand extends LedgerCommand {
       name: "ledger accounts",
       effect: "read",
       summary: "Liste le plan comptable : numéro, nature, libellé, usage. Équipe HGDC seulement (GET /api/v1/org/ledger/accounts).",
-      examples: ["basalte ledger accounts --org hgdc"],
+      examples: ["hgdc ledger accounts --org hgdc"],
     })
   }
 
@@ -67,7 +67,7 @@ class YearsListCommand extends LedgerCommand {
       name: "ledger years list",
       effect: "read",
       summary: "Liste les exercices : année, dates, état, nombre de pièces. Équipe HGDC seulement (GET /api/v1/org/ledger/years).",
-      examples: ["basalte ledger years list --org hgdc"],
+      examples: ["hgdc ledger years list --org hgdc"],
     })
   }
 
@@ -91,7 +91,7 @@ class YearsOpenCommand extends LedgerCommand {
         start: { type: "string", description: "premier jour AAAA-MM-JJ (défaut : 1er janvier)" },
         end: { type: "string", description: "dernier jour AAAA-MM-JJ (défaut : 31 décembre)" },
       },
-      examples: ["basalte ledger years open 2026"],
+      examples: ["hgdc ledger years open 2026"],
     })
   }
 
@@ -112,7 +112,7 @@ class YearsCloseCommand extends LedgerCommand {
       summary: "Clôt un exercice : amortit les biens du registre, fige la chaîne, reporte les soldes sur l'exercice suivant s'il est ouvert. Refusé tant qu'un mouvement de l'exercice attend. Sans retour. Équipe HGDC seulement (POST /api/v1/org/ledger/years/{exercice}/close).",
       args: YEAR_ARG,
       options: { yes: YES },
-      examples: ["basalte ledger years close 2026 --yes"],
+      examples: ["hgdc ledger years close 2026 --yes"],
     })
   }
 
@@ -134,7 +134,7 @@ class EntriesCommand extends LedgerCommand {
       effect: "read",
       summary: "Le journal d'un exercice, pièce par pièce : date, débit, crédit, montant, libellé, extourne, justificatifs joints. Équipe HGDC seulement (GET /api/v1/org/ledger/years/{exercice}/entries).",
       args: YEAR_ARG,
-      examples: ["basalte ledger entries 2026", "basalte ledger entries 2026 --json"],
+      examples: ["hgdc ledger entries 2026", "hgdc ledger entries 2026 --json"],
     })
   }
 
@@ -168,7 +168,7 @@ class PostCommand extends LedgerCommand {
         amount: { type: "string", description: "montant en francs, comme 1500.50 (obligatoire)" },
         label: { type: "string", description: "libellé (obligatoire)" },
       },
-      examples: ['basalte ledger post --date 2026-01-05 --debit 1020 --credit 2800 --amount 5000 --label "Apport initial"'],
+      examples: ['hgdc ledger post --date 2026-01-05 --debit 1020 --credit 2800 --amount 5000 --label "Apport initial"'],
     })
   }
 
@@ -194,7 +194,7 @@ class ReverseCommand extends LedgerCommand {
       summary: "Extourne une pièce : l'écriture inverse, une seule fois. Un mouvement de relevé extourné revient à trier. Équipe HGDC seulement (POST /api/v1/org/ledger/years/{exercice}/entries/{pièce}/reverse).",
       args: [...YEAR_ARG, { name: "pièce", description: "numéro de la pièce à extourner" }],
       options: { date: { type: "string", description: "jour de l'extourne AAAA-MM-JJ (obligatoire)" } },
-      examples: ["basalte ledger reverse 2026 12 --date 2026-03-31"],
+      examples: ["hgdc ledger reverse 2026 12 --date 2026-03-31"],
     })
   }
 
@@ -223,7 +223,7 @@ class StatementsCommand extends LedgerCommand {
       effect: "read",
       summary: "Les états d'un exercice : recettes et dépenses, fortune au dernier jour (factures à encaisser comprises), apports et prélèvements privés, contrôle de la chaîne. Équipe HGDC seulement (GET /api/v1/org/ledger/years/{exercice}/statements).",
       args: YEAR_ARG,
-      examples: ["basalte ledger statements 2026", "basalte ledger statements 2026 --json"],
+      examples: ["hgdc ledger statements 2026", "hgdc ledger statements 2026 --json"],
     })
   }
 

@@ -18,7 +18,7 @@ import { allOf, defined, intOf, switchOf } from "../options.js"
  * @typedef {{ data: Site[], has_more: boolean, next_cursor: string | null }} SitePage
  */
 
-export const SITE_ID = idArg("identifiant du site (`basalte analytics sites list`)")
+export const SITE_ID = idArg("identifiant du site (`hgdc analytics sites list`)")
 
 /** L'état du moteur d'un site, en mots. */
 const ENGINE = /** @type {Record<string, string>} */ ({ pending: "en préparation", ready: "prêt", failed: "en échec" })
@@ -53,7 +53,7 @@ export class SitesListCommand extends ApiCommand {
       effect: "read",
       summary: "Liste les sites de Statistiques : domaine, nom, moteur, dernière visite (GET /api/v1/analytics/sites).",
       options: paging("cursor"),
-      examples: ["basalte analytics sites list", "basalte analytics sites list --json"],
+      examples: ["hgdc analytics sites list", "hgdc analytics sites list --json"],
     })
   }
 
@@ -74,7 +74,7 @@ export class SitesGetCommand extends ApiCommand {
       effect: "read",
       summary: "Montre un site : domaines, moteur, conservation, confidentialité, dates des visites (GET /api/v1/analytics/sites/{id}).",
       args: SITE_ID,
-      examples: ["basalte analytics sites get <site>", "basalte analytics sites get <site> --json"],
+      examples: ["hgdc analytics sites get <site>", "hgdc analytics sites get <site> --json"],
     })
   }
 
@@ -92,7 +92,7 @@ export class SitesAddCommand extends ApiCommand {
       summary: "Ajoute un site et écrit son identifiant ; le moteur se prépare ensuite (POST /api/v1/analytics/sites).",
       args: [{ name: "domaine", description: "le domaine du site, par exemple exemple.ch" }],
       options: { name: { type: "string", description: "nom affiché, s'il diffère du domaine" } },
-      examples: ["basalte analytics sites add exemple.ch", "basalte analytics sites add exemple.ch --name \"Mon site\" --json"],
+      examples: ["hgdc analytics sites add exemple.ch", "hgdc analytics sites add exemple.ch --name \"Mon site\" --json"],
     })
   }
 
@@ -101,7 +101,7 @@ export class SitesAddCommand extends ApiCommand {
     const body = defined({ domain: this.need(values, "domaine"), name: stringOf(values.name) })
     // Rejoué après une panne, l'ajout répondrait « déjà suivi » : seul un 429 se rejoue.
     const site = /** @type {SiteDetail} */ (await this.http(ctx, values)("/sites", { method: "POST", json: body, retry: "refused" }))
-    if (!ctx.output.json) ctx.output.info(`Site ${site.domain} ajouté. La balise à coller : \`basalte analytics sites snippet ${site.id}\`.`)
+    if (!ctx.output.json) ctx.output.info(`Site ${site.domain} ajouté. La balise à coller : \`hgdc analytics sites snippet ${site.id}\`.`)
     ctx.output.result(site, site.id)
     return 0
   }
@@ -123,7 +123,7 @@ export class SitesUpdateCommand extends ApiCommand {
         "collect-page-titles": { type: "boolean", description: "garde le titre des pages" },
         "skip-page-titles": { type: "boolean", description: "ne garde pas le titre des pages" },
       },
-      examples: ["basalte analytics sites update <site> --retention-months 13", "basalte analytics sites update <site> --alias www.exemple.ch --alias exemple.com"],
+      examples: ["hgdc analytics sites update <site> --retention-months 13", "hgdc analytics sites update <site> --alias www.exemple.ch --alias exemple.com"],
     })
   }
 
@@ -153,7 +153,7 @@ export class SitesRetryCommand extends ApiCommand {
       name: "analytics sites retry",
       summary: "Relance la préparation d'un site dont le moteur est en échec (POST /api/v1/analytics/sites/{id}/retry).",
       args: SITE_ID,
-      examples: ["basalte analytics sites retry <site>"],
+      examples: ["hgdc analytics sites retry <site>"],
     })
   }
 
@@ -173,7 +173,7 @@ export class SitesSnippetCommand extends ApiCommand {
       effect: "read",
       summary: "Écrit la balise à coller dans le <head> du site, seule sur stdout (GET /api/v1/analytics/sites/{id}/snippet).",
       args: SITE_ID,
-      examples: ["basalte analytics sites snippet <site>", "basalte analytics sites snippet <site> | clip"],
+      examples: ["hgdc analytics sites snippet <site>", "hgdc analytics sites snippet <site> | clip"],
     })
   }
 
@@ -194,7 +194,7 @@ export class SitesRemoveCommand extends ApiCommand {
         "Supprime un site et ses statistiques, sans retour possible (DELETE /api/v1/analytics/sites/{id}). Dans un terminal, tu recopies le domaine ; ailleurs, --yes et --confirm <domaine>.",
       args: SITE_ID,
       options: typedOptions("le domaine du site"),
-      examples: ["basalte analytics sites remove <site>", "basalte analytics sites remove <site> --confirm exemple.ch --yes --json"],
+      examples: ["hgdc analytics sites remove <site>", "hgdc analytics sites remove <site> --confirm exemple.ch --yes --json"],
     })
   }
 
@@ -206,7 +206,7 @@ export class SitesRemoveCommand extends ApiCommand {
       what: "un site",
       label: "le domaine du site",
       mismatch: "Domaine différent",
-      usage: `basalte ${this.name} <site> --confirm <domaine> --yes`,
+      usage: `hgdc ${this.name} <site> --confirm <domaine> --yes`,
       read: async () => {
         const site = /** @type {SiteDetail} */ (await this.http(ctx, values)(sitePath(id)))
         return { expected: site.domain, warning: `Supprimer ${site.name} (${site.domain}) : ses statistiques partent avec lui. Rien ne les rendra.` }

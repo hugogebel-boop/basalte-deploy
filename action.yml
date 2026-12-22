@@ -1,5 +1,5 @@
 name: basalte-deploy
-description: Construit le projet et le déploie sur Déploiements (Basalte).
+description: Construit le projet et le déploie sur Déploiements (Espace HGDC).
 author: HGDC
 branding:
   icon: upload-cloud

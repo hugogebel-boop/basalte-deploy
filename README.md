@@ -1,13 +1,13 @@
-# basalte
+# hgdc
 
-La CLI de Basalte. Elle déploie un projet sur Déploiements, le module d'hébergement de Basalte, gère ses
+La CLI de l'Espace HGDC. Elle déploie un projet sur Déploiements, le module d'hébergement de l'Espace HGDC, gère ses
 déploiements, ses variables et ses noms de domaine, envoie et retrouve des e-mails par E-mails, pilote les moniteurs de
 Surveillance, lit les sites de Statistiques, gère les docs de Documentation, et lit l'organisation et sa facturation.
 
-Le dépôt garde son nom (`basalte-deploy`), l'action GitHub aussi. La commande `basalte-deploy` reste un alias de
-`basalte deploy` : les appels existants ne changent pas.
+La CLI s'appelait `basalte` jusqu'à la version 0.21 : voir [Ancien nom](#ancien-nom). Le dépôt garde son nom
+(`basalte-deploy`), l'action GitHub aussi.
 
-`basalte deploy` fait, dans l'ordre :
+`hgdc deploy` fait, dans l'ordre :
 
 1. il lit les réglages du projet (framework, commandes, version de Node) et ses variables d'environnement ;
 2. il ouvre un build dans Déploiements, qui suit le journal dans la console ;
@@ -33,7 +33,7 @@ jobs:
           node-version: 24
       - uses: hugogebel-boop/basalte-deploy@71bb6040e29a456ef45a42a9c9a8b6114246bc9b # v0.1.2
         with:
-          token: ${{ secrets.BASALTE_TOKEN }}
+          token: ${{ secrets.HGDC_TOKEN }}
           project: mon-site
           production: ${{ github.ref == 'refs/heads/main' }}
 ```
@@ -54,92 +54,91 @@ Node 22 au moins doit être installé avant l'action (`actions/setup-node`).
 
 ## Installer
 
-Le paquet `basalte` est sur npm, publié depuis ce dépôt par GitHub Actions avec sa provenance (`npm view basalte`).
+Le paquet `hgdc` est sur npm, publié depuis ce dépôt par GitHub Actions avec sa provenance (`npm view hgdc`).
 Node 22 au moins.
 
 ```sh
-npx basalte --help        # sans installation
-npm i -g basalte          # la commande basalte, partout
+npx hgdc --help        # sans installation
+npm i -g hgdc          # la commande hgdc, partout
 ```
 
 ## Se connecter
 
 ```sh
-basalte login
+hgdc login
 ```
 
 La CLI affiche un code et ouvre `https://app.hgdc.ch/appareil` (`--no-browser` pour seulement l'afficher). Tu
 recopies le code, puis tu autorises (l'application peut te redemander ton mot de passe). La CLI reçoit un **jeton
-personnel** (`hgdc_pat_…`), une seule fois, et l'enregistre dans `~/.config/basalte/auth.json` (lisible par toi seul).
+personnel** (`hgdc_pat_…`), une seule fois, et l'enregistre dans `~/.config/hgdc/auth.json` (lisible par toi seul).
 Il vaut pour toutes les organisations dont tu es admin, avec tes droits, pendant 90 jours renouvelés à chaque usage. Il
-se retire par `basalte logout`, ou dans ton compte, page Appareils, carte « CLI connectées ».
+se retire par `hgdc logout`, ou dans ton compte, page Appareils, carte « CLI connectées ».
 
-L'organisation se choisit à chaque commande, dans cet ordre : `--org <slug>`, `BASALTE_ORG`, l'organisation du dossier
-(notée par `basalte link`), puis celle par défaut :
+L'organisation se choisit à chaque commande, dans cet ordre : `--org <slug>`, `HGDC_ORG`, l'organisation du dossier
+(notée par `hgdc link`), puis celle par défaut :
 
 ```sh
-basalte orgs                 # tes organisations, la marque * est celle par défaut
-basalte switch kfisa         # l'organisation par défaut
-basalte status monitors list --org hgdc
+hgdc orgs                 # tes organisations, la marque * est celle par défaut
+hgdc switch kfisa         # l'organisation par défaut
+hgdc status monitors list --org hgdc
 ```
 
-Avec une seule organisation où tu es admin, `basalte login` la choisit d'office.
+Avec une seule organisation où tu es admin, `hgdc login` la choisit d'office.
 
 ### Clé d'un seul module (CI)
 
 ```sh
-basalte login --module analytics
+hgdc login --module analytics
 ```
 
 Avec `--module`, la page propose l'ancienne clé d'API : une organisation, un module (Déploiements, E-mails,
 Surveillance, Statistiques ou Documentation), un accès et une durée (30, 90 ou 365 jours). La clé se retrouve dans les
-clés d'API du module, sous le nom « CLI basalte », où elle se révoque. Une clé d'un autre module est révoquée tout de
+clés d'API du module, sous le nom « CLI hgdc », où elle se révoque. Une clé d'un autre module est révoquée tout de
 suite, et rien n'est enregistré (code 3). Avec `--token-stdin`, `--module` note le module de la clé collée. Pour la CI,
 c'est cette clé qu'il faut : elle ne vaut que pour son organisation et son module.
 
 Avec l'accès complet d'un module, la page propose deux cases, décochées par défaut : « Lire l'organisation » (pour
-`basalte org`) et « Lire la facturation » (pour `basalte billing`). Un jeton personnel les a toujours.
+`hgdc org`) et « Lire la facturation » (pour `hgdc billing`). Un jeton personnel les a toujours.
 
-Hors terminal (CI, agent), `basalte login` refuse : donne la clé par `BASALTE_TOKEN`, ou par l'entrée standard avec
-`basalte login --token-stdin`.
+Hors terminal (CI, agent), `hgdc login` refuse : donne la clé par `HGDC_TOKEN`, ou par l'entrée standard avec
+`hgdc login --token-stdin`.
 
 ## Depuis un poste
 
 Pour un projet sans dépôt GitHub :
 
 ```sh
-BASALTE_TOKEN=<clé du projet> npx basalte deploy --project mon-site --prod
+HGDC_TOKEN=<clé du projet> npx hgdc deploy --project mon-site --prod
 ```
 
 Sous PowerShell :
 
 ```powershell
-$env:BASALTE_TOKEN = "<clé du projet>"; npx basalte deploy --project mon-site --prod
+$env:HGDC_TOKEN = "<clé du projet>"; npx hgdc deploy --project mon-site --prod
 ```
 
-Avec l'ancien nom : `npx -p basalte basalte-deploy --project mon-site`.
 
 ## Lier un dossier à un projet
 
 ```sh
-basalte link                       # liste les projets que la clé voit et demande lequel
-basalte link --project mon-site    # sans question, aussi hors terminal
+hgdc link                       # liste les projets que la clé voit et demande lequel
+hgdc link --project mon-site    # sans question, aussi hors terminal
 ```
 
-`basalte link` vérifie auprès de l'API que la clé voit le projet, puis écrit `.basalte/project.json` dans le dossier
+`hgdc link` vérifie auprès de l'API que la clé voit le projet, puis écrit `.hgdc/project.json` dans le dossier
 courant : l'identifiant du projet, et l'adresse de l'API si ce n'est pas celle par défaut. Le fichier ne porte aucune
-clé. Si le dossier a un `.gitignore` qui n'ignore pas encore `.basalte/`, la commande l'y ajoute et le dit ; elle n'en
-crée jamais. `basalte unlink` retire le lien le plus proche, et dit s'il n'y en avait pas.
+clé. Si le dossier a un `.gitignore` qui n'ignore pas encore `.hgdc/`, la commande l'y ajoute et le dit ; elle n'en
+crée jamais. `hgdc unlink` retire le lien le plus proche, et dit s'il n'y en avait pas.
 
 Le projet d'une commande se lit dans cet ordre :
 
 1. `--project` ;
-2. `BASALTE_PROJECT` ;
-3. le `.basalte/project.json` le plus proche, en remontant depuis le dossier courant (depuis `--cwd` pour `deploy`),
+2. `HGDC_PROJECT` ;
+3. le `.hgdc/project.json` le plus proche, en remontant depuis le dossier courant (depuis `--cwd` pour `deploy`),
    jusqu'à la racine ou au premier dossier qui contient `.git`.
 
 Avec `--debug`, en texte, la CLI dit quand le projet vient du lien. Un lien qui vise une autre API que celle de la
-commande est refusé (code 2) : passe `--api` ou `BASALTE_API` pour la confirmer. La clé ne part ainsi jamais vers une
+commande est refusé (code 2) : passe `--api` ou `HGDC_API` pour la confirmer. La clé ne part ainsi jamais vers une
 adresse lue dans un fichier du dossier, par exemple celui d'un dépôt cloné. L'action GitHub donne toujours le projet,
 le lien n'y change rien.
 
@@ -147,265 +146,265 @@ le lien n'y change rien.
 
 | Commande                         | Rôle                                                                                       |
 | -------------------------------- | ------------------------------------------------------------------------------------------ |
-| `basalte deploy`                 | construit et déploie (`--project`, `--prod`, `--branch`, `--cwd`, `--api`)                 |
-| `basalte whoami`                 | éprouve chaque clé trouvée : organisation, accès, lecture de l'organisation et de la facturation, échéance |
-| `basalte login`                  | se connecte par l'application et enregistre la clé reçue (`--module`, `--no-browser`, `--token-stdin`) |
-| `basalte logout`                 | révoque la clé enregistrée et la retire du poste (`--api`)                                 |
-| `basalte link`                   | lie le dossier à un projet, `.basalte/project.json` (`--project`, `--api`)                 |
-| `basalte unlink`                 | retire le lien du dossier                                                                  |
-| `basalte projects list`          | liste les projets que la clé voit                                                          |
-| `basalte projects get` | montre les réglages de build du projet (`--project`) |
-| `basalte projects create <nom>` | crée un projet et écrit son slug (`--framework`, `--node-version`, `--root-directory`, `--install-command`, `--build-command`, `--output-directory`) |
-| `basalte projects update` | change le nom et les réglages de build ; une option absente garde sa valeur (`--project`, `--name` et les options de `create`) |
-| `basalte projects delete` | supprime le projet (`--project` ; hors terminal, `--confirm <slug>` et `--yes`) |
-| `basalte projects git repos` | liste les dépôts des installations GitHub de l'organisation, importables ou déjà importés |
-| `basalte projects git detect` | déduit les réglages d'un dépôt pour l'import (`--installation`, `--repo`) |
-| `basalte projects git import` | importe un dépôt : projet, clé de dépôt, secret, workflow et PR ; écrit l'adresse de la PR (`--installation`, `--repo`, `--name`, `--branch`, `--framework`, `--node-version`, `--root-directory`, `--install-command`, `--build-command`, `--output-directory`) |
-| `basalte projects git workflow` | repose le workflow à jour par une PR, avec une clé de dépôt neuve (`--project`) |
-| `basalte projects git disconnect` | débranche le dépôt GitHub, ses clés de dépôt révoquées (`--project`, `--yes`) |
-| `basalte projects git detach` | délie le dépôt de l'éditeur de la documentation ; admins (`--project`, `--yes`) |
-| `basalte projects retention get` | montre les durées de conservation des déploiements (`--project`) |
-| `basalte projects retention set` | change ces durées, en jours ou `never` ; admins (`--project`, `--canceled`, `--errored`, `--preview`, `--production`) |
-| `basalte deployments list`       | liste les déploiements, « en ligne » marque la production (`--project`, `--target`, `--limit`, `--cursor`) |
-| `basalte deployments get <id>`   | montre un déploiement : état, cible, adresse, branche, commit, date, erreur (`--project`, `--wait`, `--interval`, `--timeout`) |
-| `basalte deployments promote <id>` | met un déploiement prêt en production (`--project`, `--yes`)                        |
-| `basalte deployments rollback`   | remet la version de production précédente, ou celle de `--to` ; dans un terminal, propose la liste (`--project`, `--yes`) |
-| `basalte deployments rollback-targets` | liste les versions de production prêtes vers lesquelles revenir (`--project`) |
-| `basalte deployments cancel <id>` | annule un build en file ou en cours (`--project`) |
-| `basalte deployments redeploy <id>` | relance un déploiement et écrit l'adresse du nouveau (`--project`, `--wait`, `--interval`, `--timeout`) |
-| `basalte deployments delete <id>` | supprime un déploiement et son adresse (`--project`, `--yes`) |
-| `basalte domains list` | liste les domaines du projet : état, ce qu'il sert, certificat (`--project`) |
-| `basalte domains get <domaine>` | montre un domaine et ses enregistrements DNS (`--project`) |
-| `basalte domains add <nom>` | ajoute un domaine et écrit les enregistrements DNS à créer (`--project`, `--www`, `--redirect-to`, `--status`, `--branch`, `--wait`) |
-| `basalte domains check <domaine>` | relance la vérification DNS et TLS ; code 0 si vérifié, 1 sinon (`--project`, `--wait`, `--interval`, `--timeout`) |
-| `basalte domains set <domaine>` | change ce que sert le domaine (`--project`, `--site`, `--branch` ou `--redirect-to` et `--status`) |
-| `basalte domains remove <domaine>` | retire un domaine du projet (`--project`, `--yes`) |
-| `basalte logs <id>`              | écrit le journal d'un déploiement ; `--follow` le suit jusqu'à la fin (`--project`)      |
-| `basalte env list`               | liste les variables : nom, environnements, type, jamais une valeur (`--project`)         |
-| `basalte env set <nom>`          | pose une variable, valeur sur l'entrée standard ou par `--from-file` (`--project`, `--target` répétable, `--sensitive`, `--comment`) |
-| `basalte env remove <nom>`       | retire une variable (`--project`, `--target`, `--yes`)                                  |
-| `basalte env get <nom>` | affiche la valeur d'une variable ordinaire sur stdout, jamais une sensible (`--project`, `--target`) ; équipe HGDC |
-| `basalte env audit` | montre qui a changé quelle variable, et quand, jamais une valeur (`--project`) |
-| `basalte keys list` | liste les clés d'API de Déploiements de l'organisation ; « en usage » marque la tienne |
-| `basalte keys revoke <id>` | révoque une clé (`--yes`) |
-| `basalte keys create` | crée une clé de Déploiements, rendue une fois sur stdout (`--name`, `--scope`, `--project`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
-| `basalte mail send`              | envoie un e-mail (`--from`, `--to`, `--cc` et `--bcc` répétables, `--subject`, `--text`, `--html` ou `--html-file`, ou `--template` et `--var clé=valeur` répétable, `--reply-to`, `--tag nom=valeur`, `--header "Nom: valeur"` et `--attach <fichier>` répétables, `--scheduled-at`, `--idempotency-key`), ou un lot de 100 au plus (`--batch <fichier.json>`) |
-| `basalte mail list`              | liste les e-mails envoyés (`--limit`, `--after` ou `--before`)                             |
-| `basalte mail get <id>`          | montre un e-mail, son état et son contenu                                                  |
-| `basalte mail cancel <id>` | annule un e-mail programmé |
-| `basalte mail reschedule <id>` | déplace un e-mail programmé (`--at`) |
-| `basalte mail account` | montre le quota et les envois du jour, les pauses, la validation, la conservation |
-| `basalte mail domains list` | liste les domaines d'envoi et leur état |
-| `basalte mail domains get <domaine>` | montre un domaine d'envoi et ses enregistrements DNS |
-| `basalte mail domains add <nom>` | ajoute un domaine d'envoi et écrit les enregistrements DNS à créer |
-| `basalte mail domains verify <domaine>` | vérifie les enregistrements tout de suite ; code 0 si vérifié, 1 sinon (`--wait`, `--interval`, `--timeout`) |
-| `basalte mail domains project <domaine>` | relie le domaine à un projet de Basalte (`--project <id>` ou `--none`) |
-| `basalte mail domains remove <domaine>` | retire un domaine d'envoi (`--yes`) |
-| `basalte mail contacts list` | liste les contacts (`--limit`, `--after` ou `--before`) |
-| `basalte mail contacts get <id>` | montre un contact (identifiant ou adresse) et ses propriétés |
-| `basalte mail contacts add` | ajoute un contact (`--email`, `--first-name`, `--last-name`, `--unsubscribed`, `--property clé=valeur` et `--list` répétables) |
-| `basalte mail contacts update <id>` | change un contact (mêmes options, plus `--subscribed`) |
-| `basalte mail contacts status <id> <statut>` | abonne (`subscribed`) ou désabonne (`unsubscribed`) un contact à la main |
-| `basalte mail contacts remove <id>` | supprime un contact (`--yes`) |
-| `basalte mail contacts import <fichier>` | importe un CSV ou un JSON par lots de 500 (`--list`, `--skip-invalid`, `--from-row`, `--dry-run`) |
-| `basalte mail contacts fields` | liste les propriétés libres des contacts, utilisables en variables |
-| `basalte mail lists list` | liste les listes de contacts et leur taille (`--limit`, `--after` ou `--before`) |
-| `basalte mail lists add` | crée une liste (`--name`) |
-| `basalte mail lists remove <id>` | supprime une liste (`--yes`) |
-| `basalte mail templates list` | liste les modèles |
-| `basalte mail templates get <id>` | montre un modèle : objet, variables, texte |
-| `basalte mail templates create` | crée un modèle et écrit son identifiant (`--name`, `--subject`, `--preview-text`, `--from`, `--reply-to`, `--html` ou `--html-file`, `--text`, ou `--from-template`, `--from-broadcast`) |
-| `basalte mail templates update <id>` | change un modèle ; une option absente garde sa valeur (mêmes options, sans copie) |
-| `basalte mail templates remove <id>` | supprime un modèle (`--yes`) |
-| `basalte mail brands get` | montre la marque des e-mails : nom, couleurs, police, logo |
-| `basalte mail brands set` | change la marque ; `""` efface un texte (`--name`, `--website`, `--description`, `--voice`, `--address`, `--font`, `--primary` avec `--background` et `--text`, `--accent`, `--logo <image>` ou `--no-logo`) |
-| `basalte mail assets list` | liste les images de la médiathèque et leur adresse publique |
-| `basalte mail assets remove <id>` | supprime une image ; les e-mails partis la perdent aussi (`--yes`) |
-| `basalte mail broadcasts list` | liste les campagnes (`--limit`, `--after` ou `--before`) |
-| `basalte mail broadcasts get <id>` | montre une campagne |
-| `basalte mail broadcasts create` | crée une campagne en brouillon (`--from`, `--subject`, `--list-id`, `--template-id`, `--html` ou `--html-file`, `--text`…) |
-| `basalte mail broadcasts update <id>` | change un brouillon (options de `create`, sauf `--template-id` ; `--list-id ""` vise tous les contacts abonnés) |
-| `basalte mail broadcasts remove <id>` | supprime un brouillon (`--yes`) |
-| `basalte mail broadcasts duplicate <id>` | copie une campagne en un nouveau brouillon et écrit son identifiant |
-| `basalte mail broadcasts test <id>` | envoie un vrai e-mail d'essai à `--to`, sinon à l'auteur de la clé |
-| `basalte mail broadcasts send <id>` | lance une campagne, tout de suite ou à `--at` (`--yes`) |
-| `basalte mail broadcasts cancel <id>` | annule une campagne programmée |
-| `basalte mail webhooks list` | liste les webhooks |
-| `basalte mail webhooks get <id>` | montre un webhook (du secret, les 4 derniers caractères) |
-| `basalte mail webhooks add` | crée un webhook et écrit son secret de signature, une seule fois (`--endpoint`, `--event` répétable, `--description`, `--form-id`) |
-| `basalte mail webhooks update <id>` | change un webhook (mêmes options, plus `--status enabled` ou `disabled`) |
-| `basalte mail webhooks remove <id>` | supprime un webhook (`--yes`) |
-| `basalte mail webhooks deliveries <id>` | liste les livraisons d'un webhook : état, essais, dernière réponse (`--limit`, `--after`) |
-| `basalte mail keys list` | liste les clés d'API d'E-mails ; « en usage » marque la tienne |
-| `basalte mail keys create` | crée une clé, rendue une fois sur stdout (`--access full\|send`, `--domain`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
-| `basalte mail keys revoke <id>` | révoque une clé, ses webhooks en pause (`--yes`) ; équipe HGDC |
-| `basalte mail settings retention` | règle la conservation des contenus et des réponses ; admins (`--body-days 7|30|90`, `--response-days 30|90|365|never`) |
-| `basalte mail settings quota-request` | demande à HGDC une limite du jour plus haute (`--requested`, `--reason`) |
-| `basalte mail admin suspend` | suspend les envois de l'organisation (`--reason`, `--yes`) ; équipe HGDC |
-| `basalte mail admin resume` | lève la suspension ; équipe HGDC |
-| `basalte mail admin resume-stream <flux>` | reprend un flux en pause, `transactional` ou `marketing` ; équipe HGDC |
-| `basalte mail admin approve` | valide l'organisation ; équipe HGDC |
-| `basalte mail admin decide-quota` | accorde (`--granted`) ou refuse (`--refuse --note`) la demande de hausse ouverte ; équipe HGDC |
-| `basalte status monitors list`   | liste les moniteurs et leur état (`--limit`, `--cursor`)                                   |
-| `basalte status monitors get <id>` | montre un moniteur : réglages, disponibilité, dernière erreur |
-| `basalte status monitors create` | crée un moniteur HTTP (`--url`…) ou heartbeat (`--period-seconds` ou `--cron`), ou depuis `--from-file` ; un heartbeat rend son adresse de ping une seule fois |
-| `basalte status monitors update <id>` | change un moniteur (mêmes options ; `--keyword ""`, `--external-id ""` les effacent, `--cron ""` revient à l'intervalle fixe) |
-| `basalte status monitors delete <id>` | supprime un moniteur (`--yes`) |
-| `basalte status monitors pause <id>` | met un moniteur en pause                                                             |
-| `basalte status monitors resume <id>` | reprend la surveillance d'un moniteur                                               |
-| `basalte status incidents list`  | liste les incidents (`--state open` ou `closed`, `--search` dans les titres, `--test real` ou `test`, `--limit`, `--cursor`) |
-| `basalte status incidents get <id>` | montre un incident ou une maintenance et ses mises à jour |
-| `basalte status incidents create` | déclare un incident (`--page-id`, `--title`, `--status`, `--body`, `--severity`, `--affected`, `--notify`, `--test`) |
-| `basalte status incidents update <id>` | publie une mise à jour (`--status`, `--body`, `--notify`…) |
-| `basalte status incidents resolve <id>` | clôt un incident (`--body`, `--notify`) |
-| `basalte status maintenances list` | liste les maintenances (`--state`, `--search`, `--test`, `--limit`, `--cursor`) |
-| `basalte status maintenances create` | annonce une maintenance (`--page-id`, `--title`, `--body`, `--starts-at`, `--ends-at`, `--notify`) |
-| `basalte status monitors checks <id>` | liste les contrôles d'un moniteur : résultat, sonde, latence, statut HTTP, erreur (`--result`, `--status-code`, `--since`, `--limit`, `--cursor`) |
-| `basalte status monitors outages <id>` | liste les pannes d'un moniteur : début, fin, cause, sondes (`--limit`, `--cursor`) |
-| `basalte status monitors project <id>` | relie un moniteur à un projet de Basalte (`--project <id>` ou `--none`) |
-| `basalte status incidents rename <id>` | change le titre d'un incident (`--title`) |
-| `basalte status incidents edit-update <id> <update-id>` | corrige le texte d'une mise à jour publiée, sans e-mail (`--body`) |
-| `basalte status incidents take-over <id>` | prend en main un incident ouvert seul par Surveillance |
-| `basalte status incidents merge <id>` | fond l'incident `<id>` dans celui de `--into`, qui seul reste (`--yes`) |
-| `basalte status incidents delete <id>` | supprime un incident et sa chronologie (`--yes`) |
-| `basalte status pages list` | liste les pages de statut et leurs composants |
-| `basalte status pages get <id>` | montre une page : adresse, publication, domaine, affichage, e-mails aux abonnés |
-| `basalte status pages create` | crée une page, pas encore publiée, et écrit son identifiant (`--name`, `--slug`, `--core-project-id`) |
-| `basalte status pages update <id>` | change une page (`--name`, `--slug`, `--theme`, `--accent-color`, `--template statut=texte`…, ou `--from-file`) |
-| `basalte status pages publish <id>` | publie une page |
-| `basalte status pages test-email <id>` | t'envoie l'e-mail aux abonnés tel qu'il part, à l'adresse de ton compte (`--kind`, `--status`) |
-| `basalte status pages unpublish <id>` | retire une page du public (`--yes`) |
-| `basalte status pages delete <id>` | supprime une page, ses incidents et ses abonnés (`--yes`) |
-| `basalte status pages domain get <page>` | montre le domaine propre d'une page et ses enregistrements DNS |
-| `basalte status pages domain set <page> <nom>` | pose un domaine propre et écrit les enregistrements DNS à créer |
-| `basalte status pages domain verify <page>` | lance la vérification DNS ; code 0 si vérifié, 1 sinon (`--wait`, `--interval`, `--timeout`) |
-| `basalte status pages domain remove <page>` | retire le domaine propre (`--yes`) |
-| `basalte status components list <page>` | liste les composants d'une page, masqués compris |
-| `basalte status components add <page>` | ajoute un composant (`--name`, `--description`, `--group`, `--monitor-id` répétable) |
-| `basalte status components update <page> <composant>` | change un composant (mêmes options, plus `--hidden` ou `--visible`, `--move up` ou `down`) |
-| `basalte status components remove <page> <composant>` | retire un composant (`--yes`) |
-| `basalte status subscribers list <page>` | liste les abonnés : état, adresse e-mail, composants suivis (`--status`, `--search`, `--limit`, `--cursor`) |
-| `basalte status subscribers remove <page> <id>` | retire un abonné (`--yes`) |
-| `basalte status channels list` | liste les canaux d'alerte, cible masquée |
-| `basalte status channels add` | crée un canal (`--name`, `--kind`, `--target` ou `--target-stdin`, `--token-stdin` pour ntfy) ; un webhook écrit son secret, une seule fois |
-| `basalte status channels remove <id>` | supprime un canal (`--yes`) |
-| `basalte status channels test <id>` | envoie une vraie alerte de test et dit où elle part |
-| `basalte status channels deliveries <id>` | liste les alertes envoyées sur un canal (`--status`, `--limit`, `--cursor`) |
-| `basalte status channels reminder <id>` | règle les rappels pendant une panne qui dure (`--hours 0|1|2|3|6|12|24`) |
-| `basalte status channels resend <id>` | renvoie le lien de confirmation à un destinataire e-mail en attente |
-| `basalte status inbound list` | liste les alertes entrantes |
-| `basalte status inbound get <id>` | montre une alerte entrante, ses alertes ouvertes et ses derniers messages |
-| `basalte status inbound add` | crée une alerte entrante et écrit son adresse, et son secret avec `--signed`, une seule fois (`--name`, `--format generic` ou `glitchtip`, `--channel-id`, `--level`, `--min-duration-seconds`, `--quiet-seconds` pour glitchtip) |
-| `basalte status inbound update <id>` | change une alerte entrante (mêmes options, plus `--live`, `--pause`, `--resume`) |
-| `basalte status inbound rotate <id>` | change l'adresse (`--address`) ou le secret (`--secret new` ou `none`) et écrit les nouveaux, une seule fois (`--yes`) |
-| `basalte status inbound test <id>` | envoie un message d'essai à l'adresse d'une alerte en essai et écrit sa réponse (`--hook-url`) |
-| `basalte status inbound remove <id>` | supprime une alerte entrante et son historique (`--yes`) |
-| `basalte status keys list` | liste les clés d'API de Surveillance ; « en usage » marque la tienne |
-| `basalte status keys create` | crée une clé, rendue une fois sur stdout (`--access read\|write`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
-| `basalte status keys revoke <id>` | révoque une clé (`--yes`) ; équipe HGDC |
-| `basalte analytics sites list` | liste les sites de Statistiques : domaine, nom, moteur, dernière visite (`--limit`, `--cursor`) |
-| `basalte analytics sites get <site>` | montre un site : domaines, moteur, conservation, confidentialité, dates des visites |
-| `basalte analytics sites add <domaine>` | ajoute un site et écrit son identifiant (`--name`) |
-| `basalte analytics sites update <site>` | change un site (`--name`, `--alias` répétable ou `--clear-aliases`, `--retention-months 6`, `13` ou `25`, `--ignore-privacy-signals` ou `--respect-privacy-signals`, `--collect-page-titles` ou `--skip-page-titles`) |
-| `basalte analytics sites retry <site>` | relance la préparation d'un site en échec |
-| `basalte analytics sites snippet <site>` | écrit la balise à coller dans le `<head>` du site, seule sur stdout |
-| `basalte analytics sites remove <site>` | supprime un site et ses statistiques (hors terminal, `--confirm <domaine>` et `--yes`) |
-| `basalte analytics report <site>` | résume le tableau de bord : métriques, pages, sources, pays (`--period`, `--from` et `--to`, `--compare`, `--page`, `--source`, `--country`, `--device`, `--top`) |
-| `basalte analytics realtime <site>` | dit combien de visiteurs sont sur le site en ce moment (`--watch`, `--interval`) |
-| `basalte analytics export <site>` | exporte le tableau de bord en CSV, sur stdout ou dans un fichier (mêmes filtres que `report`, `-o`, `--force`) |
-| `basalte analytics keys list` | liste les clés d'API de Statistiques, leur accès et ce qu'elles lisent de l'organisation ; « en usage » marque la tienne |
-| `basalte analytics keys create` | crée une clé, rendue une fois sur stdout (`--access read\|write`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
-| `basalte analytics keys revoke <id>` | révoque une clé (`--yes`) ; équipe HGDC |
-| `basalte docs projects list` | liste les docs et leur dernière publication (`--limit`, `--cursor`) |
-| `basalte docs projects get <doc>` | montre une doc : adresse, dépôt, lien avec Déploiements, publication, mise en route |
-| `basalte docs projects create` | crée une doc et écrit son identifiant (`--name`, `--site-url`, `--repository`, `--core-project-id`) |
-| `basalte docs projects update <doc>` | change une doc (mêmes options, `--extra-origin` répétable ou `--clear-extra-origins` ; `--core-project-id ""` la sort de tout projet) |
-| `basalte docs projects remove <doc>` | supprime une doc, ses publications et ses retours (hors terminal, `--confirm <nom>` et `--yes`) |
-| `basalte docs sync <doc>` | relit le site et republie la doc, comme « Synchroniser » ; écrit l'identifiant de la publication (`--wait`, `--interval`, `--timeout`) |
-| `basalte docs publications <doc>` | liste les publications : date, origine, état, pages, message (`--limit`, `--cursor`) |
-| `basalte docs feedback <doc>` | liste les avis des lecteurs (`--limit`, `--cursor`), ou le tableau des retours avec `--summary` |
-| `basalte docs onboarding step <doc>` | coche une étape de la mise en route (`--step`, `--undone` pour la décocher) |
-| `basalte docs onboarding finish <doc>` | termine la mise en route (`--reopen` pour la rouvrir) |
-| `basalte docs keys list` | liste les clés d'API de Documentation, leur accès et ce qu'elles lisent de l'organisation ; « en usage » marque la tienne |
-| `basalte docs keys create` | crée une clé, rendue une fois sur stdout (`--access read\|sync\|write`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
-| `basalte docs keys revoke <id>` | révoque une clé (`--yes`) ; équipe HGDC |
-| `basalte org show` | montre l'organisation : nom, slug, IDE, nombre de membres et de projets (`--module`) |
-| `basalte org members` | liste les membres : nom, adresse e-mail, rôle (`--module`) |
-| `basalte org projects` | liste les projets de l'organisation et leurs modules (`--module`) |
-| `basalte org activity` | liste le journal de l'organisation (`--limit`, `--cursor`, `--module`) |
-| `basalte org create <nom>` | crée une organisation dont tu deviens propriétaire, adresse tirée du nom (`--ide`) ; `--org` dit d'où part l'appel ; équipe HGDC |
-| `basalte org update` | renomme l'organisation ou change son IDE (`--name`, `--ide`) ; équipe HGDC |
-| `basalte org members invite <email>` | invite une personne comme membre ou admin (`--role`) ; équipe HGDC |
-| `basalte org members cancel-invite <email>` | annule l'invitation en attente de cette adresse ; équipe HGDC |
-| `basalte org members role <email>` | change le rôle d'un membre (`--role member\|admin\|owner`) ; équipe HGDC |
-| `basalte org members remove <email>` | retire un membre (`--yes`) ; équipe HGDC |
-| `basalte org members transfer <email>` | transfère la propriété : la personne devient propriétaire, toi admin (`--yes`) ; équipe HGDC |
-| `basalte org projects create` | crée un projet et rend son identifiant (`--name`, `--kind hosted\|external`) ; équipe HGDC |
-| `basalte org projects update <id>` | renomme un projet ou remplace ses modules (`--name`, `--module` répétable) ; équipe HGDC |
-| `basalte org projects delete <id>` | retire un projet, les données des modules restent (`--yes`) ; équipe HGDC |
-| `basalte org branding set` | écrit le nom affiché et la couleur (`--display-name`, `--color`) ; équipe HGDC |
-| `basalte org branding remove-logo` | retire l'icône de l'organisation (`--yes`) ; équipe HGDC |
-| `basalte org allowlist add <email>` | ouvre l'inscription à une adresse ; `remove` la ferme ; équipe HGDC |
-| `basalte billing invoices list` | liste les factures publiées : numéro, état, montant, échéance (`--limit`, `--cursor`, `--module`) |
-| `basalte billing invoices get <id>` | montre une facture, ses lignes et ses acomptes (`--module`) |
-| `basalte billing invoices download <id>` | télécharge le PDF d'une facture (`-o`, `--force`, `--module`) |
-| `basalte billing contracts list` | liste les contrats et leur état de signature (`--limit`, `--cursor`, `--module`) |
-| `basalte billing contracts get <id>` | montre un contrat, ses empreintes et l'historique de la signature (`--module`) |
-| `basalte billing contracts download <id>` | télécharge l'original d'un contrat, ou sa copie signée avec `--signed` (`-o`, `--force`, `--module`) |
-| `basalte billing files list` | liste les fichiers de l'onglet Fichiers (`--limit`, `--cursor`, `--module`) |
-| `basalte billing files download <id>` | télécharge un fichier (`-o`, `--force`, `--module`) |
-| `basalte billing profile` | montre le profil de facturation : adresse, e-mail, contact, IDE (`--module`) |
-| `basalte billing schedules` | liste les abonnements : rythme, montant, état, prochaine facture (`--module`) |
-| `basalte billing invoices create` | crée un brouillon de facture (`--line`, `--deposit`, `--due`, `--note`, `--subject`, `--reference`, `--period`, `--from-file`) ; équipe HGDC |
-| `basalte billing invoices update <id>` | remplace un brouillon entier (mêmes options) ; équipe HGDC |
-| `basalte billing invoices delete <id>` | supprime un brouillon (`--yes`) ; équipe HGDC |
-| `basalte billing invoices publish <id>` | publie un brouillon : numéro légal, PDF, envoi au client (`--yes`) ; équipe HGDC |
-| `basalte billing invoices render <id>` | refait le PDF d'une facture publiée qui n'en a pas ; équipe HGDC |
-| `basalte billing invoices paid <id>` | marque une facture payée ; `unpaid` annule le paiement ; équipe HGDC |
-| `basalte billing invoices cancel <id>` | annule une facture publiée, son numéro reste pris (`--yes`) ; équipe HGDC |
-| `basalte billing contracts request <id>` | demande la signature d'un contrat à un admin du client (`--signer`) ; équipe HGDC |
-| `basalte billing contracts cancel <id>` | annule un contrat pas encore signé (`--yes`) ; équipe HGDC |
-| `basalte billing schedules create` | crée un abonnement (`--cadence`, `--due-days`, `--line`, `--day`, `--start`, `--end`, `--no-email`, `--from-file`) ; équipe HGDC |
-| `basalte billing schedules update <id>` | remplace le modèle d'un abonnement pour les périodes à venir ; équipe HGDC |
-| `basalte billing schedules enable <id>` | reprend un abonnement ; `disable` le met en pause ; équipe HGDC |
-| `basalte billing schedules delete <id>` | supprime un abonnement, les factures émises restent (`--yes`) ; équipe HGDC |
-| `basalte billing schedules issue <id>` | émet et publie maintenant la facture de la période en cours (`--yes`) ; équipe HGDC |
-| `basalte billing profile set` | écrit le profil de facturation entier (`--name`, `--street`, `--number`, `--postal-code`, `--locality`, `--email`, `--contact`, `--uid`) ; équipe HGDC |
-| `basalte billing files delete <id>` | supprime un fichier de l'onglet Fichiers (`--yes`) ; équipe HGDC |
-| `basalte tickets projects list` | liste les projets suivis : slug, clé, nom, groupe, état, tickets ouverts ; équipe HGDC |
-| `basalte tickets projects get <projet>` | montre un projet suivi : client, taux horaire, liens ; équipe HGDC |
-| `basalte tickets projects create` | crée un projet suivi et écrit son slug (`--name`, `--key`, `--group`, `--hue`, `--description`, `--folder`, `--rate`, `--client`, `--link`) ; équipe HGDC |
-| `basalte tickets projects update <projet>` | change un projet suivi (les options de `create`, `--state`) ; équipe HGDC |
-| `basalte tickets list <projet>` | liste les tickets d'un projet suivi (`--status`, `--type`, `--assignee`) ; équipe HGDC |
-| `basalte tickets get <ticket>` | montre un ticket : étapes, détail, compte rendu ; équipe HGDC |
-| `basalte tickets create <projet>` | crée un ticket et écrit sa clé (`--title`, `--detail`, `--type`, `--status`, `--priority`, `--due`, `--assignee`, `--version`, `--link`, `--parent`, `--step`, `--number`) ; équipe HGDC |
-| `basalte tickets update <ticket>` | change un ticket (les options de `create`, `--report`, `--step`, `--done-step`) ; équipe HGDC |
-| `basalte tickets done <ticket>` | clôt un ticket : état fait et compte rendu (`--report`) ; équipe HGDC |
-| `basalte tickets delete <ticket>` | supprime un ticket (`--yes`) ; équipe HGDC |
-| `basalte tickets time list <projet>` | liste les heures d'un projet suivi, le total sur stderr ; équipe HGDC |
-| `basalte tickets time log <projet>` | saisit du temps et écrit l'identifiant de la saisie (`--minutes` ou `--duration`, `--date`, `--ticket`, `--note`, `--no-billable`) ; équipe HGDC |
-| `basalte tickets time delete <id>` | supprime une saisie de temps (`--yes`) ; équipe HGDC |
-| `basalte ledger accounts` | liste le plan comptable ; équipe HGDC |
-| `basalte ledger years list` | liste les exercices : dates, état, nombre de pièces ; équipe HGDC |
-| `basalte ledger years open <exercice>` | ouvre un exercice et y reporte les soldes du précédent s'il est clos (`--start`, `--end`) ; équipe HGDC |
-| `basalte ledger years close <exercice>` | clôt un exercice : amortissements, chaîne figée, soldes reportés (`--yes`) ; équipe HGDC |
-| `basalte ledger entries <exercice>` | le journal, pièce par pièce ; équipe HGDC |
-| `basalte ledger post` | inscrit une écriture (`--date`, `--debit`, `--credit`, `--amount` en francs, `--label`) ; équipe HGDC |
-| `basalte ledger reverse <exercice> <pièce>` | extourne une pièce (`--date`) ; équipe HGDC |
-| `basalte ledger statements <exercice>` | recettes et dépenses, fortune, apports et prélèvements privés, contrôle de la chaîne ; équipe HGDC |
-| `basalte ledger import <fichier>` | importe un relevé camt.053, MT940 ou CSV d'une carte UBS (`--source 1020` ou `2850`) ; équipe HGDC |
-| `basalte ledger movements` | liste les mouvements et ce qui est proposé pour eux (`--status pending`, `booked`, `ignored`) ; équipe HGDC |
-| `basalte ledger book <mouvement>` | inscrit un mouvement (`--account`, `--private` en %, `--invoice` : la facture passe à payée) ; équipe HGDC |
-| `basalte ledger auto` | inscrit les mouvements qu'une règle ou une facture classe sans doute ; équipe HGDC |
-| `basalte ledger ignore <mouvement>`, `restore` | laisse un mouvement de côté, ou le remet à trier ; équipe HGDC |
-| `basalte ledger rules list`, `add`, `remove` | règles de tri (`--pattern`, `--account`, `--private`) ; équipe HGDC |
-| `basalte ledger assets add` | inscrit un bien au registre des amortissements (`--account`, `--label`, `--cost`, `--date`) ; équipe HGDC |
-| `basalte ledger receipts list <exercice>` | les justificatifs de chaque pièce (`--missing` : les pièces sans PDF) ; équipe HGDC |
-| `basalte ledger receipts attach <exercice> <pièce> <fichier>` | joint un PDF à une pièce d'un exercice ouvert (10 Mo au plus) ; équipe HGDC |
-| `basalte ledger receipts download <id>`, `remove <id>` | télécharge un justificatif (`-o`), ou le retire d'un exercice ouvert (`--yes`) ; équipe HGDC |
-| `basalte mcp`                    | serveur MCP en stdio pour un agent (voir [Pour un agent](#pour-un-agent-mcp))               |
+| `hgdc deploy`                 | construit et déploie (`--project`, `--prod`, `--branch`, `--cwd`, `--api`)                 |
+| `hgdc whoami`                 | éprouve chaque clé trouvée : organisation, accès, lecture de l'organisation et de la facturation, échéance |
+| `hgdc login`                  | se connecte par l'application et enregistre la clé reçue (`--module`, `--no-browser`, `--token-stdin`) |
+| `hgdc logout`                 | révoque la clé enregistrée et la retire du poste (`--api`)                                 |
+| `hgdc link`                   | lie le dossier à un projet, `.hgdc/project.json` (`--project`, `--api`)                 |
+| `hgdc unlink`                 | retire le lien du dossier                                                                  |
+| `hgdc projects list`          | liste les projets que la clé voit                                                          |
+| `hgdc projects get` | montre les réglages de build du projet (`--project`) |
+| `hgdc projects create <nom>` | crée un projet et écrit son slug (`--framework`, `--node-version`, `--root-directory`, `--install-command`, `--build-command`, `--output-directory`) |
+| `hgdc projects update` | change le nom et les réglages de build ; une option absente garde sa valeur (`--project`, `--name` et les options de `create`) |
+| `hgdc projects delete` | supprime le projet (`--project` ; hors terminal, `--confirm <slug>` et `--yes`) |
+| `hgdc projects git repos` | liste les dépôts des installations GitHub de l'organisation, importables ou déjà importés |
+| `hgdc projects git detect` | déduit les réglages d'un dépôt pour l'import (`--installation`, `--repo`) |
+| `hgdc projects git import` | importe un dépôt : projet, clé de dépôt, secret, workflow et PR ; écrit l'adresse de la PR (`--installation`, `--repo`, `--name`, `--branch`, `--framework`, `--node-version`, `--root-directory`, `--install-command`, `--build-command`, `--output-directory`) |
+| `hgdc projects git workflow` | repose le workflow à jour par une PR, avec une clé de dépôt neuve (`--project`) |
+| `hgdc projects git disconnect` | débranche le dépôt GitHub, ses clés de dépôt révoquées (`--project`, `--yes`) |
+| `hgdc projects git detach` | délie le dépôt de l'éditeur de la documentation ; admins (`--project`, `--yes`) |
+| `hgdc projects retention get` | montre les durées de conservation des déploiements (`--project`) |
+| `hgdc projects retention set` | change ces durées, en jours ou `never` ; admins (`--project`, `--canceled`, `--errored`, `--preview`, `--production`) |
+| `hgdc deployments list`       | liste les déploiements, « en ligne » marque la production (`--project`, `--target`, `--limit`, `--cursor`) |
+| `hgdc deployments get <id>`   | montre un déploiement : état, cible, adresse, branche, commit, date, erreur (`--project`, `--wait`, `--interval`, `--timeout`) |
+| `hgdc deployments promote <id>` | met un déploiement prêt en production (`--project`, `--yes`)                        |
+| `hgdc deployments rollback`   | remet la version de production précédente, ou celle de `--to` ; dans un terminal, propose la liste (`--project`, `--yes`) |
+| `hgdc deployments rollback-targets` | liste les versions de production prêtes vers lesquelles revenir (`--project`) |
+| `hgdc deployments cancel <id>` | annule un build en file ou en cours (`--project`) |
+| `hgdc deployments redeploy <id>` | relance un déploiement et écrit l'adresse du nouveau (`--project`, `--wait`, `--interval`, `--timeout`) |
+| `hgdc deployments delete <id>` | supprime un déploiement et son adresse (`--project`, `--yes`) |
+| `hgdc domains list` | liste les domaines du projet : état, ce qu'il sert, certificat (`--project`) |
+| `hgdc domains get <domaine>` | montre un domaine et ses enregistrements DNS (`--project`) |
+| `hgdc domains add <nom>` | ajoute un domaine et écrit les enregistrements DNS à créer (`--project`, `--www`, `--redirect-to`, `--status`, `--branch`, `--wait`) |
+| `hgdc domains check <domaine>` | relance la vérification DNS et TLS ; code 0 si vérifié, 1 sinon (`--project`, `--wait`, `--interval`, `--timeout`) |
+| `hgdc domains set <domaine>` | change ce que sert le domaine (`--project`, `--site`, `--branch` ou `--redirect-to` et `--status`) |
+| `hgdc domains remove <domaine>` | retire un domaine du projet (`--project`, `--yes`) |
+| `hgdc logs <id>`              | écrit le journal d'un déploiement ; `--follow` le suit jusqu'à la fin (`--project`)      |
+| `hgdc env list`               | liste les variables : nom, environnements, type, jamais une valeur (`--project`)         |
+| `hgdc env set <nom>`          | pose une variable, valeur sur l'entrée standard ou par `--from-file` (`--project`, `--target` répétable, `--sensitive`, `--comment`) |
+| `hgdc env remove <nom>`       | retire une variable (`--project`, `--target`, `--yes`)                                  |
+| `hgdc env get <nom>` | affiche la valeur d'une variable ordinaire sur stdout, jamais une sensible (`--project`, `--target`) ; équipe HGDC |
+| `hgdc env audit` | montre qui a changé quelle variable, et quand, jamais une valeur (`--project`) |
+| `hgdc keys list` | liste les clés d'API de Déploiements de l'organisation ; « en usage » marque la tienne |
+| `hgdc keys revoke <id>` | révoque une clé (`--yes`) |
+| `hgdc keys create` | crée une clé de Déploiements, rendue une fois sur stdout (`--name`, `--scope`, `--project`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
+| `hgdc mail send`              | envoie un e-mail (`--from`, `--to`, `--cc` et `--bcc` répétables, `--subject`, `--text`, `--html` ou `--html-file`, ou `--template` et `--var clé=valeur` répétable, `--reply-to`, `--tag nom=valeur`, `--header "Nom: valeur"` et `--attach <fichier>` répétables, `--scheduled-at`, `--idempotency-key`), ou un lot de 100 au plus (`--batch <fichier.json>`) |
+| `hgdc mail list`              | liste les e-mails envoyés (`--limit`, `--after` ou `--before`)                             |
+| `hgdc mail get <id>`          | montre un e-mail, son état et son contenu                                                  |
+| `hgdc mail cancel <id>` | annule un e-mail programmé |
+| `hgdc mail reschedule <id>` | déplace un e-mail programmé (`--at`) |
+| `hgdc mail account` | montre le quota et les envois du jour, les pauses, la validation, la conservation |
+| `hgdc mail domains list` | liste les domaines d'envoi et leur état |
+| `hgdc mail domains get <domaine>` | montre un domaine d'envoi et ses enregistrements DNS |
+| `hgdc mail domains add <nom>` | ajoute un domaine d'envoi et écrit les enregistrements DNS à créer |
+| `hgdc mail domains verify <domaine>` | vérifie les enregistrements tout de suite ; code 0 si vérifié, 1 sinon (`--wait`, `--interval`, `--timeout`) |
+| `hgdc mail domains project <domaine>` | relie le domaine à un projet de l'Espace HGDC (`--project <id>` ou `--none`) |
+| `hgdc mail domains remove <domaine>` | retire un domaine d'envoi (`--yes`) |
+| `hgdc mail contacts list` | liste les contacts (`--limit`, `--after` ou `--before`) |
+| `hgdc mail contacts get <id>` | montre un contact (identifiant ou adresse) et ses propriétés |
+| `hgdc mail contacts add` | ajoute un contact (`--email`, `--first-name`, `--last-name`, `--unsubscribed`, `--property clé=valeur` et `--list` répétables) |
+| `hgdc mail contacts update <id>` | change un contact (mêmes options, plus `--subscribed`) |
+| `hgdc mail contacts status <id> <statut>` | abonne (`subscribed`) ou désabonne (`unsubscribed`) un contact à la main |
+| `hgdc mail contacts remove <id>` | supprime un contact (`--yes`) |
+| `hgdc mail contacts import <fichier>` | importe un CSV ou un JSON par lots de 500 (`--list`, `--skip-invalid`, `--from-row`, `--dry-run`) |
+| `hgdc mail contacts fields` | liste les propriétés libres des contacts, utilisables en variables |
+| `hgdc mail lists list` | liste les listes de contacts et leur taille (`--limit`, `--after` ou `--before`) |
+| `hgdc mail lists add` | crée une liste (`--name`) |
+| `hgdc mail lists remove <id>` | supprime une liste (`--yes`) |
+| `hgdc mail templates list` | liste les modèles |
+| `hgdc mail templates get <id>` | montre un modèle : objet, variables, texte |
+| `hgdc mail templates create` | crée un modèle et écrit son identifiant (`--name`, `--subject`, `--preview-text`, `--from`, `--reply-to`, `--html` ou `--html-file`, `--text`, ou `--from-template`, `--from-broadcast`) |
+| `hgdc mail templates update <id>` | change un modèle ; une option absente garde sa valeur (mêmes options, sans copie) |
+| `hgdc mail templates remove <id>` | supprime un modèle (`--yes`) |
+| `hgdc mail brands get` | montre la marque des e-mails : nom, couleurs, police, logo |
+| `hgdc mail brands set` | change la marque ; `""` efface un texte (`--name`, `--website`, `--description`, `--voice`, `--address`, `--font`, `--primary` avec `--background` et `--text`, `--accent`, `--logo <image>` ou `--no-logo`) |
+| `hgdc mail assets list` | liste les images de la médiathèque et leur adresse publique |
+| `hgdc mail assets remove <id>` | supprime une image ; les e-mails partis la perdent aussi (`--yes`) |
+| `hgdc mail broadcasts list` | liste les campagnes (`--limit`, `--after` ou `--before`) |
+| `hgdc mail broadcasts get <id>` | montre une campagne |
+| `hgdc mail broadcasts create` | crée une campagne en brouillon (`--from`, `--subject`, `--list-id`, `--template-id`, `--html` ou `--html-file`, `--text`…) |
+| `hgdc mail broadcasts update <id>` | change un brouillon (options de `create`, sauf `--template-id` ; `--list-id ""` vise tous les contacts abonnés) |
+| `hgdc mail broadcasts remove <id>` | supprime un brouillon (`--yes`) |
+| `hgdc mail broadcasts duplicate <id>` | copie une campagne en un nouveau brouillon et écrit son identifiant |
+| `hgdc mail broadcasts test <id>` | envoie un vrai e-mail d'essai à `--to`, sinon à l'auteur de la clé |
+| `hgdc mail broadcasts send <id>` | lance une campagne, tout de suite ou à `--at` (`--yes`) |
+| `hgdc mail broadcasts cancel <id>` | annule une campagne programmée |
+| `hgdc mail webhooks list` | liste les webhooks |
+| `hgdc mail webhooks get <id>` | montre un webhook (du secret, les 4 derniers caractères) |
+| `hgdc mail webhooks add` | crée un webhook et écrit son secret de signature, une seule fois (`--endpoint`, `--event` répétable, `--description`, `--form-id`) |
+| `hgdc mail webhooks update <id>` | change un webhook (mêmes options, plus `--status enabled` ou `disabled`) |
+| `hgdc mail webhooks remove <id>` | supprime un webhook (`--yes`) |
+| `hgdc mail webhooks deliveries <id>` | liste les livraisons d'un webhook : état, essais, dernière réponse (`--limit`, `--after`) |
+| `hgdc mail keys list` | liste les clés d'API d'E-mails ; « en usage » marque la tienne |
+| `hgdc mail keys create` | crée une clé, rendue une fois sur stdout (`--access full\|send`, `--domain`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
+| `hgdc mail keys revoke <id>` | révoque une clé, ses webhooks en pause (`--yes`) ; équipe HGDC |
+| `hgdc mail settings retention` | règle la conservation des contenus et des réponses ; admins (`--body-days 7|30|90`, `--response-days 30|90|365|never`) |
+| `hgdc mail settings quota-request` | demande à HGDC une limite du jour plus haute (`--requested`, `--reason`) |
+| `hgdc mail admin suspend` | suspend les envois de l'organisation (`--reason`, `--yes`) ; équipe HGDC |
+| `hgdc mail admin resume` | lève la suspension ; équipe HGDC |
+| `hgdc mail admin resume-stream <flux>` | reprend un flux en pause, `transactional` ou `marketing` ; équipe HGDC |
+| `hgdc mail admin approve` | valide l'organisation ; équipe HGDC |
+| `hgdc mail admin decide-quota` | accorde (`--granted`) ou refuse (`--refuse --note`) la demande de hausse ouverte ; équipe HGDC |
+| `hgdc status monitors list`   | liste les moniteurs et leur état (`--limit`, `--cursor`)                                   |
+| `hgdc status monitors get <id>` | montre un moniteur : réglages, disponibilité, dernière erreur |
+| `hgdc status monitors create` | crée un moniteur HTTP (`--url`…) ou heartbeat (`--period-seconds` ou `--cron`), ou depuis `--from-file` ; un heartbeat rend son adresse de ping une seule fois |
+| `hgdc status monitors update <id>` | change un moniteur (mêmes options ; `--keyword ""`, `--external-id ""` les effacent, `--cron ""` revient à l'intervalle fixe) |
+| `hgdc status monitors delete <id>` | supprime un moniteur (`--yes`) |
+| `hgdc status monitors pause <id>` | met un moniteur en pause                                                             |
+| `hgdc status monitors resume <id>` | reprend la surveillance d'un moniteur                                               |
+| `hgdc status incidents list`  | liste les incidents (`--state open` ou `closed`, `--search` dans les titres, `--test real` ou `test`, `--limit`, `--cursor`) |
+| `hgdc status incidents get <id>` | montre un incident ou une maintenance et ses mises à jour |
+| `hgdc status incidents create` | déclare un incident (`--page-id`, `--title`, `--status`, `--body`, `--severity`, `--affected`, `--notify`, `--test`) |
+| `hgdc status incidents update <id>` | publie une mise à jour (`--status`, `--body`, `--notify`…) |
+| `hgdc status incidents resolve <id>` | clôt un incident (`--body`, `--notify`) |
+| `hgdc status maintenances list` | liste les maintenances (`--state`, `--search`, `--test`, `--limit`, `--cursor`) |
+| `hgdc status maintenances create` | annonce une maintenance (`--page-id`, `--title`, `--body`, `--starts-at`, `--ends-at`, `--notify`) |
+| `hgdc status monitors checks <id>` | liste les contrôles d'un moniteur : résultat, sonde, latence, statut HTTP, erreur (`--result`, `--status-code`, `--since`, `--limit`, `--cursor`) |
+| `hgdc status monitors outages <id>` | liste les pannes d'un moniteur : début, fin, cause, sondes (`--limit`, `--cursor`) |
+| `hgdc status monitors project <id>` | relie un moniteur à un projet de l'Espace HGDC (`--project <id>` ou `--none`) |
+| `hgdc status incidents rename <id>` | change le titre d'un incident (`--title`) |
+| `hgdc status incidents edit-update <id> <update-id>` | corrige le texte d'une mise à jour publiée, sans e-mail (`--body`) |
+| `hgdc status incidents take-over <id>` | prend en main un incident ouvert seul par Surveillance |
+| `hgdc status incidents merge <id>` | fond l'incident `<id>` dans celui de `--into`, qui seul reste (`--yes`) |
+| `hgdc status incidents delete <id>` | supprime un incident et sa chronologie (`--yes`) |
+| `hgdc status pages list` | liste les pages de statut et leurs composants |
+| `hgdc status pages get <id>` | montre une page : adresse, publication, domaine, affichage, e-mails aux abonnés |
+| `hgdc status pages create` | crée une page, pas encore publiée, et écrit son identifiant (`--name`, `--slug`, `--core-project-id`) |
+| `hgdc status pages update <id>` | change une page (`--name`, `--slug`, `--theme`, `--accent-color`, `--template statut=texte`…, ou `--from-file`) |
+| `hgdc status pages publish <id>` | publie une page |
+| `hgdc status pages test-email <id>` | t'envoie l'e-mail aux abonnés tel qu'il part, à l'adresse de ton compte (`--kind`, `--status`) |
+| `hgdc status pages unpublish <id>` | retire une page du public (`--yes`) |
+| `hgdc status pages delete <id>` | supprime une page, ses incidents et ses abonnés (`--yes`) |
+| `hgdc status pages domain get <page>` | montre le domaine propre d'une page et ses enregistrements DNS |
+| `hgdc status pages domain set <page> <nom>` | pose un domaine propre et écrit les enregistrements DNS à créer |
+| `hgdc status pages domain verify <page>` | lance la vérification DNS ; code 0 si vérifié, 1 sinon (`--wait`, `--interval`, `--timeout`) |
+| `hgdc status pages domain remove <page>` | retire le domaine propre (`--yes`) |
+| `hgdc status components list <page>` | liste les composants d'une page, masqués compris |
+| `hgdc status components add <page>` | ajoute un composant (`--name`, `--description`, `--group`, `--monitor-id` répétable) |
+| `hgdc status components update <page> <composant>` | change un composant (mêmes options, plus `--hidden` ou `--visible`, `--move up` ou `down`) |
+| `hgdc status components remove <page> <composant>` | retire un composant (`--yes`) |
+| `hgdc status subscribers list <page>` | liste les abonnés : état, adresse e-mail, composants suivis (`--status`, `--search`, `--limit`, `--cursor`) |
+| `hgdc status subscribers remove <page> <id>` | retire un abonné (`--yes`) |
+| `hgdc status channels list` | liste les canaux d'alerte, cible masquée |
+| `hgdc status channels add` | crée un canal (`--name`, `--kind`, `--target` ou `--target-stdin`, `--token-stdin` pour ntfy) ; un webhook écrit son secret, une seule fois |
+| `hgdc status channels remove <id>` | supprime un canal (`--yes`) |
+| `hgdc status channels test <id>` | envoie une vraie alerte de test et dit où elle part |
+| `hgdc status channels deliveries <id>` | liste les alertes envoyées sur un canal (`--status`, `--limit`, `--cursor`) |
+| `hgdc status channels reminder <id>` | règle les rappels pendant une panne qui dure (`--hours 0|1|2|3|6|12|24`) |
+| `hgdc status channels resend <id>` | renvoie le lien de confirmation à un destinataire e-mail en attente |
+| `hgdc status inbound list` | liste les alertes entrantes |
+| `hgdc status inbound get <id>` | montre une alerte entrante, ses alertes ouvertes et ses derniers messages |
+| `hgdc status inbound add` | crée une alerte entrante et écrit son adresse, et son secret avec `--signed`, une seule fois (`--name`, `--format generic` ou `glitchtip`, `--channel-id`, `--level`, `--min-duration-seconds`, `--quiet-seconds` pour glitchtip) |
+| `hgdc status inbound update <id>` | change une alerte entrante (mêmes options, plus `--live`, `--pause`, `--resume`) |
+| `hgdc status inbound rotate <id>` | change l'adresse (`--address`) ou le secret (`--secret new` ou `none`) et écrit les nouveaux, une seule fois (`--yes`) |
+| `hgdc status inbound test <id>` | envoie un message d'essai à l'adresse d'une alerte en essai et écrit sa réponse (`--hook-url`) |
+| `hgdc status inbound remove <id>` | supprime une alerte entrante et son historique (`--yes`) |
+| `hgdc status keys list` | liste les clés d'API de Surveillance ; « en usage » marque la tienne |
+| `hgdc status keys create` | crée une clé, rendue une fois sur stdout (`--access read\|write`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
+| `hgdc status keys revoke <id>` | révoque une clé (`--yes`) ; équipe HGDC |
+| `hgdc analytics sites list` | liste les sites de Statistiques : domaine, nom, moteur, dernière visite (`--limit`, `--cursor`) |
+| `hgdc analytics sites get <site>` | montre un site : domaines, moteur, conservation, confidentialité, dates des visites |
+| `hgdc analytics sites add <domaine>` | ajoute un site et écrit son identifiant (`--name`) |
+| `hgdc analytics sites update <site>` | change un site (`--name`, `--alias` répétable ou `--clear-aliases`, `--retention-months 6`, `13` ou `25`, `--ignore-privacy-signals` ou `--respect-privacy-signals`, `--collect-page-titles` ou `--skip-page-titles`) |
+| `hgdc analytics sites retry <site>` | relance la préparation d'un site en échec |
+| `hgdc analytics sites snippet <site>` | écrit la balise à coller dans le `<head>` du site, seule sur stdout |
+| `hgdc analytics sites remove <site>` | supprime un site et ses statistiques (hors terminal, `--confirm <domaine>` et `--yes`) |
+| `hgdc analytics report <site>` | résume le tableau de bord : métriques, pages, sources, pays (`--period`, `--from` et `--to`, `--compare`, `--page`, `--source`, `--country`, `--device`, `--top`) |
+| `hgdc analytics realtime <site>` | dit combien de visiteurs sont sur le site en ce moment (`--watch`, `--interval`) |
+| `hgdc analytics export <site>` | exporte le tableau de bord en CSV, sur stdout ou dans un fichier (mêmes filtres que `report`, `-o`, `--force`) |
+| `hgdc analytics keys list` | liste les clés d'API de Statistiques, leur accès et ce qu'elles lisent de l'organisation ; « en usage » marque la tienne |
+| `hgdc analytics keys create` | crée une clé, rendue une fois sur stdout (`--access read\|write`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
+| `hgdc analytics keys revoke <id>` | révoque une clé (`--yes`) ; équipe HGDC |
+| `hgdc docs projects list` | liste les docs et leur dernière publication (`--limit`, `--cursor`) |
+| `hgdc docs projects get <doc>` | montre une doc : adresse, dépôt, lien avec Déploiements, publication, mise en route |
+| `hgdc docs projects create` | crée une doc et écrit son identifiant (`--name`, `--site-url`, `--repository`, `--core-project-id`) |
+| `hgdc docs projects update <doc>` | change une doc (mêmes options, `--extra-origin` répétable ou `--clear-extra-origins` ; `--core-project-id ""` la sort de tout projet) |
+| `hgdc docs projects remove <doc>` | supprime une doc, ses publications et ses retours (hors terminal, `--confirm <nom>` et `--yes`) |
+| `hgdc docs sync <doc>` | relit le site et republie la doc, comme « Synchroniser » ; écrit l'identifiant de la publication (`--wait`, `--interval`, `--timeout`) |
+| `hgdc docs publications <doc>` | liste les publications : date, origine, état, pages, message (`--limit`, `--cursor`) |
+| `hgdc docs feedback <doc>` | liste les avis des lecteurs (`--limit`, `--cursor`), ou le tableau des retours avec `--summary` |
+| `hgdc docs onboarding step <doc>` | coche une étape de la mise en route (`--step`, `--undone` pour la décocher) |
+| `hgdc docs onboarding finish <doc>` | termine la mise en route (`--reopen` pour la rouvrir) |
+| `hgdc docs keys list` | liste les clés d'API de Documentation, leur accès et ce qu'elles lisent de l'organisation ; « en usage » marque la tienne |
+| `hgdc docs keys create` | crée une clé, rendue une fois sur stdout (`--access read\|sync\|write`, `--name`, `--expires`, `--read-org`, `--read-billing`) ; équipe HGDC |
+| `hgdc docs keys revoke <id>` | révoque une clé (`--yes`) ; équipe HGDC |
+| `hgdc org show` | montre l'organisation : nom, slug, IDE, nombre de membres et de projets (`--module`) |
+| `hgdc org members` | liste les membres : nom, adresse e-mail, rôle (`--module`) |
+| `hgdc org projects` | liste les projets de l'organisation et leurs modules (`--module`) |
+| `hgdc org activity` | liste le journal de l'organisation (`--limit`, `--cursor`, `--module`) |
+| `hgdc org create <nom>` | crée une organisation dont tu deviens propriétaire, adresse tirée du nom (`--ide`) ; `--org` dit d'où part l'appel ; équipe HGDC |
+| `hgdc org update` | renomme l'organisation ou change son IDE (`--name`, `--ide`) ; équipe HGDC |
+| `hgdc org members invite <email>` | invite une personne comme membre ou admin (`--role`) ; équipe HGDC |
+| `hgdc org members cancel-invite <email>` | annule l'invitation en attente de cette adresse ; équipe HGDC |
+| `hgdc org members role <email>` | change le rôle d'un membre (`--role member\|admin\|owner`) ; équipe HGDC |
+| `hgdc org members remove <email>` | retire un membre (`--yes`) ; équipe HGDC |
+| `hgdc org members transfer <email>` | transfère la propriété : la personne devient propriétaire, toi admin (`--yes`) ; équipe HGDC |
+| `hgdc org projects create` | crée un projet et rend son identifiant (`--name`, `--kind hosted\|external`) ; équipe HGDC |
+| `hgdc org projects update <id>` | renomme un projet ou remplace ses modules (`--name`, `--module` répétable) ; équipe HGDC |
+| `hgdc org projects delete <id>` | retire un projet, les données des modules restent (`--yes`) ; équipe HGDC |
+| `hgdc org branding set` | écrit le nom affiché et la couleur (`--display-name`, `--color`) ; équipe HGDC |
+| `hgdc org branding remove-logo` | retire l'icône de l'organisation (`--yes`) ; équipe HGDC |
+| `hgdc org allowlist add <email>` | ouvre l'inscription à une adresse ; `remove` la ferme ; équipe HGDC |
+| `hgdc billing invoices list` | liste les factures publiées : numéro, état, montant, échéance (`--limit`, `--cursor`, `--module`) |
+| `hgdc billing invoices get <id>` | montre une facture, ses lignes et ses acomptes (`--module`) |
+| `hgdc billing invoices download <id>` | télécharge le PDF d'une facture (`-o`, `--force`, `--module`) |
+| `hgdc billing contracts list` | liste les contrats et leur état de signature (`--limit`, `--cursor`, `--module`) |
+| `hgdc billing contracts get <id>` | montre un contrat, ses empreintes et l'historique de la signature (`--module`) |
+| `hgdc billing contracts download <id>` | télécharge l'original d'un contrat, ou sa copie signée avec `--signed` (`-o`, `--force`, `--module`) |
+| `hgdc billing files list` | liste les fichiers de l'onglet Fichiers (`--limit`, `--cursor`, `--module`) |
+| `hgdc billing files download <id>` | télécharge un fichier (`-o`, `--force`, `--module`) |
+| `hgdc billing profile` | montre le profil de facturation : adresse, e-mail, contact, IDE (`--module`) |
+| `hgdc billing schedules` | liste les abonnements : rythme, montant, état, prochaine facture (`--module`) |
+| `hgdc billing invoices create` | crée un brouillon de facture (`--line`, `--deposit`, `--due`, `--note`, `--subject`, `--reference`, `--period`, `--from-file`) ; équipe HGDC |
+| `hgdc billing invoices update <id>` | remplace un brouillon entier (mêmes options) ; équipe HGDC |
+| `hgdc billing invoices delete <id>` | supprime un brouillon (`--yes`) ; équipe HGDC |
+| `hgdc billing invoices publish <id>` | publie un brouillon : numéro légal, PDF, envoi au client (`--yes`) ; équipe HGDC |
+| `hgdc billing invoices render <id>` | refait le PDF d'une facture publiée qui n'en a pas ; équipe HGDC |
+| `hgdc billing invoices paid <id>` | marque une facture payée ; `unpaid` annule le paiement ; équipe HGDC |
+| `hgdc billing invoices cancel <id>` | annule une facture publiée, son numéro reste pris (`--yes`) ; équipe HGDC |
+| `hgdc billing contracts request <id>` | demande la signature d'un contrat à un admin du client (`--signer`) ; équipe HGDC |
+| `hgdc billing contracts cancel <id>` | annule un contrat pas encore signé (`--yes`) ; équipe HGDC |
+| `hgdc billing schedules create` | crée un abonnement (`--cadence`, `--due-days`, `--line`, `--day`, `--start`, `--end`, `--no-email`, `--from-file`) ; équipe HGDC |
+| `hgdc billing schedules update <id>` | remplace le modèle d'un abonnement pour les périodes à venir ; équipe HGDC |
+| `hgdc billing schedules enable <id>` | reprend un abonnement ; `disable` le met en pause ; équipe HGDC |
+| `hgdc billing schedules delete <id>` | supprime un abonnement, les factures émises restent (`--yes`) ; équipe HGDC |
+| `hgdc billing schedules issue <id>` | émet et publie maintenant la facture de la période en cours (`--yes`) ; équipe HGDC |
+| `hgdc billing profile set` | écrit le profil de facturation entier (`--name`, `--street`, `--number`, `--postal-code`, `--locality`, `--email`, `--contact`, `--uid`) ; équipe HGDC |
+| `hgdc billing files delete <id>` | supprime un fichier de l'onglet Fichiers (`--yes`) ; équipe HGDC |
+| `hgdc tickets projects list` | liste les projets suivis : slug, clé, nom, groupe, état, tickets ouverts ; équipe HGDC |
+| `hgdc tickets projects get <projet>` | montre un projet suivi : client, taux horaire, liens ; équipe HGDC |
+| `hgdc tickets projects create` | crée un projet suivi et écrit son slug (`--name`, `--key`, `--group`, `--hue`, `--description`, `--folder`, `--rate`, `--client`, `--link`) ; équipe HGDC |
+| `hgdc tickets projects update <projet>` | change un projet suivi (les options de `create`, `--state`) ; équipe HGDC |
+| `hgdc tickets list <projet>` | liste les tickets d'un projet suivi (`--status`, `--type`, `--assignee`) ; équipe HGDC |
+| `hgdc tickets get <ticket>` | montre un ticket : étapes, détail, compte rendu ; équipe HGDC |
+| `hgdc tickets create <projet>` | crée un ticket et écrit sa clé (`--title`, `--detail`, `--type`, `--status`, `--priority`, `--due`, `--assignee`, `--version`, `--link`, `--parent`, `--step`, `--number`) ; équipe HGDC |
+| `hgdc tickets update <ticket>` | change un ticket (les options de `create`, `--report`, `--step`, `--done-step`) ; équipe HGDC |
+| `hgdc tickets done <ticket>` | clôt un ticket : état fait et compte rendu (`--report`) ; équipe HGDC |
+| `hgdc tickets delete <ticket>` | supprime un ticket (`--yes`) ; équipe HGDC |
+| `hgdc tickets time list <projet>` | liste les heures d'un projet suivi, le total sur stderr ; équipe HGDC |
+| `hgdc tickets time log <projet>` | saisit du temps et écrit l'identifiant de la saisie (`--minutes` ou `--duration`, `--date`, `--ticket`, `--note`, `--no-billable`) ; équipe HGDC |
+| `hgdc tickets time delete <id>` | supprime une saisie de temps (`--yes`) ; équipe HGDC |
+| `hgdc ledger accounts` | liste le plan comptable ; équipe HGDC |
+| `hgdc ledger years list` | liste les exercices : dates, état, nombre de pièces ; équipe HGDC |
+| `hgdc ledger years open <exercice>` | ouvre un exercice et y reporte les soldes du précédent s'il est clos (`--start`, `--end`) ; équipe HGDC |
+| `hgdc ledger years close <exercice>` | clôt un exercice : amortissements, chaîne figée, soldes reportés (`--yes`) ; équipe HGDC |
+| `hgdc ledger entries <exercice>` | le journal, pièce par pièce ; équipe HGDC |
+| `hgdc ledger post` | inscrit une écriture (`--date`, `--debit`, `--credit`, `--amount` en francs, `--label`) ; équipe HGDC |
+| `hgdc ledger reverse <exercice> <pièce>` | extourne une pièce (`--date`) ; équipe HGDC |
+| `hgdc ledger statements <exercice>` | recettes et dépenses, fortune, apports et prélèvements privés, contrôle de la chaîne ; équipe HGDC |
+| `hgdc ledger import <fichier>` | importe un relevé camt.053, MT940 ou CSV d'une carte UBS (`--source 1020` ou `2850`) ; équipe HGDC |
+| `hgdc ledger movements` | liste les mouvements et ce qui est proposé pour eux (`--status pending`, `booked`, `ignored`) ; équipe HGDC |
+| `hgdc ledger book <mouvement>` | inscrit un mouvement (`--account`, `--private` en %, `--invoice` : la facture passe à payée) ; équipe HGDC |
+| `hgdc ledger auto` | inscrit les mouvements qu'une règle ou une facture classe sans doute ; équipe HGDC |
+| `hgdc ledger ignore <mouvement>`, `restore` | laisse un mouvement de côté, ou le remet à trier ; équipe HGDC |
+| `hgdc ledger rules list`, `add`, `remove` | règles de tri (`--pattern`, `--account`, `--private`) ; équipe HGDC |
+| `hgdc ledger assets add` | inscrit un bien au registre des amortissements (`--account`, `--label`, `--cost`, `--date`) ; équipe HGDC |
+| `hgdc ledger receipts list <exercice>` | les justificatifs de chaque pièce (`--missing` : les pièces sans PDF) ; équipe HGDC |
+| `hgdc ledger receipts attach <exercice> <pièce> <fichier>` | joint un PDF à une pièce d'un exercice ouvert (10 Mo au plus) ; équipe HGDC |
+| `hgdc ledger receipts download <id>`, `remove <id>` | télécharge un justificatif (`-o`), ou le retire d'un exercice ouvert (`--yes`) ; équipe HGDC |
+| `hgdc mcp`                    | serveur MCP en stdio pour un agent (voir [Pour un agent](#pour-un-agent-mcp))               |
 
-Toutes acceptent `--help`, `--json` et `--debug`. `basalte --help` liste les commandes ; `basalte --help --json` décrit
+Toutes acceptent `--help`, `--json` et `--debug`. `hgdc --help` liste les commandes ; `hgdc --help --json` décrit
 tout ce que la CLI accepte (commandes, options, codes de sortie) pour un programme ou un agent.
 
 Les messages et le journal vont sur stderr. Sur stdout : en texte, la donnée utile seule (l'adresse du déploiement) ;
@@ -413,14 +412,14 @@ en `--json`, un seul objet, `{"ok": true, …}` ou `{"ok": false, "error": {"cod
 Dans GitHub Actions, stdout porte aussi les lignes `::add-mask::` qui masquent la clé dans le journal. Couleurs
 seulement dans un terminal, et jamais avec `NO_COLOR`. Aucune question n'est posée hors d'un terminal.
 
-`--debug` (ou `BASALTE_DEBUG=1`, qui vaut aussi pour les outils de `basalte mcp`) écrit sur stderr une ligne par appel
+`--debug` (ou `HGDC_DEBUG=1`, qui vaut aussi pour les outils de `hgdc mcp`) écrit sur stderr une ligne par appel
 HTTP : méthode, chemin, statut (ou `réseau`, `délai`), durée et numéro de reprise, par exemple
 `[debug] POST /api/v1/mail/emails 200 84 ms, reprise 1`. Jamais l'hôte, la requête, un en-tête, une clé, un cookie
 ni un corps.
 
 `projects`, `deployments`, `domains`, `logs`, `env` et `keys` appellent l'API de Déploiements (`/api/v1/host/…`), avec la clé de
-`BASALTE_TOKEN` et le projet de `--project`, de `BASALTE_PROJECT` ou du lien (voir
-[Lier un dossier à un projet](#lier-un-dossier-à-un-projet)). Une clé de dépôt (celle que Basalte pose dans
+`HGDC_TOKEN` et le projet de `--project`, de `HGDC_PROJECT` ou du lien (voir
+[Lier un dossier à un projet](#lier-un-dossier-à-un-projet)). Une clé de dépôt (celle que l'Espace HGDC pose dans
 GitHub) ne voit que son projet, et ne pose ni ne retire de variable et ne change pas la production : il faut une clé
 d'organisation avec la portée voulue (`host:env_write`, `host:deploy`). `deployments promote`, `deployments rollback`
 et `env remove` demandent une confirmation dans un terminal et `--yes` ailleurs. La valeur d'`env set` arrive sur
@@ -437,14 +436,14 @@ l'attente a dépassé le délai (`wait_timeout` en `--json`). L'identifiant seul
 cherche pas un déploiement par son adresse.
 
 ```sh
-doppler secrets get API_KEY --plain | basalte env set API_KEY --project mon-site --target production --sensitive
-basalte deployments rollback --project mon-site --yes
-basalte deployments get dpl_123 --wait --json
+doppler secrets get API_KEY --plain | hgdc env set API_KEY --project mon-site --target production --sensitive
+hgdc deployments rollback --project mon-site --yes
+hgdc deployments get dpl_123 --wait --json
 ```
 
 ### Quelle clé pour quel geste
 
-Domaines, projets, suppression d'un déploiement et clés demandent une clé d'accès complet : dans `basalte login`,
+Domaines, projets, suppression d'un déploiement et clés demandent une clé d'accès complet : dans `hgdc login`,
 choisis « Accès complet ». La clé d'un dépôt et une clé « Déployer » reçoivent 403 (code 3), et le remède le dit.
 `deployments cancel` et `redeploy` passent avec une clé « Déployer », pas avec celle d'un dépôt. La clé d'un dépôt lit
 quand même les domaines, les versions de retour arrière et le journal des variables de son projet.
@@ -469,12 +468,12 @@ cochée à sa création : « Lire l'organisation » pour `org`, « Lire la factu
 [Se connecter](#se-connecter)). Avec plusieurs clés, la CLI demande d'abord à `GET /api/v1/whoami` ce que chacune lit
 (un appel par clé, une fois par commande) et met devant celles qui portent la case. Puis elle les essaie dans cet ordre,
 sinon dans l'ordre Déploiements, E-mails, Surveillance, Statistiques, Documentation, et passe à la suivante sur un
-refus 403. Une clé que `whoami` n'a pas pu vérifier garde sa place. Pour chaque module : sa variable (`BASALTE_TOKEN` pour Déploiements), sinon la clé de `basalte login` si elle
+refus 403. Une clé que `whoami` n'a pas pu vérifier garde sa place. Pour chaque module : sa variable (`HGDC_TOKEN` pour Déploiements), sinon la clé de `hgdc login` si elle
 est de ce module. `--module <module>` n'essaie que la clé de ce module, sans appel à `whoami`. Si toutes refusent, la commande sort en 3 et
 dit quelle case cocher. Un 401 (clé échue ou révoquée) arrête tout de suite : c'est la clé qu'il faut corriger. Avec
 `--debug`, une ligne dit le module de chaque clé essayée, jamais la clé.
 
-`projects create` écrit le slug du nouveau projet sur stdout, et rappelle sur stderr `basalte link --project <slug>`
+`projects create` écrit le slug du nouveau projet sur stdout, et rappelle sur stderr `hgdc link --project <slug>`
 pour déployer depuis le dossier. Le slug, l'API le tire du nom : la CLI ne le choisit pas. `--framework` est
 obligatoire ; Node vaut 24.x sans `--node-version`. `projects update` n'envoie que les options données ; un texte vide
 (`--build-command ""`) rend la commande du framework. `projects delete` supprime aussi les déploiements, les domaines,
@@ -488,15 +487,15 @@ terminal, rien ne change. `deployments redeploy` relance la même branche dans G
 fichiers et écrit l'adresse du nouveau déploiement. Son `--wait` suit le nouveau déploiement comme `deployments get
 --wait`.
 
-`keys revoke` refuse la clé que la commande utilise : la voie normale est `basalte logout`, qui la révoque et la
+`keys revoke` refuse la clé que la commande utilise : la voie normale est `hgdc logout`, qui la révoque et la
 retire du poste. Avec `--yes`, la CLI la révoque quand même. La CLI reconnaît cette clé à son aperçu (préfixe et quatre
-derniers caractères), seule partie de la clé que l'API rend. Aucune commande ne crée de clé : la console, ou `basalte
+derniers caractères), seule partie de la clé que l'API rend. Aucune commande ne crée de clé : la console, ou `hgdc
 login`.
 
 ### Brancher un nom de domaine
 
 ```sh
-basalte domains add exemple.ch --www --project mon-site
+hgdc domains add exemple.ch --www --project mon-site
 ```
 
 La CLI écrit les enregistrements à créer chez ton fournisseur DNS, un par ligne, avec leur état :
@@ -514,7 +513,7 @@ ou `facultatif` (un AAAA quand le A suffit déjà). Les valeurs viennent de l'AP
 celles de cet exemple. Une fois les enregistrements créés :
 
 ```sh
-basalte domains check exemple.ch --wait
+hgdc domains check exemple.ch --wait
 ```
 
 `check` relance la vérification DNS et TLS tout de suite et sort en 0 si le domaine est vérifié, en 1 sinon : il se
@@ -531,7 +530,7 @@ sert la dernière version d'une branche. `domains set` change cette cible ensuit
 ### Vérifier un domaine d'envoi
 
 ```sh
-basalte mail domains add envoi.exemple.ch
+hgdc mail domains add envoi.exemple.ch
 ```
 
 La CLI écrit les enregistrements à créer chez ton fournisseur DNS, un par ligne : rôle, type, nom, valeur, priorité
@@ -548,7 +547,7 @@ DMARC      TXT    _dmarc.envoi.exemple.ch         v=DMARC1; p=none;             
 Recopie les valeurs de ta sortie, pas celles de cet exemple. Une fois les enregistrements créés :
 
 ```sh
-basalte mail domains verify envoi.exemple.ch --wait
+hgdc mail domains verify envoi.exemple.ch --wait
 ```
 
 `verify` vérifie les enregistrements tout de suite et sort en 0 si le domaine est vérifié, en 1 sinon. Avec `--wait`,
@@ -561,7 +560,7 @@ confirmation : plus aucun e-mail ne part de ce domaine. La pose automatique chez
 ### Mettre une page de statut sur ton domaine
 
 ```sh
-basalte status pages domain set <page> status.exemple.ch
+hgdc status pages domain set <page> status.exemple.ch
 ```
 
 La CLI écrit les enregistrements à créer chez ton fournisseur DNS, un par ligne : rôle, type, nom relatif à la zone
@@ -577,7 +576,7 @@ La preuve TXT montre que le domaine est à toi ; le CNAME l'envoie vers la page.
 celles de cet exemple. Une fois les enregistrements créés :
 
 ```sh
-basalte status pages domain verify <page> --wait
+hgdc status pages domain verify <page> --wait
 ```
 
 `verify` lance une vérification, puis relit l'état du domaine et de chaque enregistrement. Il sort en 0 si le domaine
@@ -591,12 +590,12 @@ contrôle. `status pages domain remove` demande confirmation : la page ne répon
 ### Importer des contacts
 
 ```sh
-basalte mail contacts import contacts.csv --list <liste> --dry-run
-basalte mail contacts import contacts.csv --list <liste>
+hgdc mail contacts import contacts.csv --list <liste> --dry-run
+hgdc mail contacts import contacts.csv --list <liste>
 ```
 
 Le CSV a une ligne d'en-tête. Les colonnes `email`, `first_name` et `last_name` vont dans les champs du contact ; toute
-autre colonne devient une propriété (`entreprise`, `ville`), utilisable ensuite en variable (`basalte mail contacts
+autre colonne devient une propriété (`entreprise`, `ville`), utilisable ensuite en variable (`hgdc mail contacts
 fields`). Une cellule vide n'envoie rien. Le lecteur suit la RFC 4180 : guillemets autour d'un champ qui contient une
 virgule ou un saut de ligne, `""` pour un guillemet, fins de ligne CRLF ou LF, BOM d'Excel accepté. Un en-tête sans
 virgule mais avec des points-virgules (export d'Excel en Suisse) prend le point-virgule comme séparateur. Un fichier
@@ -645,9 +644,9 @@ envoie une vraie alerte et dit sur quel canal elle part. Les adresses e-mail des
 de `status subscribers list`, jamais dans `--debug`.
 
 ```sh
-doppler secrets get SLACK_WEBHOOK --plain | basalte status channels add --name Slack --kind slack --target-stdin
-basalte status inbound add --name Grafana --signed
-basalte status incidents merge <doublon> --into <incident> --yes
+doppler secrets get SLACK_WEBHOOK --plain | hgdc status channels add --name Slack --kind slack --target-stdin
+hgdc status inbound add --name Grafana --signed
+hgdc status incidents merge <doublon> --into <incident> --yes
 ```
 
 Une alerte entrante naît en essai : elle reçoit les messages sans ouvrir de panne, jusqu'à `status inbound update <id>
@@ -673,10 +672,10 @@ incident ou une maintenance ne prévient les abonnés de la page que si `--notif
 confirmation, ou `--yes`. Une création ou une suppression n'est rejouée qu'après un 429 : rejouée après une panne, elle
 risquerait de se faire deux fois.
 
-`basalte --help` groupe les commandes par famille ; `basalte mail --help` ou `basalte mail contacts --help` liste
+`hgdc --help` groupe les commandes par famille ; `hgdc mail --help` ou `hgdc mail contacts --help` liste
 celles d'une famille.
 
-`whoami` éprouve chaque clé trouvée (variables et fichier de `basalte login`) par `GET /api/v1/whoami`, qui répond
+`whoami` éprouve chaque clé trouvée (variables et fichier de `hgdc login`) par `GET /api/v1/whoami`, qui répond
 pour la clé qui appelle et elle seule. Un bloc par clé : le module, la clé masquée et d'où elle vient, puis
 l'organisation, le nom et l'aperçu de la clé, son accès en mots, « Lit l'organisation : oui/non », « Lit la
 facturation : oui/non », le projet pour une clé de dépôt et l'échéance, signalée quand elle tombe dans moins de
@@ -717,9 +716,9 @@ fichier déposé), sans dossier, et écrivent son chemin sur stdout. `billing co
 ### Lire les statistiques d'un site
 
 ```sh
-basalte analytics sites list
-basalte analytics report site_123 --period 7j --compare
-basalte analytics export site_123 --period 12m -o annee.csv
+hgdc analytics sites list
+hgdc analytics report site_123 --period 7j --compare
+hgdc analytics export site_123 --period 12m -o annee.csv
 ```
 
 `report` écrit l'en-tête du site et de la période, puis le résumé et, avec `--compare`, la période précédente et
@@ -749,9 +748,9 @@ de la console. `--json` rend le tableau de bord de l'API tel quel, graphique com
 À la connexion, coche « Lire la facturation » (voir [Se connecter](#se-connecter)).
 
 ```sh
-basalte billing invoices list
-basalte billing invoices download inv_123
-basalte billing invoices download inv_123 -o facture-decembre.pdf --force
+hgdc billing invoices list
+hgdc billing invoices download inv_123
+hgdc billing invoices download inv_123 -o facture-decembre.pdf --force
 ```
 
 La liste donne le numéro, l'état, le montant et l'échéance. `download` écrit `hgdc-2026-001.pdf` (le nom donné par
@@ -761,16 +760,16 @@ encore en préparation répond aussi 404 (code 4), avec ce motif : réessaie dan
 ### Écrire la facturation (équipe HGDC)
 
 Les écritures de `billing` sont réservées à l'équipe HGDC : seulement par le jeton personnel d'un compte de l'équipe
-(`basalte login`, sans `--module`), et la personne doit être admin de l'organisation visée. Une clé de module, même
+(`hgdc login`, sans `--module`), et la personne doit être admin de l'organisation visée. Une clé de module, même
 d'accès complet avec « Lire la facturation », reçoit 403 : la CLI n'appelle rien sans jeton personnel (code 3), et le
 remède le dit. Le serveur revérifie l'équipe à chaque geste.
 
 ```sh
-basalte billing profile set --org kfisa --name "KFI SA" --street "Rue du Lac" --number 1   --postal-code 1000 --locality Lausanne --email compta@kfi.ch
-basalte billing invoices create --org kfisa --line "Site web;1;1500" --line "Hébergement;12;49" --due 2026-12-31
-basalte billing invoices publish inv_123 --org kfisa --yes
-basalte billing invoices paid inv_123 --org kfisa
-basalte billing schedules create --org kfisa --cadence 1 --due-days 30 --line "Hébergement;1;49"
+hgdc billing profile set --org kfisa --name "KFI SA" --street "Rue du Lac" --number 1   --postal-code 1000 --locality Lausanne --email compta@kfi.ch
+hgdc billing invoices create --org kfisa --line "Site web;1;1500" --line "Hébergement;12;49" --due 2026-12-31
+hgdc billing invoices publish inv_123 --org kfisa --yes
+hgdc billing invoices paid inv_123 --org kfisa
+hgdc billing schedules create --org kfisa --cadence 1 --due-days 30 --line "Hébergement;1;49"
 ```
 
 Une ligne s'écrit « libellé;quantité;prix unitaire en CHF » ; le détail et l'unité d'une ligne passent par
@@ -785,16 +784,16 @@ appartient à un admin du client.
 Les écritures de `org` suivent la même règle que celles de `billing` : seulement le jeton personnel d'un compte de
 l'équipe HGDC, admin de l'organisation visée (`--org`). Les règles de rôle sont celles de la console : il faut être
 propriétaire pour toucher une personne propriétaire, nommer une personne propriétaire ou transférer la propriété, et
-personne ne change son propre rôle. Une personne se désigne par son adresse e-mail (`basalte org members`) ; une
+personne ne change son propre rôle. Une personne se désigne par son adresse e-mail (`hgdc org members`) ; une
 adresse d'une autre organisation répond 404 (code 4). La reconnexion récente que la console demande pour ces gestes est
-celle de `basalte login`, au moment de valider le jeton.
+celle de `hgdc login`, au moment de valider le jeton.
 
 ```sh
-basalte org members invite ada@exemple.ch --org kfisa --role admin
-basalte org members role bob@exemple.ch --org kfisa --role member
-basalte org members remove bob@exemple.ch --org kfisa --yes
-basalte org projects create --org kfisa --name "Site vitrine" --kind hosted
-basalte org allowlist add ada@exemple.ch
+hgdc org members invite ada@exemple.ch --org kfisa --role admin
+hgdc org members role bob@exemple.ch --org kfisa --role member
+hgdc org members remove bob@exemple.ch --org kfisa --yes
+hgdc org projects create --org kfisa --name "Site vitrine" --kind hosted
+hgdc org allowlist add ada@exemple.ch
 ```
 
 Retirer un membre, transférer la propriété, retirer un projet ou l'icône demandent `--yes` hors terminal.
@@ -811,35 +810,35 @@ compte de l'équipe HGDC, admin de l'organisation visée (`--org`). Les choix et
 nom, accès ou droits, durée (`--expires 30|90|365|never`, 90 jours par défaut), cases « Lire l'organisation » et
 « Lire la facturation » (accès complet seulement), clé d'envoi d'E-mails limitée à un domaine (`--domain`), clé de
 Déploiements limitée à un projet (`--project`, droits d'un dépôt par défaut). La clé créée est une clé ordinaire à ton
-nom : elle survit à `basalte logout`, comme une clé créée dans la console.
+nom : elle survit à `hgdc logout`, comme une clé créée dans la console.
 
 ```sh
-basalte keys create --org kfisa --name CI --read-org > cle.txt
-basalte mail keys create --org kfisa --name Formulaire --access send --domain kfisa.ch
-basalte status keys revoke <id> --org kfisa --yes
-basalte env get SITE_URL --project site --org kfisa --target production
+hgdc keys create --org kfisa --name CI --read-org > cle.txt
+hgdc mail keys create --org kfisa --name Formulaire --access send --domain kfisa.ch
+hgdc status keys revoke <id> --org kfisa --yes
+hgdc env get SITE_URL --project site --org kfisa --target production
 ```
 
 La clé créée et la valeur lue ne sortent que sur stdout (dans l'objet avec `--json`), jamais dans un message ni dans
 `--debug` : redirige-les vers un fichier ou un gestionnaire de secrets, pas dans un journal. Une variable sensible ne
-se relit jamais, et chaque lecture entre au journal du coffre (`basalte env audit`). Révoquer demande `--yes` hors
+se relit jamais, et chaque lecture entre au journal du coffre (`hgdc env audit`). Révoquer demande `--yes` hors
 terminal ; une clé d'E-mails révoquée met ses webhooks en pause. Une clé de Déploiements se révoque toujours par
-`basalte keys revoke`, avec toute clé d'accès complet.
+`hgdc keys revoke`, avec toute clé d'accès complet.
 
 ### Suivre les tickets (équipe HGDC)
 
 `tickets` lit et écrit les projets suivis, les tickets et les heures de Tickets. Toutes ses commandes, lectures
-comprises, demandent le jeton personnel d'un compte de l'équipe HGDC (`basalte login`, sans `--module`) ; l'organisation
+comprises, demandent le jeton personnel d'un compte de l'équipe HGDC (`hgdc login`, sans `--module`) ; l'organisation
 est celle de `--org`. Sans jeton personnel, la CLI n'appelle rien (code 3). Un projet suivi se désigne par son slug
-(`basalte`), un ticket par sa clé (`BAS-12`).
+(`hgdc`), un ticket par sa clé (`BAS-12`).
 
 ```sh
-basalte tickets projects create --org hgdc --name Basalte --key BAS --group produit
-basalte tickets create basalte --title "Corriger l'export CSV" --type bug --assignee claude --step "Corriger" --step "Tester"
-basalte tickets list basalte --status encours --assignee claude
-basalte tickets update BAS-12 --status revue --done-step 1 --done-step 2
-basalte tickets done BAS-12 --report "Export corrigé et testé. Reste : la doc."
-basalte tickets time log basalte --duration 1h30 --ticket BAS-12 --note "Export CSV"
+hgdc tickets projects create --org hgdc --name Vitrine --key VIT --group produit
+hgdc tickets create hgdc --title "Corriger l'export CSV" --type bug --assignee claude --step "Corriger" --step "Tester"
+hgdc tickets list hgdc --status encours --assignee claude
+hgdc tickets update BAS-12 --status revue --done-step 1 --done-step 2
+hgdc tickets done BAS-12 --report "Export corrigé et testé. Reste : la doc."
+hgdc tickets time log hgdc --duration 1h30 --ticket BAS-12 --note "Export CSV"
 ```
 
 `update` n'envoie que les options données ; un texte vide (`--due ""`) vide le champ. Les étapes s'envoient en
@@ -851,24 +850,24 @@ et `--link` remplace tous les liens. `time log` prend la durée en minutes (`--m
 (`--duration 1h30`, `1.5`, `90m`), le jour d'aujourd'hui à Zurich sans `--date`, et compte le temps facturable sans
 `--no-billable`. Supprimer un ticket ou une saisie demande `--yes` hors terminal ; les heures d'un ticket supprimé
 restent, sans ticket. Supprimer un projet suivi reste à la console. Aucune commande de `tickets` n'entre dans
-`basalte mcp`.
+`hgdc mcp`.
 
 ## Rendre un site modifiable
 
-Un site Astro statique peut se modifier dans Basalte : on ouvre la page, on clique sur un texte ou une image, on publie.
+Un site Astro statique peut se modifier dans l'Espace HGDC : on ouvre la page, on clique sur un texte ou une image, on publie.
 Le contenu reste dans le dépôt du site, en JSON. Le site public ne change pas.
 
-1. Installer le paquet : `npm install basalte --save-exact` (0.21.0 ou plus récent).
+1. Installer le paquet : `npm install hgdc --save-exact` (0.21.0 ou plus récent).
 2. Mettre les textes dans `src/content/*.json`, un fichier par page ou par sujet. Un texte traduit s'écrit
    `{ "en": "About", "fr": "À propos" }` ; une image, `"/images/photo.webp"`.
 3. Ajouter l'intégration dans `astro.config.mjs` :
 
 ```js
-import basalte from "basalte/astro"
+import hgdc from "hgdc/astro"
 
 export default defineConfig({
   integrations: [
-    basalte({
+    hgdc({
       locales: ["en", "fr"],
       defaultLocale: "en",
       files: { home: "Accueil", team: "Équipe" },
@@ -881,7 +880,7 @@ export default defineConfig({
 
 ```astro
 ---
-import { localizer, rich } from "basalte/content"
+import { localizer, rich } from "hgdc/content"
 import home from "../content/home.json"
 
 const content = localizer(["en", "fr"], "en")(home, "fr")
@@ -922,7 +921,7 @@ Au build, l'intégration construit le site une seconde fois dans `/_basalte/site
 version échoue, le site public part quand même. Le site doit être statique, sans adaptateur, et le dossier du contenu
 s'appeler `content` ou `contenu`.
 
-Le contenu entier, champs cachés compris, part avec le déploiement pour que Basalte le lise ; il ne se sert à personne
+Le contenu entier, champs cachés compris, part avec le déploiement pour que l'Espace HGDC le lise ; il ne se sert à personne
 d'autre. Les scripts de la page modifiable, eux, le reçoivent : ne pas ranger de secret dans ces fichiers.
 
 Un texte comparé, coupé ou mis en majuscules par le code passe d'abord par `unmark(texte)` : dans la version modifiable,
@@ -930,32 +929,32 @@ il porte l'adresse de son champ en caractères invisibles.
 
 ## Pour un agent (MCP)
 
-`basalte mcp` est un serveur MCP en stdio. Ses outils sont des commandes de la CLI : `whoami`, `projects_list`,
+`hgdc mcp` est un serveur MCP en stdio. Ses outils sont des commandes de la CLI : `whoami`, `projects_list`,
 `deployments_list`, `deployments_get`, `domains_list`, `domains_get`, `logs`, `env_list`, `mail_list`, `mail_account`,
 `mail_domains_list`, `mail_contacts_list`, `mail_broadcasts_list`, `status_monitors_list`, `status_monitors_get`, `status_incidents_list` et
 `status_incidents_get` : seulement des lectures. Le schéma d'entrée d'un outil reprend les options de sa commande. Un outil rend le JSON de
-`basalte <commande> --json`. En cas d'erreur, il rend `isError: true`, avec le message et le remède.
+`hgdc <commande> --json`. En cas d'erreur, il rend `isError: true`, avec le message et le remède.
 
-La clé suit la même voie que la CLI : `basalte login` une fois, ou `BASALTE_TOKEN` (et `BASALTE_MAIL_TOKEN`,
-`BASALTE_STATUS_TOKEN`, `BASALTE_ANALYTICS_TOKEN`, `BASALTE_DOCS_TOKEN`) dans l'environnement du serveur. Elle ne passe jamais par un outil et aucun outil ne la rend.
+La clé suit la même voie que la CLI : `hgdc login` une fois, ou `HGDC_TOKEN` (et `HGDC_MAIL_TOKEN`,
+`HGDC_STATUS_TOKEN`, `HGDC_ANALYTICS_TOKEN`, `HGDC_DOCS_TOKEN`) dans l'environnement du serveur. Elle ne passe jamais par un outil et aucun outil ne la rend.
 
 Dans Claude Code :
 
 ```sh
-claude mcp add basalte -- npx -y basalte@0.14.0 mcp
+claude mcp add hgdc -- npx -y hgdc@0.22.0 mcp
 ```
 
-Sous Windows, sans WSL : `claude mcp add basalte -- cmd /c npx -y basalte@0.14.0 mcp`.
+Sous Windows, sans WSL : `claude mcp add hgdc -- cmd /c npx -y hgdc@0.22.0 mcp`.
 
 Dans Cursor, fichier `.cursor/mcp.json` du projet (ou `~/.cursor/mcp.json`) :
 
 ```json
-{ "mcpServers": { "basalte": { "command": "npx", "args": ["-y", "basalte@0.14.0", "mcp"] } } }
+{ "mcpServers": { "hgdc": { "command": "npx", "args": ["-y", "hgdc@0.22.0", "mcp"] } } }
 ```
 
 Restent hors du MCP, et donc dans la CLI :
 
-- `deploy` envoie un dossier du poste et dure des minutes. L'agent a un terminal pour `npx basalte deploy`.
+- `deploy` envoie un dossier du poste et dure des minutes. L'agent a un terminal pour `npx hgdc deploy`.
 - `env set` : la valeur passerait par le modèle.
 - `deployments promote`, `deployments rollback`, `deployments delete`, `env remove`, `projects delete`,
   `domains remove` et `keys revoke` changent la production ou effacent quelque chose. Un
@@ -995,7 +994,7 @@ révisions 2025-11-25, 2025-06-18 et 2025-03-26 par `initialize`.
 
 ## Ce que la CLI ne fait pas
 
-La CLI fait ce que fait la console de Basalte (état au 2026-12-02), à l'exception de ce qui demande un navigateur :
+La CLI fait ce que fait la console de l'Espace HGDC (état au 2026-12-02), à l'exception de ce qui demande un navigateur :
 
 - installer l'app GitHub pour l'organisation (`projects git` importe ensuite les dépôts qu'elle couvre) ;
 - déposer une image ou un fichier : image de la médiathèque d'E-mails, images d'une page de statut, icône de
@@ -1014,16 +1013,16 @@ l'organisation de `--org` : il faut en être admin.
 
 La CLI cherche la clé dans cet ordre :
 
-0. pour `mail`, `status`, `analytics` et `docs` seulement : `BASALTE_MAIL_TOKEN`, `BASALTE_STATUS_TOKEN`,
-   `BASALTE_ANALYTICS_TOKEN` ou `BASALTE_DOCS_TOKEN` ;
-1. `BASALTE_TOKEN_FILE` : un fichier, lu puis retiré (c'est la voie de l'action) ;
-2. `BASALTE_TOKEN` ;
-3. le fichier écrit par `basalte login` : `~/.config/basalte/auth.json`, ou
-   `$XDG_CONFIG_HOME/basalte/auth.json`. Il note le module de la clé : une clé d'E-mails n'y sert pas à Déploiements.
+0. pour `mail`, `status`, `analytics` et `docs` seulement : `HGDC_MAIL_TOKEN`, `HGDC_STATUS_TOKEN`,
+   `HGDC_ANALYTICS_TOKEN` ou `HGDC_DOCS_TOKEN` ;
+1. `HGDC_TOKEN_FILE` : un fichier, lu puis retiré (c'est la voie de l'action) ;
+2. `HGDC_TOKEN` ;
+3. le fichier écrit par `hgdc login` : `~/.config/hgdc/auth.json`, ou
+   `$XDG_CONFIG_HOME/hgdc/auth.json`. Il note le module de la clé : une clé d'E-mails n'y sert pas à Déploiements.
 
 Une clé vaut pour un seul module : une clé de Déploiements (`hgdc_host_…`) n'ouvre pas E-mails
-(`hgdc_mail_…`). Qui n'utilise qu'un module pose sa clé dans `BASALTE_TOKEN`. Qui en utilise plusieurs pose chaque clé
-dans la variable de son module, et `BASALTE_TOKEN` reste la clé de Déploiements. C'est la voie la plus simple : pas
+(`hgdc_mail_…`). Qui n'utilise qu'un module pose sa clé dans `HGDC_TOKEN`. Qui en utilise plusieurs pose chaque clé
+dans la variable de son module, et `HGDC_TOKEN` reste la clé de Déploiements. C'est la voie la plus simple : pas
 d'option `--token-file`, pas de fichier par module, et aucune clé ne passe en option.
 
 `org` et `billing` ont leur règle : ils essaient chaque clé trouvée, module par module, et passent à la suivante sur
@@ -1033,11 +1032,11 @@ Jamais en option : une option se lit dans la liste des processus de la machine e
 sortie ne montre jamais la clé, seulement son préfixe et ses quatre derniers caractères.
 
 ```sh
-doppler secrets get BASALTE_TOKEN --plain | basalte login --token-stdin
+doppler secrets get HGDC_TOKEN --plain | hgdc login --token-stdin
 ```
 
-`basalte logout` révoque la clé enregistrée (`POST /api/v1/device/revoke`), puis retire le fichier. Une clé de
-`BASALTE_TOKEN` n'est jamais révoquée. Si l'API ne répond pas ou ne connaît pas encore cette route, le fichier part
+`hgdc logout` révoque la clé enregistrée (`POST /api/v1/device/revoke`), puis retire le fichier. Une clé de
+`HGDC_TOKEN` n'est jamais révoquée. Si l'API ne répond pas ou ne connaît pas encore cette route, le fichier part
 quand même, la commande sort en 0 et dit que la clé reste active (`"revoked": false` en `--json`) : révoque-la dans
 l'application, page « Clés d'API » du module.
 
@@ -1072,7 +1071,7 @@ le délai.
 - Les variables du projet passent au build par l'environnement du processus, jamais par un fichier sur le disque.
 - Dans GitHub Actions, la clé et les valeurs des variables sensibles sont masquées dans le journal.
 - Un `.vercel/project.json` déjà présent est remis tel quel après le build.
-- Un `basalte.json` (contenu d'un `vercel.json`) passe au build sous le nom `vercel.json`, puis reprend son nom. Les
+- Un `hgdc.json` (contenu d'un `vercel.json`) passe au build sous le nom `vercel.json`, puis reprend son nom. Les
   deux fichiers ensemble : refusé.
 - Chaque appel a un délai. Une lecture, un envoi de fichier ou une erreur 5xx se rejouent, quatre essais au plus ; une
   création de déploiement ne se réessaie que sur un 429, puisqu'elle a pu avoir lieu. L'attente avant un nouvel essai
@@ -1080,6 +1079,21 @@ le délai.
   des clients coupés ensemble ne reviennent pas ensemble.
 - Un refus de l'API s'affiche avec son statut, son motif et le message de chaque champ refusé.
 - Un build raté ou annulé est marqué comme tel dans la console.
+
+## Ancien nom
+
+Ce qui portait le nom `basalte` marche encore. Le nouveau nom passe devant quand les deux sont là.
+
+| Avant                                             | Maintenant                                  |
+| ------------------------------------------------- | ------------------------------------------- |
+| `npx basalte …`, `npx -p basalte basalte-deploy`   | `npx hgdc …`, `npx hgdc deploy`             |
+| variables `BASALTE_TOKEN`, `BASALTE_ORG`, etc.     | `HGDC_TOKEN`, `HGDC_ORG`, etc.              |
+| `basalte.json`                                    | `hgdc.json` (un seul des deux par projet)   |
+| `.basalte/project.json`                           | `.hgdc/project.json`                        |
+| `~/.config/basalte/auth.json`                     | `~/.config/hgdc/auth.json`, à la prochaine connexion |
+| `basalte/content`, `basalte/astro`                | `hgdc/content`, `hgdc/astro`                |
+
+Le paquet npm `basalte` reste publié : même code, même version.
 
 ## Développer
 
@@ -1098,8 +1112,8 @@ Une commande qui appelle l'API d'un module (`mail`, `status`, `analytics`, `docs
 d'`OrgCommand`, qui essaie les clés une à une. Les téléchargements passent par `src/download.js`, la mise en forme
 des nombres, des montants et des dates par `src/format.js`.
 
-Les versions sont des étiquettes `vX.Y.Z`. Une étiquette `v*` publie le paquet `basalte` sur npm, avec sa
-provenance (`release.yml`, trusted publishing) : `npx basalte` prend la dernière version publiée.
+Les versions sont des étiquettes `vX.Y.Z`. Une étiquette `v*` publie le paquet `hgdc` sur npm, puis le même code sous
+l'ancien nom `basalte`, avec leur provenance (`release.yml`, trusted publishing) : `npx hgdc` prend la dernière version publiée.
 
 ## Licence
 

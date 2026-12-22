@@ -130,7 +130,7 @@ const output = async (/** @type {boolean} */ editable) => {
   return { root, read: async () => JSON.parse(await readFile(file, "utf8")) }
 }
 
-test("seule la version modifiable accepte le cadre de Basalte, après les en-têtes du site", async () => {
+test("seule la version modifiable accepte le cadre de l'Espace HGDC, après les en-têtes du site", async () => {
   const { root, read } = await output(true)
   assert.equal(await openToEditor(root), true)
   const { routes } = await read()

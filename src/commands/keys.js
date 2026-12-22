@@ -1,6 +1,6 @@
 // Famille `keys` : les clés d'API de Déploiements de l'organisation, `/api/v1/host/keys` (routes : `convex/host/api.ts`
 // du module `id`). Lire et révoquer seulement, avec une clé d'accès complet : aucune route ne crée de clé (la console,
-// ou `basalte login`). Ni la clé ni son empreinte ne sortent, seulement son aperçu (`hgdc_host_…abcd`).
+// ou `hgdc login`). Ni la clé ni son empreinte ne sortent, seulement son aperçu (`hgdc_host_…abcd`).
 
 import { ApiCommand, withKeyRemedy } from "../api-command.js"
 import { EXIT, usageError } from "../errors.js"
@@ -29,7 +29,7 @@ export class KeysListCommand extends ApiCommand {
       name: "keys list",
       effect: "read",
       summary: "Liste les clés d'API de Déploiements de l'organisation : aperçu, état, nom, droits, projet, dernier usage ; « en usage » marque la clé de l'appel (GET /api/v1/host/keys).",
-      examples: ["basalte keys list", "basalte keys list --json"],
+      examples: ["hgdc keys list", "hgdc keys list --json"],
     })
   }
 
@@ -70,7 +70,7 @@ export class ModuleKeysListCommand extends ApiCommand {
       name: `${module} keys list`,
       effect: "read",
       summary: `Liste les clés d'API de ${MODULE_NAMES[module]} de l'organisation : aperçu, état, nom, accès, lecture de l'organisation et de la facturation, dernier usage ; « en usage » marque la clé de l'appel. Clé « Lecture et écriture » (GET /api/v1/${module}/keys).`,
-      examples: [`basalte ${module} keys list`, `basalte ${module} keys list --json`],
+      examples: [`hgdc ${module} keys list`, `hgdc ${module} keys list --json`],
     })
   }
 
@@ -98,10 +98,10 @@ export class KeysRevokeCommand extends ApiCommand {
     super("host", {
       name: "keys revoke",
       effect: "destructive",
-      summary: "Révoque une clé d'API de Déploiements : l'API la refuse dès l'appel suivant (DELETE /api/v1/host/keys/{id}). La clé en usage ici se retire par `basalte logout`.",
-      args: [{ name: "id", description: "identifiant de la clé (`basalte keys list`)" }],
+      summary: "Révoque une clé d'API de Déploiements : l'API la refuse dès l'appel suivant (DELETE /api/v1/host/keys/{id}). La clé en usage ici se retire par `hgdc logout`.",
+      args: [{ name: "id", description: "identifiant de la clé (`hgdc keys list`)" }],
       options: { yes: YES },
-      examples: ["basalte keys revoke <id>", "basalte keys revoke <id> --yes --json"],
+      examples: ["hgdc keys revoke <id>", "hgdc keys revoke <id> --yes --json"],
     })
   }
 
@@ -116,7 +116,7 @@ export class KeysRevokeCommand extends ApiCommand {
       if (!values.yes)
         throw usageError(
           `${key.prefix} est la clé que cette commande utilise : la révoquer coupe la CLI ici.`,
-          "La voie normale : `basalte logout`, qui la révoque et la retire du poste. Pour la révoquer quand même : --yes.",
+          "La voie normale : `hgdc logout`, qui la révoque et la retire du poste. Pour la révoquer quand même : --yes.",
         )
     } else await confirm(ctx, values, `Révoquer la clé ${key ? `${key.name} (${key.prefix})` : id} ? Ce qui s'en sert sera refusé.`, this.name)
     // Rejouée après une panne, la révocation répondrait 404 : seul un 429 se rejoue.

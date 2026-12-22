@@ -21,7 +21,7 @@ import { zurich, zurichDay } from "../format.js"
  * @typedef {{ id: string | null, message: string, ping_url?: string }} Outcome réponse d'une écriture
  */
 
-const MONITOR_ID = idArg("identifiant du moniteur (`basalte status monitors list`)")
+const MONITOR_ID = idArg("identifiant du moniteur (`hgdc status monitors list`)")
 
 export class MonitorsListCommand extends ApiCommand {
   constructor() {
@@ -30,7 +30,7 @@ export class MonitorsListCommand extends ApiCommand {
       effect: "read",
       summary: "Liste les moniteurs et leur état (GET /api/v1/status/monitors).",
       options: paging("cursor"),
-      examples: ["basalte status monitors list", "basalte status monitors list --json"],
+      examples: ["hgdc status monitors list", "hgdc status monitors list --json"],
     })
   }
 
@@ -53,7 +53,7 @@ export class MonitorsGetCommand extends ApiCommand {
       effect: "read",
       summary: "Montre un moniteur : état, réglages, disponibilité, dernière erreur (GET /api/v1/status/monitors/{id}).",
       args: MONITOR_ID,
-      examples: ["basalte status monitors get <id>", "basalte status monitors get <id> --json"],
+      examples: ["hgdc status monitors get <id>", "hgdc status monitors get <id> --json"],
     })
   }
 
@@ -142,8 +142,8 @@ export class MonitorsCreateCommand extends ApiCommand {
       summary: "Crée un moniteur HTTP (--url) ou heartbeat (--period-seconds, --cron) ; pour un heartbeat, écrit l'adresse de ping, montrée cette fois seulement (POST /api/v1/status/monitors).",
       options: MONITOR_FIELDS,
       examples: [
-        "basalte status monitors create --name Site --url https://exemple.ch --interval-seconds 300 --expected-status 2xx",
-        "basalte status monitors create --name Sauvegarde --period-seconds 86400 --grace-seconds 3600 --json",
+        "hgdc status monitors create --name Site --url https://exemple.ch --interval-seconds 300 --expected-status 2xx",
+        "hgdc status monitors create --name Sauvegarde --period-seconds 86400 --grace-seconds 3600 --json",
       ],
     })
   }
@@ -173,7 +173,7 @@ export class MonitorsUpdateCommand extends ApiCommand {
       summary: "Change un moniteur ; un champ absent ne change pas, son type non plus (PATCH /api/v1/status/monitors/{id}).",
       args: MONITOR_ID,
       options: MONITOR_FIELDS,
-      examples: ["basalte status monitors update <id> --interval-seconds 60", "basalte status monitors update <id> --from-file moniteur.json --json"],
+      examples: ["hgdc status monitors update <id> --interval-seconds 60", "hgdc status monitors update <id> --from-file moniteur.json --json"],
     })
   }
 
@@ -199,7 +199,7 @@ export class MonitorActionCommand extends ApiCommand {
       effect: "write",
       summary: `${summary} (POST /api/v1/status/monitors/{id}/${verb}).`,
       args: MONITOR_ID,
-      examples: [`basalte status monitors ${verb} <id>`],
+      examples: [`hgdc status monitors ${verb} <id>`],
     })
     this.verb = verb
   }
@@ -236,7 +236,7 @@ export class MonitorChecksCommand extends ApiCommand {
         since: { type: "string", description: "depuis cette date, ISO 8601 avec fuseau ; défaut : tout l'historique gardé" },
         ...paging("cursor"),
       },
-      examples: ["basalte status monitors checks <id>", "basalte status monitors checks <id> --result fail --since 2026-11-30T00:00:00+01:00 --json"],
+      examples: ["hgdc status monitors checks <id>", "hgdc status monitors checks <id> --result fail --since 2026-11-30T00:00:00+01:00 --json"],
     })
   }
 
@@ -266,7 +266,7 @@ export class MonitorOutagesCommand extends ApiCommand {
       summary: "Liste les pannes d'un moniteur, de la plus récente : début, fin, cause, sondes qui l'ont confirmée (GET /api/v1/status/monitors/{id}/outages).",
       args: MONITOR_ID,
       options: paging("cursor"),
-      examples: ["basalte status monitors outages <id>", "basalte status monitors outages <id> --limit 100 --json"],
+      examples: ["hgdc status monitors outages <id>", "hgdc status monitors outages <id> --limit 100 --json"],
     })
   }
 
@@ -293,7 +293,7 @@ export class StatusKeysListCommand extends ApiCommand {
       effect: "read",
       summary:
         "Liste les clés d'API de Surveillance de l'organisation : aperçu, état, nom, portées, dernier usage ; « en usage » marque la clé de l'appel. Clé « Écriture » (GET /api/v1/status/keys).",
-      examples: ["basalte status keys list", "basalte status keys list --json"],
+      examples: ["hgdc status keys list", "hgdc status keys list --json"],
     })
   }
 

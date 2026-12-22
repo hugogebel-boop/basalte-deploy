@@ -1,4 +1,4 @@
-// `basalte/content` : ce qu'un composant du site appelle pour lire son contenu. Sans dépendance ni module de Node : sert
+// `hgdc/content` : ce qu'un composant du site appelle pour lire son contenu. Sans dépendance ni module de Node : sert
 // aussi dans le navigateur.
 
 import { mark, readMark, segment, unmark } from "./marks.js"
@@ -48,8 +48,8 @@ const SAFE_LINK = /^(?:https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i
 
 /**
  * Un texte enrichi en HTML : `**gras**`, `*accent*`, `[lien](/page)`, et un retour à la ligne. Rien d'autre ; tout HTML
- * écrit dans le texte est échappé. S'emploie avec `set:html`. Le pont de Basalte relit ce HTML : mêmes règles que
- * `shared/content/rich.ts` de `basalte`.
+ * écrit dans le texte est échappé. S'emploie avec `set:html`. Le pont de l'Espace HGDC relit ce HTML : mêmes règles que
+ * `shared/content/rich.ts` de `hgdc`.
  *
  * Dans la version modifiable, le repère dit aussi comment les balises ont été rendues (`adresse~réglages`) : le pont peut
  * ainsi poser un nouvel accent identique aux autres.

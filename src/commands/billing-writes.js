@@ -1,6 +1,6 @@
 // Écritures de Facturation, réservées à l'équipe HGDC : `/api/v1/org/billing/…` (routes `staff` de `convex/org/api.ts`
 // du module `id`, fonctions : `convex/billing/keyWrites.ts`, ADR 0030 de basalte). Seul le jeton personnel d'un compte
-// de l'équipe y passe (`basalte login`, sans --module), jamais une clé de module ; la personne doit aussi être admin de
+// de l'équipe y passe (`hgdc login`, sans --module), jamais une clé de module ; la personne doit aussi être admin de
 // l'organisation visée (--org). Corps : les champs de la console (camelCase, montants en centimes, dates en
 // millisecondes). Publier prend le prochain numéro légal : confirmé comme une suppression ou une annulation.
 
@@ -16,7 +16,7 @@ import { isPersonal, savedKey, tokenOf } from "../token.js"
 /** @typedef {import("../command.js").OptionSpec} OptionSpec */
 
 export const STAFF_ONLY =
-  "Réservé à l'équipe HGDC : connecte-toi avec `basalte login` (sans --module) sur un compte de l'équipe, admin de l'organisation visée (--org). Une clé de module ne fait pas ces gestes."
+  "Réservé à l'équipe HGDC : connecte-toi avec `hgdc login` (sans --module) sur un compte de l'équipe, admin de l'organisation visée (--org). Une clé de module ne fait pas ces gestes."
 
 /**
  * Mère des écritures de l'équipe HGDC (Facturation, et l'organisation dans `org-writes.js`) : le jeton personnel seul,
@@ -30,7 +30,7 @@ export class StaffWriteCommand extends ApiCommand {
   }
 
   /**
-   * Le client de `base` avec le jeton personnel (BASALTE_TOKEN, sinon `basalte login`). Le refus 403 de l'équipe
+   * Le client de `base` avec le jeton personnel (HGDC_TOKEN, sinon `hgdc login`). Le refus 403 de l'équipe
    * dit ce qu'il faut : l'équipe HGDC, admin de l'organisation.
    * @param {Context} ctx
    * @param {Values} values
@@ -40,7 +40,7 @@ export class StaffWriteCommand extends ApiCommand {
     if (!token) throw new BasalteError("auth_missing", "Aucun jeton personnel trouvé.", { remedy: STAFF_ONLY, exit: EXIT.auth })
     const call = createHttp({
       token,
-      api: stringOf(values.api) ?? ctx.env.BASALTE_API ?? DEFAULT_API,
+      api: stringOf(values.api) ?? ctx.env.HGDC_API ?? DEFAULT_API,
       userAgent: "basalte",
       trace: ctx.output.trace,
       ...organizationOf(ctx, values, token),
@@ -151,8 +151,8 @@ class InvoicesCreateCommand extends StaffWriteCommand {
       summary: "Crée un brouillon de facture ; le client ne le voit pas avant la publication. Équipe HGDC seulement (POST /api/v1/org/billing/invoices).",
       options: DRAFT_OPTIONS,
       examples: [
-        "basalte billing invoices create --org kfisa --line \"Site web;1;1500\" --due 2026-12-31",
-        "basalte billing invoices create --org kfisa --from-file facture.json --json",
+        "hgdc billing invoices create --org kfisa --line \"Site web;1;1500\" --due 2026-12-31",
+        "hgdc billing invoices create --org kfisa --from-file facture.json --json",
       ],
     })
   }
@@ -160,7 +160,7 @@ class InvoicesCreateCommand extends StaffWriteCommand {
   /** @param {Context} ctx @param {Values} values */
   async run(ctx, values) {
     const created = /** @type {{ id: string }} */ (await this.http(ctx, values)("/invoices", { method: "POST", json: draftBody(ctx, values) }))
-    if (!ctx.output.json) ctx.output.info("Brouillon créé. Publie-le avec `basalte billing invoices publish`.")
+    if (!ctx.output.json) ctx.output.info("Brouillon créé. Publie-le avec `hgdc billing invoices publish`.")
     ctx.output.result(created, created.id)
     return 0
   }
@@ -173,7 +173,7 @@ class InvoicesUpdateCommand extends StaffWriteCommand {
       summary: "Remplace un brouillon entier (lignes, acomptes, échéance, textes) ; une facture publiée ne change plus. Équipe HGDC seulement (PATCH /api/v1/org/billing/invoices/{id}).",
       args: idArg("identifiant du brouillon"),
       options: DRAFT_OPTIONS,
-      examples: ["basalte billing invoices update <id> --line \"Site web;1;1800\" --due 2027-01-15"],
+      examples: ["hgdc billing invoices update <id> --line \"Site web;1;1800\" --due 2027-01-15"],
     })
   }
 
@@ -202,7 +202,7 @@ class GestureCommand extends StaffWriteCommand {
       summary: spec.summary,
       args: idArg(spec.what),
       options: spec.question ? { yes: YES } : {},
-      examples: [`basalte ${spec.name} <id>${spec.question ? " --yes" : ""}`],
+      examples: [`hgdc ${spec.name} <id>${spec.question ? " --yes" : ""}`],
     })
     this.spec = spec
   }
@@ -288,9 +288,9 @@ class ContractsRequestCommand extends StaffWriteCommand {
     super({
       name: "billing contracts request",
       summary: "Demande la signature d'un contrat déposé à un admin du client, qui reçoit un e-mail. Équipe HGDC seulement (POST /api/v1/org/billing/contracts/{id}/signature).",
-      args: idArg("identifiant du contrat (`basalte billing contracts list`)"),
-      options: { signer: { type: "string", description: "identifiant de l'admin du client qui signe (`basalte org members`)" } },
-      examples: ["basalte billing contracts request <id> --signer <user_id>"],
+      args: idArg("identifiant du contrat (`hgdc billing contracts list`)"),
+      options: { signer: { type: "string", description: "identifiant de l'admin du client qui signe (`hgdc org members`)" } },
+      examples: ["hgdc billing contracts request <id> --signer <user_id>"],
     })
   }
 
@@ -359,7 +359,7 @@ class SchedulesCreateCommand extends StaffWriteCommand {
       name: "billing schedules create",
       summary: "Crée un abonnement : une facture publiée chaque période, au jour choisi. Équipe HGDC seulement (POST /api/v1/org/billing/schedules).",
       options: { ...SCHEDULE_OPTIONS, start: { type: "string", description: "premier mois facturé AAAA-MM (défaut : ce mois-ci)" } },
-      examples: ["basalte billing schedules create --org kfisa --cadence 1 --due-days 30 --line \"Hébergement;1;49\""],
+      examples: ["hgdc billing schedules create --org kfisa --cadence 1 --due-days 30 --line \"Hébergement;1;49\""],
     })
   }
 
@@ -376,9 +376,9 @@ class SchedulesUpdateCommand extends StaffWriteCommand {
     super({
       name: "billing schedules update",
       summary: "Remplace le modèle d'un abonnement pour les périodes à venir ; les factures émises ne changent pas. Équipe HGDC seulement (PATCH /api/v1/org/billing/schedules/{id}).",
-      args: idArg("identifiant de l'abonnement (`basalte billing schedules`)"),
+      args: idArg("identifiant de l'abonnement (`hgdc billing schedules`)"),
       options: SCHEDULE_OPTIONS,
-      examples: ["basalte billing schedules update <id> --cadence 12 --due-days 30 --line \"Hébergement;1;490\""],
+      examples: ["hgdc billing schedules update <id> --cadence 12 --due-days 30 --line \"Hébergement;1;490\""],
     })
   }
 
@@ -402,7 +402,7 @@ class ScheduleActiveCommand extends StaffWriteCommand {
         ? "Reprend un abonnement en pause, à la prochaine période. Équipe HGDC seulement (PUT /api/v1/org/billing/schedules/{id}/active)."
         : "Met un abonnement en pause : plus aucune facture jusqu'à la reprise. Équipe HGDC seulement (PUT /api/v1/org/billing/schedules/{id}/active).",
       args: idArg("identifiant de l'abonnement"),
-      examples: [`basalte ${name} <id>`],
+      examples: [`hgdc ${name} <id>`],
     })
     this.active = active
   }
@@ -460,7 +460,7 @@ class ProfileSetCommand extends StaffWriteCommand {
         "from-file": FROM_FILE,
       },
       examples: [
-        "basalte billing profile set --org kfisa --name \"KFI SA\" --street \"Rue du Lac\" --number 1 --postal-code 1000 --locality Lausanne --email compta@kfi.ch",
+        "hgdc billing profile set --org kfisa --name \"KFI SA\" --street \"Rue du Lac\" --number 1 --postal-code 1000 --locality Lausanne --email compta@kfi.ch",
       ],
     })
   }
@@ -500,7 +500,7 @@ const FilesDeleteCommand = () =>
     summary: "Supprime un fichier de l'onglet Fichiers. Équipe HGDC seulement (DELETE /api/v1/org/billing/files/{id}).",
     base: "/files",
     method: "DELETE",
-    what: "identifiant du fichier (`basalte billing files list`)",
+    what: "identifiant du fichier (`hgdc billing files list`)",
     question: "Supprimer le fichier {id} ? C'est sans retour.",
     done: "Fichier {id} supprimé.",
   })

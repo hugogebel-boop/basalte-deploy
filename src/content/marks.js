@@ -1,7 +1,7 @@
 // Repères du contenu modifiable. Dans la version modifiable d'un site (`_basalte/site`), chaque texte venu d'un fichier de
 // contenu porte son adresse (`home#hero/title`) en caractères invisibles, de la zone à usage privé d'Unicode. Le pont de
-// Basalte (`app.hgdc.ch/contenu/pont.js`) les lit dans la page et les retire aussitôt. La version publique du site n'en
-// contient jamais. Le pont relit ce format (`shared/content/marks.ts` de `basalte`) : le changer, c'est changer les deux.
+// Espace HGDC (`app.hgdc.ch/contenu/pont.js`) les lit dans la page et les retire aussitôt. La version publique du site n'en
+// contient jamais. Le pont relit ce format (`shared/content/marks.ts` de `hgdc`) : le changer, c'est changer les deux.
 
 const OPEN = "\uE100"
 const MIDDLE = "\uE101"

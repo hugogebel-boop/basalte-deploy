@@ -25,8 +25,8 @@ import { zurich } from "../format.js"
 /** Le chemin d'une page. @param {string} id */
 export const pagePath = (id) => `/pages/${encodeURIComponent(id)}`
 
-export const PAGE_ARG = { name: "page", description: "identifiant de la page de statut (`basalte status pages list`)" }
-const PAGE_ID = idArg("identifiant de la page de statut (`basalte status pages list`)")
+export const PAGE_ARG = { name: "page", description: "identifiant de la page de statut (`hgdc status pages list`)" }
+const PAGE_ID = idArg("identifiant de la page de statut (`hgdc status pages list`)")
 
 /**
  * La page lue avant un geste qui coupe son adresse publique : la question la nomme.
@@ -42,7 +42,7 @@ export class PagesGetCommand extends ApiCommand {
       effect: "read",
       summary: "Montre une page de statut : adresse, publication, domaine, affichage, e-mails aux abonnés (GET /api/v1/status/pages/{id}).",
       args: PAGE_ID,
-      examples: ["basalte status pages get <id>", "basalte status pages get <id> --json"],
+      examples: ["hgdc status pages get <id>", "hgdc status pages get <id> --json"],
     })
   }
 
@@ -84,9 +84,9 @@ export class PagesCreateCommand extends ApiCommand {
       options: {
         name: { type: "string", description: "nom, 100 caractères au plus" },
         slug: { type: "string", description: "adresse de la page publique : lettres minuscules, chiffres et tirets, 48 au plus" },
-        "core-project-id": { type: "string", description: "projet de Basalte auquel relier la page" },
+        "core-project-id": { type: "string", description: "projet de l'Espace HGDC auquel relier la page" },
       },
-      examples: ["basalte status pages create --name Atelier --slug atelier", "basalte status pages create --name Atelier --slug atelier --json"],
+      examples: ["hgdc status pages create --name Atelier --slug atelier", "hgdc status pages create --name Atelier --slug atelier --json"],
     })
   }
 
@@ -118,7 +118,7 @@ const PAGE_FIELDS = /** @type {import("../api-command.js").Options} */ ({
   "email-sender-name": { type: "string", description: "nom d'expéditeur des e-mails aux abonnés (\"\" l'efface)" },
   "email-reply-to": { type: "string", description: "adresse de réponse des e-mails aux abonnés (\"\" l'efface)" },
   template: { type: "string", multiple: true, description: "modèle de message, statut=texte ; répétable, remplace la liste entière" },
-  "core-project-id": { type: "string", description: "projet de Basalte relié (\"\" retire le lien)" },
+  "core-project-id": { type: "string", description: "projet de l'Espace HGDC relié (\"\" retire le lien)" },
   "from-file": FROM_FILE,
 })
 
@@ -155,8 +155,8 @@ export class PagesUpdateCommand extends ApiCommand {
       args: PAGE_ID,
       options: PAGE_FIELDS,
       examples: [
-        'basalte status pages update <id> --accent-color "#112233" --theme dark',
-        'basalte status pages update <id> --no-incident-message "" --template "resolved=Tout est rentré dans l\'ordre."',
+        'hgdc status pages update <id> --accent-color "#112233" --theme dark',
+        'hgdc status pages update <id> --no-incident-message "" --template "resolved=Tout est rentré dans l\'ordre."',
       ],
     })
   }
@@ -178,7 +178,7 @@ export class PagesPublishCommand extends ApiCommand {
       effect: "write",
       summary: "Publie une page de statut : elle répond à son adresse publique (POST /api/v1/status/pages/{id}/publish).",
       args: PAGE_ID,
-      examples: ["basalte status pages publish <id>", "basalte status pages publish <id> --json"],
+      examples: ["hgdc status pages publish <id>", "hgdc status pages publish <id> --json"],
     })
   }
 
@@ -205,7 +205,7 @@ class PageCutCommand extends ApiCommand {
       summary: `${spec.summary} (${method} /api/v1/status/pages/{id}${spec.verb === "delete" ? "" : "/unpublish"}).`,
       args: PAGE_ID,
       options: { yes: YES },
-      examples: [`basalte status pages ${spec.verb} <id>`, `basalte status pages ${spec.verb} <id> --yes --json`],
+      examples: [`hgdc status pages ${spec.verb} <id>`, `hgdc status pages ${spec.verb} <id> --yes --json`],
     })
     this.spec = spec
     this.method = method
@@ -240,7 +240,7 @@ export const pagesDelete = () =>
 
 // --- Composants ---
 
-const COMPONENT_ARG = { name: "composant", description: "identifiant du composant (`basalte status components list <page>`)" }
+const COMPONENT_ARG = { name: "composant", description: "identifiant du composant (`hgdc status components list <page>`)" }
 
 /** Le chemin des composants d'une page, ou d'un composant. @param {string} page @param {string} [component] */
 const componentPath = (page, component) => `${pagePath(page)}/components${component === undefined ? "" : `/${encodeURIComponent(component)}`}`
@@ -252,7 +252,7 @@ export class ComponentsListCommand extends ApiCommand {
       effect: "read",
       summary: "Liste les composants d'une page, masqués compris, dans l'ordre affiché (GET /api/v1/status/pages/{page}/components).",
       args: [PAGE_ARG],
-      examples: ["basalte status components list <page>", "basalte status components list <page> --json"],
+      examples: ["hgdc status components list <page>", "hgdc status components list <page> --json"],
     })
   }
 
@@ -280,7 +280,7 @@ export class ComponentsAddCommand extends ApiCommand {
       summary: "Ajoute un composant à une page et écrit son identifiant (POST /api/v1/status/pages/{page}/components).",
       args: [PAGE_ARG],
       options: COMPONENT_FIELDS,
-      examples: ["basalte status components add <page> --name Paiement --monitor-id <moniteur>", "basalte status components add <page> --name API --group Services --json"],
+      examples: ["hgdc status components add <page> --name Paiement --monitor-id <moniteur>", "hgdc status components add <page> --name API --group Services --json"],
     })
   }
 
@@ -315,7 +315,7 @@ export class ComponentsUpdateCommand extends ApiCommand {
         visible: { type: "boolean", description: "remontre un composant masqué" },
         move: { type: "string", description: "up ou down : déplace d'un cran dans l'ordre affiché" },
       },
-      examples: ["basalte status components update <page> <composant> --hidden", "basalte status components update <page> <composant> --move up --json"],
+      examples: ["hgdc status components update <page> <composant> --hidden", "hgdc status components update <page> <composant> --move up --json"],
     })
   }
 
@@ -348,7 +348,7 @@ export class ComponentsRemoveCommand extends ApiCommand {
       summary: "Retire un composant de sa page (DELETE /api/v1/status/pages/{page}/components/{composant}).",
       args: [PAGE_ARG, COMPONENT_ARG],
       options: { yes: YES },
-      examples: ["basalte status components remove <page> <composant>", "basalte status components remove <page> <composant> --yes --json"],
+      examples: ["hgdc status components remove <page> <composant>", "hgdc status components remove <page> <composant> --yes --json"],
     })
   }
 

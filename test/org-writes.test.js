@@ -59,8 +59,8 @@ beforeEach(() => {
 
 /** Un poste connecté par le jeton personnel d'un compte de l'équipe, organisation par défaut `kfisa`. */
 async function staffEnv() {
-  const env = await cleanEnv({ BASALTE_API: API })
-  const dir = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "basalte")
+  const env = await cleanEnv({ HGDC_API: API })
+  const dir = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "hgdc")
   await mkdir(dir, { recursive: true })
   await writeFile(join(dir, "auth.json"), JSON.stringify({ token: TOKEN, organization: "kfisa" }))
   return env
@@ -182,7 +182,7 @@ describe("org : écritures de l'équipe HGDC", () => {
     forced = { status: 403, body: { title: "Interdit", detail: "Réservé à l'équipe HGDC, par son jeton personnel." } }
     const refused = await run(["org", "members", "role", "olga@exemple.ch", "--role", "member"])
     assert.notEqual(refused.code, 0)
-    assert.match(refused.stderr, /Réservé à l'équipe HGDC : connecte-toi avec `basalte login`/)
+    assert.match(refused.stderr, /Réservé à l'équipe HGDC : connecte-toi avec `hgdc login`/)
     forced = { status: 403, body: { title: "Interdit", detail: "Ton rôle ne permet pas cette action." } }
     const role = await run(["org", "members", "role", "olga@exemple.ch", "--role", "member"])
     assert.match(role.stderr, /Ton rôle ne permet pas cette action./)
@@ -194,7 +194,7 @@ describe("org : écritures de l'équipe HGDC", () => {
   })
 
   it("une clé de module seule : aucune écriture, rien d'envoyé (code 3)", async () => {
-    const env = await cleanEnv({ BASALTE_API: API, BASALTE_TOKEN: `hgdc_host_${"c".repeat(38)}` })
+    const env = await cleanEnv({ HGDC_API: API, HGDC_TOKEN: `hgdc_host_${"c".repeat(38)}` })
     const out = await runCli(["org", "members", "invite", "ada@exemple.ch"], { env })
     assert.equal(out.code, 3)
     assert.match(out.stderr, /Aucun jeton personnel[\s\S]*Réservé à l'équipe HGDC/)

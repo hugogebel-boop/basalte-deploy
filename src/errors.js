@@ -41,5 +41,5 @@ export class BasalteError extends Error {
 }
 
 /** @param {string} message @param {string} [remedy] */
-export const usageError = (message, remedy = "Lance `basalte --help`.") =>
+export const usageError = (message, remedy = "Lance `hgdc --help`.") =>
   new BasalteError("usage", message, { remedy, exit: EXIT.usage })

@@ -18,7 +18,7 @@ commandCases([
 /** Une fausse API et l'environnement qui y mène. @param {Parameters<typeof api>[0]} [options] */
 async function setup(options) {
   const server = await api(options)
-  return { server, env: await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api, BASALTE_PROJECT: "site" }) }
+  return { server, env: await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api, HGDC_PROJECT: "site" }) }
 }
 
 /** Le nouveau déploiement `dpl_2` passe par `statuses`, un état par lecture, le dernier gardé. @param {string[]} statuses */
@@ -72,7 +72,7 @@ describe("deployments : refus et confirmation", () => {
     for (const [args, remedy] of /** @type {[string[], RegExp][]} */ ([
       [["cancel", "dpl_1"], /clé « Déployer » ou d'accès complet/],
       [["redeploy", "dpl_1"], /clé « Déployer » ou d'accès complet/],
-      [["delete", "dpl_old", "--yes"], /clé d'accès complet : `basalte login` puis choisis « Accès complet »/],
+      [["delete", "dpl_old", "--yes"], /clé d'accès complet : `hgdc login` puis choisis « Accès complet »/],
     ])) {
       const out = await runCli(["deployments", ...args, "--json"], { env })
       assert.equal(out.code, 3, args.join(" "))

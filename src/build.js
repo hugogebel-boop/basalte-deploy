@@ -6,7 +6,7 @@ import { spawn } from "node:child_process"
 import { access, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { isAbsolute, join, resolve, sep } from "node:path"
 
-/** Version de la CLI Vercel qui construit, la même que les workflows de Basalte. */
+/** Version de la CLI Vercel qui construit, la même que les workflows de l'Espace HGDC. */
 export const VERCEL_VERSION = "63.1.2"
 
 /**
@@ -14,6 +14,8 @@ export const VERCEL_VERSION = "63.1.2"
  * elle ferait chercher `vercel` dans le paquet de la CLI au lieu de l'installer.
  */
 const WITHHELD = [
+  "HGDC_TOKEN",
+  "HGDC_TOKEN_FILE",
   "BASALTE_TOKEN",
   "BASALTE_TOKEN_FILE",
   "INPUT_TOKEN",
@@ -65,25 +67,31 @@ const exists = (path) =>
     () => false,
   )
 
+/** Le fichier de réglages d'un projet, puis son ancien nom. */
+const CONFIG_FILES = ["hgdc.json", "basalte.json"]
+
 /**
- * `basalte.json` a le contenu d'un `vercel.json`, mais `vercel build` ne lit que ce nom-là : il prend sa place le temps
+ * `hgdc.json` a le contenu d'un `vercel.json`, mais `vercel build` ne lit que ce nom-là : il prend sa place le temps
  * du build. Rend la fonction qui le remet.
  * @param {string} dir dossier du projet dans le dépôt (`rootDirectory`)
  * @returns {Promise<() => Promise<void>>}
  */
-export async function useBasalteJson(dir) {
-  const own = join(dir, "basalte.json")
+export async function useProjectConfig(dir) {
+  /** @type {string[]} */
+  const found = []
+  for (const name of [...CONFIG_FILES, "vercel.json"]) if (await exists(join(dir, name))) found.push(name)
+  const [name] = found
+  if (found.length > 1) throw new Error(`Le projet a un ${found.join(" et un ")}. Garde un seul fichier : ${name}.`)
+  if (!name || name === "vercel.json") return async () => {}
+  const own = join(dir, name)
   const theirs = join(dir, "vercel.json")
-  if (!(await exists(own))) return async () => {}
-  if (await exists(theirs))
-    throw new Error("Le projet a un basalte.json et un vercel.json. Garde un seul fichier : basalte.json.")
   await rename(own, theirs)
   return () => rename(theirs, own)
 }
 
 /**
  * Lance `vercel build` dans `root`, ligne par ligne vers `onLine`. Rend le code de sortie.
- * L'ancien `.vercel/project.json`, s'il y en avait un, est remis après, comme `basalte.json`.
+ * L'ancien `.vercel/project.json`, s'il y en avait un, est remis après, comme `hgdc.json`.
  * @param {{ root: string, settings: Settings, production: boolean, env: Record<string, string>,
  *   onLine: (line: string) => void, command?: string[] }} options
  * @returns {Promise<number>}
@@ -110,7 +118,7 @@ export async function runBuild(options) {
   /** @type {() => Promise<void>} */
   let restoreConfig = async () => {}
   try {
-    restoreConfig = await useBasalteJson(project)
+    restoreConfig = await useProjectConfig(project)
     await mkdir(dir, { recursive: true })
     await rm(join(dir, "output"), { recursive: true, force: true })
     await writeFile(file, JSON.stringify(projectJson(options.settings)))

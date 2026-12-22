@@ -1,6 +1,6 @@
 // Nombres, montants, durées et dates de la sortie texte. Les nombres sans Intl : le séparateur des milliers suivrait
 // l'ICU du moteur ; ici toujours l'apostrophe, comme en Suisse (« 1'000 »). Les dates à l'heure de Zurich, le fuseau
-// des clients de Basalte.
+// des clients de l'Espace HGDC.
 
 /**
  * Un nombre avec ses milliers séparés par une apostrophe et `decimals` chiffres après le point.

@@ -47,7 +47,7 @@ function printOnce(ctx, created, fallback) {
 
 // --- Canaux ---
 
-const CHANNEL_ID = idArg("identifiant du canal (`basalte status channels list`)")
+const CHANNEL_ID = idArg("identifiant du canal (`hgdc status channels list`)")
 
 export class ChannelsListCommand extends ApiCommand {
   constructor() {
@@ -55,7 +55,7 @@ export class ChannelsListCommand extends ApiCommand {
       name: "status channels list",
       effect: "read",
       summary: "Liste les canaux d'alerte : type, confirmation, signature, nom, cible masquée, moniteurs (GET /api/v1/status/channels).",
-      examples: ["basalte status channels list", "basalte status channels list --json"],
+      examples: ["hgdc status channels list", "hgdc status channels list --json"],
     })
   }
 
@@ -98,9 +98,9 @@ export class ChannelsAddCommand extends ApiCommand {
         "token-stdin": { type: "boolean", description: "ntfy : lit le jeton d'accès au sujet sur l'entrée standard, jamais rendu", mcp: false },
       },
       examples: [
-        "basalte status channels add --name Astreinte --kind email --target astreinte@exemple.ch",
-        "doppler secrets get SLACK_WEBHOOK --plain | basalte status channels add --name Slack --kind slack --target-stdin",
-        "basalte status channels add --name CI --kind webhook --target https://ci.exemple.ch/hooks/status --json",
+        "hgdc status channels add --name Astreinte --kind email --target astreinte@exemple.ch",
+        "doppler secrets get SLACK_WEBHOOK --plain | hgdc status channels add --name Slack --kind slack --target-stdin",
+        "hgdc status channels add --name CI --kind webhook --target https://ci.exemple.ch/hooks/status --json",
       ],
     })
   }
@@ -110,7 +110,7 @@ export class ChannelsAddCommand extends ApiCommand {
     const name = this.need(values, "name")
     const kind = this.need(values, "kind")
     const target = stringOf(values.target)
-    if ((target === undefined) === !values["target-stdin"]) throw usageError("Donne la cible par --target ou par --target-stdin, l'un des deux.", `Lance \`basalte ${this.name} --help\`.`)
+    if ((target === undefined) === !values["target-stdin"]) throw usageError("Donne la cible par --target ou par --target-stdin, l'un des deux.", `Lance \`hgdc ${this.name} --help\`.`)
     if (values["target-stdin"] && values["token-stdin"]) throw usageError("Une seule valeur sur l'entrée standard : --target-stdin ou --token-stdin.")
     const http = this.http(ctx, values)
     const body = {
@@ -136,7 +136,7 @@ export class ChannelsTestCommand extends ApiCommand {
       effect: "write",
       summary: "Envoie une vraie alerte de test sur un canal et dit où elle part (POST /api/v1/status/channels/{id}/test).",
       args: CHANNEL_ID,
-      examples: ["basalte status channels test <id>", "basalte status channels test <id> --json"],
+      examples: ["hgdc status channels test <id>", "hgdc status channels test <id> --json"],
     })
   }
 
@@ -160,7 +160,7 @@ export class ChannelsDeliveriesCommand extends ApiCommand {
       summary: "Liste les alertes envoyées sur un canal : date, état, événement, essais, erreur, titre (GET /api/v1/status/channels/{id}/deliveries).",
       args: CHANNEL_ID,
       options: { status: { type: "string", description: "pending, sent ou failed" }, ...paging("cursor") },
-      examples: ["basalte status channels deliveries <id>", "basalte status channels deliveries <id> --status failed --json"],
+      examples: ["hgdc status channels deliveries <id>", "hgdc status channels deliveries <id> --status failed --json"],
     })
   }
 
@@ -179,7 +179,7 @@ export class ChannelsDeliveriesCommand extends ApiCommand {
 
 // --- Alertes entrantes ---
 
-const INBOUND_ID = idArg("identifiant de l'alerte entrante (`basalte status inbound list`)")
+const INBOUND_ID = idArg("identifiant de l'alerte entrante (`hgdc status inbound list`)")
 
 /** Le chemin d'une alerte entrante. @param {string} id */
 const inboundPath = (id) => `/inbound/${encodeURIComponent(id)}`
@@ -190,7 +190,7 @@ export class InboundListCommand extends ApiCommand {
       name: "status inbound list",
       effect: "read",
       summary: "Liste les alertes entrantes : état, essai ou en service, signature, niveau, délai, nom ; jamais l'adresse (GET /api/v1/status/inbound).",
-      examples: ["basalte status inbound list", "basalte status inbound list --json"],
+      examples: ["hgdc status inbound list", "hgdc status inbound list --json"],
     })
   }
 
@@ -210,7 +210,7 @@ export class InboundGetCommand extends ApiCommand {
       effect: "read",
       summary: "Montre une alerte entrante, ses alertes ouvertes et ses derniers messages reçus ; jamais l'adresse ni le secret (GET /api/v1/status/inbound/{id}).",
       args: INBOUND_ID,
-      examples: ["basalte status inbound get <id>", "basalte status inbound get <id> --json"],
+      examples: ["hgdc status inbound get <id>", "hgdc status inbound get <id> --json"],
     })
   }
 
@@ -244,7 +244,7 @@ export class InboundGetCommand extends ApiCommand {
 const LEVEL = /** @type {import("../command.js").OptionSpec} */ ({ type: "string", description: "niveau publié pendant une alerte : partial_outage (défaut) ou degraded_performance" })
 const MIN_DURATION = /** @type {import("../command.js").OptionSpec} */ ({ type: "string", description: "secondes avant d'ouvrir la panne, de 0 à 3600 (défaut : 60)" })
 const QUIET = /** @type {import("../command.js").OptionSpec} */ ({ type: "string", description: "glitchtip : secondes sans message qui closent une alerte (GlitchTip n'envoie pas de résolution), de 300 à 604800 (défaut : 900)" })
-const CHANNEL = /** @type {import("../command.js").OptionSpec} */ ({ type: "string", multiple: true, description: "canal d'alerte (`basalte status channels list`) ; répétable" })
+const CHANNEL = /** @type {import("../command.js").OptionSpec} */ ({ type: "string", multiple: true, description: "canal d'alerte (`hgdc status channels list`) ; répétable" })
 
 export class InboundAddCommand extends ApiCommand {
   constructor() {
@@ -260,9 +260,9 @@ export class InboundAddCommand extends ApiCommand {
         level: LEVEL,
         "min-duration-seconds": MIN_DURATION,
         "quiet-seconds": QUIET,
-        "core-project-id": { type: "string", description: "projet de Basalte auquel relier l'alerte" },
+        "core-project-id": { type: "string", description: "projet de l'Espace HGDC auquel relier l'alerte" },
       },
-      examples: ["basalte status inbound add --name Grafana --signed", "basalte status inbound add --name Erreurs --format glitchtip", "basalte status inbound add --name Outil --level degraded_performance --channel-id <canal> --json"],
+      examples: ["hgdc status inbound add --name Grafana --signed", "hgdc status inbound add --name Erreurs --format glitchtip", "hgdc status inbound add --name Outil --level degraded_performance --channel-id <canal> --json"],
     })
   }
 
@@ -303,7 +303,7 @@ export class InboundUpdateCommand extends ApiCommand {
         pause: { type: "boolean", description: "met l'alerte en pause" },
         resume: { type: "boolean", description: "reprend une alerte en pause" },
       },
-      examples: ["basalte status inbound update <id> --live", "basalte status inbound update <id> --min-duration-seconds 120 --json"],
+      examples: ["hgdc status inbound update <id> --live", "hgdc status inbound update <id> --min-duration-seconds 120 --json"],
     })
   }
 
@@ -340,7 +340,7 @@ export class InboundRotateCommand extends ApiCommand {
         secret: { type: "string", description: "new (nouveau secret) ou none (plus de signature)" },
         yes: YES,
       },
-      examples: ["basalte status inbound rotate <id> --address --secret new", "basalte status inbound rotate <id> --secret none --yes --json"],
+      examples: ["hgdc status inbound rotate <id> --address --secret new", "hgdc status inbound rotate <id> --secret none --yes --json"],
     })
   }
 
@@ -348,7 +348,7 @@ export class InboundRotateCommand extends ApiCommand {
   async run(ctx, values) {
     const id = this.need(values, "id")
     const secret = stringOf(values.secret)
-    if (!values.address && secret === undefined) throw usageError("Donne --address, --secret new|none, ou les deux.", `Lance \`basalte ${this.name} --help\`.`)
+    if (!values.address && secret === undefined) throw usageError("Donne --address, --secret new|none, ou les deux.", `Lance \`hgdc ${this.name} --help\`.`)
     if (secret !== undefined && secret !== "new" && secret !== "none") throw usageError(`--secret attend new ou none (reçu : ${secret}).`)
     const http = this.http(ctx, values)
     const gone = [values.address ? "l'adresse actuelle" : "", secret ? "le secret actuel" : ""].filter(Boolean).join(" et ")

@@ -1,4 +1,4 @@
-// `basalte mcp` : le serveur MCP en stdio. Les outils sont les commandes que le registre lui donne.
+// `hgdc mcp` : le serveur MCP en stdio. Les outils sont les commandes que le registre lui donne.
 
 import { Command } from "../command.js"
 import { serve } from "../mcp.js"
@@ -12,7 +12,7 @@ export class McpCommand extends Command {
     super({
       name: "mcp",
       summary: "Serveur MCP en stdio pour un agent (Claude Code, Cursor) : les lectures et `whoami` en outils.",
-      examples: ["claude mcp add basalte -- npx -y basalte mcp", "BASALTE_TOKEN=… basalte mcp"],
+      examples: ["claude mcp add hgdc -- npx -y hgdc mcp", "HGDC_TOKEN=… hgdc mcp"],
     })
     this.tools = tools
     this.version = version

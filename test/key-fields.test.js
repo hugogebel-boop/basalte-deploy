@@ -12,7 +12,7 @@ const BASE = ["mail", "send", "--to", "client@exemple.ch"]
 describe("mail send : copies, modèle, étiquettes, en-têtes, pièces jointes, date", () => {
   it("chaque option part dans son champ de l'API", async () => {
     const server = await api()
-    const env = await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api })
+    const env = await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api })
     const file = `${env.XDG_CONFIG_HOME}/devis.pdf`
     await writeFile(file, "%PDF-1.7")
     const args = [
@@ -47,7 +47,7 @@ describe("mail send : copies, modèle, étiquettes, en-têtes, pièces jointes, 
 
   it("--template : ni --from ni --subject requis, --var en variables", async () => {
     const server = await api()
-    const env = await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api })
+    const env = await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api })
     const sent = await runCli([...BASE, "--template", "tpl_1", "--var", "prenom=Anne", "--var", "lien=https://x.ch/?a=b"], { env })
     assert.equal(sent.code, 0, sent.stderr)
     assert.deepEqual(bodies(server, "POST", "/api/v1/mail/emails"), [
@@ -57,7 +57,7 @@ describe("mail send : copies, modèle, étiquettes, en-têtes, pièces jointes, 
 
   it("refus d'usage (2), sans appel : modèle et contenu, --var sans modèle, en-tête ou paire illisible, --batch mêlé", async () => {
     const server = await api()
-    const env = await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api })
+    const env = await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api })
     const full = [...BASE, "--from", "a@exemple.ch", "--subject", "S"]
     for (const args of [
       [...BASE, "--template", "tpl_1", "--text", "Bonjour"],
@@ -76,7 +76,7 @@ describe("mail send : copies, modèle, étiquettes, en-têtes, pièces jointes, 
 
   it("pièces jointes au-delà de 40 Mo une fois encodées : 2, avant l'envoi", async () => {
     const server = await api()
-    const env = await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api })
+    const env = await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api })
     const file = `${env.XDG_CONFIG_HOME}/gros.bin`
     await writeFile(file, Buffer.alloc(30_000_001))
     const out = await runCli([...BASE, "--from", "a@exemple.ch", "--subject", "S", "--text", "x", "--attach", file], { env })

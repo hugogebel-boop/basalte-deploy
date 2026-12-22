@@ -8,7 +8,7 @@ import { lstat, readdir, readFile, readlink, stat } from "node:fs/promises"
 import { join, relative, sep } from "node:path"
 
 export const OUTPUT = ".vercel/output"
-/** Plafonds de l'API (`shared/host/deployFiles.ts` de Basalte). */
+/** Plafonds de l'API (`shared/host/deployFiles.ts` de l'Espace HGDC). */
 export const MAX_FILES = 15_000
 export const MAX_FILE_SIZE = 20 * 1024 * 1024
 

@@ -18,7 +18,7 @@ import { zurich } from "../format.js"
  *   created_at: string, last_checked_at: string | null, verified_at: string | null }} MailDomain
  */
 
-const DOMAIN = [{ name: "domaine", description: "nom du domaine d'envoi ou son identifiant (`basalte mail domains list`)" }]
+const DOMAIN = [{ name: "domaine", description: "nom du domaine d'envoi ou son identifiant (`hgdc mail domains list`)" }]
 // Le serveur ne revérifie pas un domaine contrôlé il y a moins de 5 s : 10 s entre deux relances au moins.
 const WAIT = { interval: 10, timeout: 600 }
 
@@ -77,7 +77,7 @@ export class MailDomainsListCommand extends ApiCommand {
       name: "mail domains list",
       effect: "read",
       summary: "Liste les domaines d'envoi et leur état (GET /api/v1/mail/domains).",
-      examples: ["basalte mail domains list", "basalte mail domains list --json"],
+      examples: ["hgdc mail domains list", "hgdc mail domains list --json"],
     })
   }
 
@@ -96,7 +96,7 @@ export class MailDomainsGetCommand extends ApiCommand {
       effect: "read",
       summary: "Montre un domaine d'envoi : état, erreur, dates, et les enregistrements DNS avec leur état (GET /api/v1/mail/domains/{domaine}).",
       args: DOMAIN,
-      examples: ["basalte mail domains get envoi.exemple.ch", "basalte mail domains get envoi.exemple.ch --json"],
+      examples: ["hgdc mail domains get envoi.exemple.ch", "hgdc mail domains get envoi.exemple.ch --json"],
     })
   }
 
@@ -115,7 +115,7 @@ export class MailDomainsAddCommand extends ApiCommand {
       effect: "write",
       summary: "Ajoute un domaine d'envoi et écrit les enregistrements DNS à créer chez ton fournisseur (POST /api/v1/mail/domains).",
       args: [{ name: "nom", description: "le nom de domaine d'envoi, par exemple envoi.exemple.ch" }],
-      examples: ["basalte mail domains add envoi.exemple.ch", "basalte mail domains add envoi.exemple.ch --json"],
+      examples: ["hgdc mail domains add envoi.exemple.ch", "hgdc mail domains add envoi.exemple.ch --json"],
     })
   }
 
@@ -133,7 +133,7 @@ export class MailDomainsAddCommand extends ApiCommand {
       output.info(
         domain.status === "verified"
           ? `${domain.name} est déjà vérifié : tu peux envoyer depuis ce domaine.`
-          : `Crée ces enregistrements chez ton fournisseur DNS, puis lance \`basalte mail domains verify ${domain.name} --wait\`.`,
+          : `Crée ces enregistrements chez ton fournisseur DNS, puis lance \`hgdc mail domains verify ${domain.name} --wait\`.`,
       )
     }
     return EXIT.ok
@@ -149,7 +149,7 @@ export class MailDomainsVerifyCommand extends ApiCommand {
         "Vérifie tout de suite les enregistrements DNS d'un domaine d'envoi et montre l'état de chacun (POST /api/v1/mail/domains/{domaine}/verify). Code 0 si le domaine est vérifié, 1 sinon.",
       args: DOMAIN,
       options: waitOptions("qu'il soit vérifié", WAIT),
-      examples: ["basalte mail domains verify envoi.exemple.ch", "basalte mail domains verify envoi.exemple.ch --wait --timeout 1800"],
+      examples: ["hgdc mail domains verify envoi.exemple.ch", "hgdc mail domains verify envoi.exemple.ch --wait --timeout 1800"],
     })
   }
 
@@ -172,7 +172,7 @@ export class MailDomainsVerifyCommand extends ApiCommand {
         ...plan,
         deadline: plan.deadline(),
         output: ctx.output,
-        remedy: `Vérifie les enregistrements chez ton fournisseur DNS, puis relance \`basalte mail domains verify ${ref} --wait\`.`,
+        remedy: `Vérifie les enregistrements chez ton fournisseur DNS, puis relance \`hgdc mail domains verify ${ref} --wait\`.`,
       })
     showDomain(ctx, domain)
     return domain.status === "verified" ? EXIT.ok : EXIT.error
@@ -187,7 +187,7 @@ export class MailDomainsRemoveCommand extends ApiCommand {
       summary: "Retire un domaine d'envoi : plus aucun e-mail ne part de ce domaine (DELETE /api/v1/mail/domains/{domaine}).",
       args: DOMAIN,
       options: { yes: YES },
-      examples: ["basalte mail domains remove envoi.exemple.ch", "basalte mail domains remove envoi.exemple.ch --yes --json"],
+      examples: ["hgdc mail domains remove envoi.exemple.ch", "hgdc mail domains remove envoi.exemple.ch --yes --json"],
     })
   }
 

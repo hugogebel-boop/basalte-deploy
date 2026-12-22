@@ -73,7 +73,7 @@ const BOARD_OPTIONS = /** @type {Record<string, OptionSpec>} */ ({
   description: { type: "string", description: "description" },
   folder: { type: "string", description: "dossier du code sur le poste" },
   rate: { type: "string", description: "taux horaire en CHF (120 ou 120.50)" },
-  client: { type: "string", description: "identifiant de l'organisation du client dans Basalte (`basalte orgs`)" },
+  client: { type: "string", description: "identifiant de l'organisation du client dans l'Espace HGDC (`hgdc orgs`)" },
   link: { type: "string", multiple: true, description: "lien « libellé;https://… » ; répétable, remplace tous les liens" },
   "from-file": FROM_FILE,
 })
@@ -110,7 +110,7 @@ class BoardsListCommand extends TicketsCommand {
       name: "tickets projects list",
       effect: "read",
       summary: "Liste les projets suivis : slug, clé, nom, groupe, état, tickets ouverts. Équipe HGDC seulement (GET /api/v1/org/tickets/boards).",
-      examples: ["basalte tickets projects list --org hgdc", "basalte tickets projects list --json"],
+      examples: ["hgdc tickets projects list --org hgdc", "hgdc tickets projects list --json"],
     })
   }
 
@@ -131,7 +131,7 @@ class BoardsGetCommand extends TicketsCommand {
       effect: "read",
       summary: "Montre un projet suivi : clé, groupe, état, client, taux horaire, tickets ouverts, liens. Équipe HGDC seulement (GET /api/v1/org/tickets/boards/{projet}).",
       args: BOARD_ARG,
-      examples: ["basalte tickets projects get basalte", "basalte tickets projects get basalte --json"],
+      examples: ["hgdc tickets projects get vitrine", "hgdc tickets projects get hgdc --json"],
     })
   }
 
@@ -166,8 +166,8 @@ class BoardsCreateCommand extends TicketsCommand {
       summary: "Crée un projet suivi et écrit son slug ; il naît actif. Équipe HGDC seulement (POST /api/v1/org/tickets/boards).",
       options: BOARD_OPTIONS,
       examples: [
-        "basalte tickets projects create --org hgdc --name Basalte --key BAS --group produit",
-        "basalte tickets projects create --name \"Site KFI\" --key KFI --group client --rate 120 --link \"Site;https://kfi.ch\"",
+        "hgdc tickets projects create --org hgdc --name Vitrine --key VIT --group produit",
+        "hgdc tickets projects create --name \"Site KFI\" --key KFI --group client --rate 120 --link \"Site;https://kfi.ch\"",
       ],
     })
   }
@@ -176,7 +176,7 @@ class BoardsCreateCommand extends TicketsCommand {
   async run(ctx, values) {
     const body = /** @type {Record<string, unknown>} */ ({ hue: DEFAULT_HUE, ...boardBody(ctx, values, false) })
     for (const field of /** @type {const} */ (["name", "key", "group"]))
-      if (body[field] === undefined) throw usageError(`Option manquante : --${field}.`, `Lance \`basalte ${this.name} --help\`.`)
+      if (body[field] === undefined) throw usageError(`Option manquante : --${field}.`, `Lance \`hgdc ${this.name} --help\`.`)
     const created = /** @type {{ board: string }} */ (await this.http(ctx, values)("/boards", { method: "POST", json: body }))
     ctx.output.result(created, created.board)
     return 0
@@ -190,7 +190,7 @@ class BoardsUpdateCommand extends TicketsCommand {
       summary: "Change un projet suivi ; une option absente garde sa valeur, un texte vide (\"\") vide le champ. Équipe HGDC seulement (PATCH /api/v1/org/tickets/boards/{projet}).",
       args: BOARD_ARG,
       options: { ...BOARD_OPTIONS, state: { type: "string", description: "actif, pause ou archive" } },
-      examples: ["basalte tickets projects update basalte --state pause", "basalte tickets projects update kfi --rate 130 --client \"\""],
+      examples: ["hgdc tickets projects update hgdc --state pause", "hgdc tickets projects update kfi --rate 130 --client \"\""],
     })
   }
 
@@ -211,7 +211,7 @@ class TimeListCommand extends TicketsCommand {
       effect: "read",
       summary: "Liste les heures d'un projet suivi, les plus récentes d'abord : date, durée, ticket, facturable, note. Équipe HGDC seulement (GET /api/v1/org/tickets/boards/{projet}/time).",
       args: BOARD_ARG,
-      examples: ["basalte tickets time list basalte", "basalte tickets time list basalte --json"],
+      examples: ["hgdc tickets time list vitrine", "hgdc tickets time list hgdc --json"],
     })
   }
 
@@ -243,7 +243,7 @@ class TimeLogCommand extends TicketsCommand {
         note: { type: "string", description: "note" },
         "no-billable": { type: "boolean", description: "temps non facturable (défaut : facturable)" },
       },
-      examples: ["basalte tickets time log basalte --duration 1h30 --ticket BAS-12 --note \"Export CSV\"", "basalte tickets time log kfi --minutes 45 --date 2026-12-04 --no-billable"],
+      examples: ["hgdc tickets time log hgdc --duration 1h30 --ticket BAS-12 --note \"Export CSV\"", "hgdc tickets time log kfi --minutes 45 --date 2026-12-04 --no-billable"],
     })
   }
 
@@ -253,7 +253,7 @@ class TimeLogCommand extends TicketsCommand {
     if (raw !== undefined && values.minutes !== undefined) throw usageError("Donne --minutes ou --duration, pas les deux.")
     const minutes = raw === undefined ? intOf(values, "minutes") : parseDuration(raw)
     if (minutes === null) throw usageError(`--duration : durée illisible ou hors d'une minute à 24 heures (reçu : ${raw}). Exemple : 1h30, 1.5 ou 90m.`)
-    if (minutes === undefined) throw usageError("Donne la durée : --minutes 90 ou --duration 1h30.", `Lance \`basalte ${this.name} --help\`.`)
+    if (minutes === undefined) throw usageError("Donne la durée : --minutes 90 ou --duration 1h30.", `Lance \`hgdc ${this.name} --help\`.`)
     const body = defined({
       date: stringOf(values.date) ?? zurichDay(Date.now()),
       minutes,
@@ -273,9 +273,9 @@ class TimeDeleteCommand extends TicketsCommand {
       name: "tickets time delete",
       effect: "destructive",
       summary: "Supprime une saisie de temps. Équipe HGDC seulement (DELETE /api/v1/org/tickets/time/{id}).",
-      args: [{ name: "id", description: "identifiant de la saisie (`basalte tickets time list`)" }],
+      args: [{ name: "id", description: "identifiant de la saisie (`hgdc tickets time list`)" }],
       options: { yes: YES },
-      examples: ["basalte tickets time delete <id> --yes"],
+      examples: ["hgdc tickets time delete <id> --yes"],
     })
   }
 

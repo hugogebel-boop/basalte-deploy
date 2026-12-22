@@ -21,7 +21,7 @@ const MAX_RECEIPT_BYTES = 10 * 1024 * 1024
 export const needsReceipt = (e) => (e.origin === "bank" || e.origin === "manual") && e.reverses === null && e.reversedBy === null
 
 const PIECE_ARG = { name: "pièce", description: "numéro de la pièce" }
-const RECEIPT_ARG = [{ name: "id", description: "identifiant du justificatif (`basalte ledger receipts list`)" }]
+const RECEIPT_ARG = [{ name: "id", description: "identifiant du justificatif (`hgdc ledger receipts list`)" }]
 
 class ReceiptsListCommand extends LedgerCommand {
   constructor() {
@@ -32,7 +32,7 @@ class ReceiptsListCommand extends LedgerCommand {
         "Les justificatifs d'un exercice, pièce par pièce ; --missing ne garde que les pièces qui en attendent un et n'en ont pas. Équipe HGDC seulement (GET /api/v1/org/ledger/years/{exercice}/entries).",
       args: YEAR_ARG,
       options: { missing: { type: "boolean", description: "seulement les pièces sans justificatif" } },
-      examples: ["basalte ledger receipts list 2026", "basalte ledger receipts list 2026 --missing", "basalte ledger receipts list 2026 --json"],
+      examples: ["hgdc ledger receipts list 2026", "hgdc ledger receipts list 2026 --missing", "hgdc ledger receipts list 2026 --json"],
     })
   }
 
@@ -68,7 +68,7 @@ class ReceiptsAttachCommand extends LedgerCommand {
       summary:
         "Joint un PDF à une pièce d'un exercice ouvert ; une pièce en prend plusieurs (facture, reçu, avoir). Le même PDF deux fois sur la même pièce est refusé. Équipe HGDC seulement (POST /api/v1/org/ledger/years/{exercice}/entries/{pièce}/receipts).",
       args: [...YEAR_ARG, PIECE_ARG, { name: "fichier", description: "chemin du PDF, 10 Mo au plus" }],
-      examples: ["basalte ledger receipts attach 2026 12 justificatifs/infomaniak-mars.pdf"],
+      examples: ["hgdc ledger receipts attach 2026 12 justificatifs/infomaniak-mars.pdf"],
     })
   }
 
@@ -106,7 +106,7 @@ class ReceiptsDownloadCommand extends LedgerCommand {
       summary: "Télécharge un justificatif et écrit le chemin du fichier. Équipe HGDC seulement (GET /api/v1/org/ledger/receipts/{id}).",
       args: RECEIPT_ARG,
       options: downloadOptions("le nom du PDF joint"),
-      examples: ["basalte ledger receipts download <id>", "basalte ledger receipts download <id> -o piece-12.pdf --force"],
+      examples: ["hgdc ledger receipts download <id>", "hgdc ledger receipts download <id> -o piece-12.pdf --force"],
     })
   }
 
@@ -128,7 +128,7 @@ class ReceiptsRemoveCommand extends LedgerCommand {
       summary: "Retire un justificatif joint par erreur et efface son fichier, tant que l'exercice est ouvert. La pièce reste. Équipe HGDC seulement (DELETE /api/v1/org/ledger/receipts/{id}).",
       args: RECEIPT_ARG,
       options: { yes: YES },
-      examples: ["basalte ledger receipts remove <id> --yes"],
+      examples: ["hgdc ledger receipts remove <id> --yes"],
     })
   }
 

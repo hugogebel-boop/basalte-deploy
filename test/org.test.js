@@ -111,7 +111,7 @@ async function orgSetup(keys, options = {}) {
       return req.path.startsWith(ORG) && req.auth !== `Bearer ${KEY}` ? FORBIDDEN : undefined
     },
   })
-  return { server, env: await cleanEnv({ ...keys, BASALTE_API: server.api }) }
+  return { server, env: await cleanEnv({ ...keys, HGDC_API: server.api }) }
 }
 const WHOAMI_PATH = "/api/v1/whoami"
 /** Les clés des appels à l'organisation, sans ceux de whoami. */
@@ -119,7 +119,7 @@ const authsOf = (/** @type {Awaited<ReturnType<typeof api>>} */ server) => serve
 
 describe("choix de la clé de org et billing", () => {
   it("403 sur la première clé, 200 sur la suivante : code 0 ; --debug dit le module essayé, jamais la clé", async () => {
-    const { server, env } = await orgSetup({ BASALTE_TOKEN: "hgdc_host_partielle", BASALTE_STATUS_TOKEN: KEY, BASALTE_DOCS_TOKEN: "hgdc_docs_autre" })
+    const { server, env } = await orgSetup({ HGDC_TOKEN: "hgdc_host_partielle", HGDC_STATUS_TOKEN: KEY, HGDC_DOCS_TOKEN: "hgdc_docs_autre" })
     const out = await runCli(["org", "show", "--debug"], { env })
     assert.equal(out.code, 0, out.stderr)
     assert.deepEqual(authsOf(server), ["Bearer hgdc_host_partielle", `Bearer ${KEY}`])
@@ -127,18 +127,18 @@ describe("choix de la clé de org et billing", () => {
     for (const secret of ["hgdc_host_partielle", KEY]) assert.ok(!out.stderr.includes(secret) && !out.stdout.includes(secret))
   })
 
-  it("ordre host, mail, status, analytics, docs ; la clé de `basalte login` prend la place de son module", async () => {
-    const { server, env } = await orgSetup({ BASALTE_DOCS_TOKEN: KEY, BASALTE_MAIL_TOKEN: "hgdc_mail_a" })
+  it("ordre host, mail, status, analytics, docs ; la clé de `hgdc login` prend la place de son module", async () => {
+    const { server, env } = await orgSetup({ HGDC_DOCS_TOKEN: KEY, HGDC_MAIL_TOKEN: "hgdc_mail_a" })
     assert.equal((await runCli(["login", "--token-stdin", "--module", "analytics"], { env, input: "hgdc_analytics_b" })).code, 0)
     assert.equal((await runCli(["billing", "profile"], { env })).code, 0)
     assert.deepEqual(authsOf(server), ["Bearer hgdc_mail_a", "Bearer hgdc_analytics_b", `Bearer ${KEY}`])
   })
 
   it("toutes refusées : code 3 et le remède propre à org ou à billing, chaque clé essayée une fois", async () => {
-    const { server, env } = await orgSetup({ BASALTE_TOKEN: "hgdc_host_a", BASALTE_MAIL_TOKEN: "hgdc_mail_b" })
+    const { server, env } = await orgSetup({ HGDC_TOKEN: "hgdc_host_a", HGDC_MAIL_TOKEN: "hgdc_mail_b" })
     const org = await runCli(["org", "members", "--json"], { env })
     assert.equal(org.code, 3)
-    assert.equal(onlyJson(org.stdout).error.remedy, "Aucune de tes clés ne peut lire l'organisation. Reconnecte-toi avec `basalte login`, choisis l'accès complet et coche « Lire l'organisation ».")
+    assert.equal(onlyJson(org.stdout).error.remedy, "Aucune de tes clés ne peut lire l'organisation. Reconnecte-toi avec `hgdc login`, choisis l'accès complet et coche « Lire l'organisation ».")
     assert.equal(authsOf(server).length, 2)
     const billing = await runCli(["billing", "invoices", "list"], { env })
     assert.equal(billing.code, 3)
@@ -146,33 +146,33 @@ describe("choix de la clé de org et billing", () => {
   })
 
   it("--module : cette clé seule ; un 401 ne passe pas à la suivante ; aucune clé : 3", async () => {
-    const { server, env } = await orgSetup({ BASALTE_TOKEN: "hgdc_host_a", BASALTE_MAIL_TOKEN: KEY })
+    const { server, env } = await orgSetup({ HGDC_TOKEN: "hgdc_host_a", HGDC_MAIL_TOKEN: KEY })
     assert.equal((await runCli(["org", "show", "--module", "host"], { env })).code, 3)
     assert.deepEqual(authsOf(server), ["Bearer hgdc_host_a"])
     assert.equal((await runCli(["org", "show", "--module", "mail"], { env })).code, 0)
     assert.equal(server.calls.length, 2, "--module : aucun appel à whoami")
     const expired = await api({ override: (req) => (req.path === WHOAMI_PATH ? NO_WHOAMI : undefined) })
-    const unknown = await runCli(["org", "show"], { env: await cleanEnv({ BASALTE_TOKEN: "hgdc_host_echue", BASALTE_MAIL_TOKEN: KEY, BASALTE_API: expired.api }) })
+    const unknown = await runCli(["org", "show"], { env: await cleanEnv({ HGDC_TOKEN: "hgdc_host_echue", HGDC_MAIL_TOKEN: KEY, HGDC_API: expired.api }) })
     assert.equal(unknown.code, 3)
     assert.equal(authsOf(expired).length, 1)
-    const none = await runCli(["org", "show", "--json"], { env: await cleanEnv({ BASALTE_API: expired.api }) })
+    const none = await runCli(["org", "show", "--json"], { env: await cleanEnv({ HGDC_API: expired.api }) })
     assert.equal(none.code, 3)
-    assert.match(onlyJson(none.stdout).error.remedy, /BASALTE_TOKEN, BASALTE_MAIL_TOKEN, BASALTE_STATUS_TOKEN, BASALTE_ANALYTICS_TOKEN, BASALTE_DOCS_TOKEN/)
+    assert.match(onlyJson(none.stdout).error.remedy, /HGDC_TOKEN, HGDC_MAIL_TOKEN, HGDC_STATUS_TOKEN, HGDC_ANALYTICS_TOKEN, HGDC_DOCS_TOKEN/)
   })
 
   it("whoami dit quelle clé lit : elle passe devant, un seul appel à l'organisation ; une seule clé : pas de whoami", async () => {
-    const { server, env } = await orgSetup({ BASALTE_TOKEN: "hgdc_host_partielle", BASALTE_STATUS_TOKEN: KEY }, { whoami: true })
+    const { server, env } = await orgSetup({ HGDC_TOKEN: "hgdc_host_partielle", HGDC_STATUS_TOKEN: KEY }, { whoami: true })
     const out = await runCli(["billing", "invoices", "list"], { env })
     assert.equal(out.code, 0, out.stderr)
     assert.deepEqual(authsOf(server), [`Bearer ${KEY}`])
     assert.equal(server.calls.filter((call) => call.path === WHOAMI_PATH).length, 2)
-    const single = await orgSetup({ BASALTE_TOKEN: KEY }, { whoami: true })
+    const single = await orgSetup({ HGDC_TOKEN: KEY }, { whoami: true })
     assert.equal((await runCli(["org", "show"], { env: single.env })).code, 0)
     assert.deepEqual(single.server.calls.map((call) => call.path), [ORG])
   })
 
   it("membres : les adresses dans la sortie, jamais dans --debug ; facture inconnue : 4", async () => {
-    const { env } = await orgSetup({ BASALTE_TOKEN: KEY })
+    const { env } = await orgSetup({ HGDC_TOKEN: KEY })
     const out = await runCli(["org", "members", "--debug"], { env })
     assert.ok(out.stdout.includes(MEMBER_EMAIL))
     assert.ok(!out.stderr.includes(MEMBER_EMAIL))
@@ -182,7 +182,7 @@ describe("choix de la clé de org et billing", () => {
 
 describe("téléchargements de la facturation", () => {
   it("PDF d'une facture : nom tiré du numéro, octet pour octet ; jamais par-dessus sans --force", async () => {
-    const { env } = await orgSetup({ BASALTE_TOKEN: KEY })
+    const { env } = await orgSetup({ HGDC_TOKEN: KEY })
     const cwd = await mkdtemp(join(tmpdir(), "basalte-pdf-"))
     const first = await runCli(["billing", "invoices", "download", "inv_1"], { env, cwd })
     assert.equal(first.code, 0, first.stderr)
@@ -200,7 +200,7 @@ describe("téléchargements de la facturation", () => {
   })
 
   it("contrat : l'original par défaut (copy=original), la copie signée avec --signed, « pas encore signé » sur 404", async () => {
-    const { server, env } = await orgSetup({ BASALTE_TOKEN: KEY })
+    const { server, env } = await orgSetup({ HGDC_TOKEN: KEY })
     const cwd = await mkdtemp(join(tmpdir(), "basalte-contract-"))
     const first = await runCli(["billing", "contracts", "download", "ctr_1"], { env, cwd })
     assert.equal(first.code, 0, first.stderr)
@@ -216,7 +216,7 @@ describe("téléchargements de la facturation", () => {
   })
 
   it("fichier déposé : son nom sans dossier (« ../ » retiré)", async () => {
-    const { env } = await orgSetup({ BASALTE_TOKEN: KEY })
+    const { env } = await orgSetup({ HGDC_TOKEN: KEY })
     const cwd = await mkdtemp(join(tmpdir(), "basalte-file-"))
     const out = await runCli(["billing", "files", "download", "fil_1"], { env, cwd })
     assert.equal(out.code, 0, out.stderr)
@@ -228,7 +228,7 @@ describe("téléchargements de la facturation", () => {
     let written = 0
     const output = new Output({ json: false, stdout: { write: () => (written += 1), isTTY: true }, stderr: { write: () => true }, env: {} })
     const { command, rest } = findCommand(["billing", "invoices", "download", "inv_1", "-o", "-"])
-    const env = { BASALTE_TOKEN: KEY, BASALTE_API: server.api }
+    const env = { HGDC_TOKEN: KEY, HGDC_API: server.api }
     const code = await command.run({ env, cwd: process.cwd(), stdin: new PassThrough(), output }, command.parse(rest)).catch((error) => output.error(error))
     assert.equal(code, 2)
     assert.equal(written, 0)

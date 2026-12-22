@@ -16,14 +16,14 @@ export class DeployCommand extends Command {
       effect: "write",
       summary: "Construit le projet et le déploie sur Déploiements ; suit le journal jusqu'à l'état final.",
       options: {
-        project: { type: "string", description: "identifiant, slug ou nom du projet, à défaut celui de `basalte link`", env: "BASALTE_PROJECT" },
+        project: { type: "string", description: "identifiant, slug ou nom du projet, à défaut celui de `hgdc link`", env: "HGDC_PROJECT" },
         prod: { type: "boolean", description: "déploie en production (sinon en preview)" },
-        branch: { type: "string", description: "branche montrée dans la console (défaut : GitHub Actions, puis Git)", env: "BASALTE_BRANCH" },
+        branch: { type: "string", description: "branche montrée dans la console (défaut : GitHub Actions, puis Git)", env: "HGDC_BRANCH" },
         cwd: { type: "string", description: "dossier du projet, celui qui contient package.json (défaut : .)" },
-        api: { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "BASALTE_API" },
-        org: { type: "string", description: "organisation d'un jeton personnel (défaut : BASALTE_ORG, le lien du dossier, puis `basalte switch`)", env: "BASALTE_ORG" },
+        api: { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "HGDC_API" },
+        org: { type: "string", description: "organisation d'un jeton personnel (défaut : HGDC_ORG, le lien du dossier, puis `hgdc switch`)", env: "HGDC_ORG" },
       },
-      examples: ["basalte deploy --project mon-site", "basalte deploy --project mon-site --prod --json"],
+      examples: ["hgdc deploy --project mon-site", "hgdc deploy --project mon-site --prod --json"],
     })
   }
 
@@ -31,8 +31,8 @@ export class DeployCommand extends Command {
   async run(ctx, values) {
     const { env, output } = ctx
     const root = resolve(ctx.cwd, stringOf(values.cwd) ?? ".")
-    const api = stringOf(values.api) ?? env.BASALTE_API ?? DEFAULT_API
-    // Le lien se cherche depuis le dossier du projet : `--cwd site` lit `site/.basalte/project.json`.
+    const api = stringOf(values.api) ?? env.HGDC_API ?? DEFAULT_API
+    // Le lien se cherche depuis le dossier du projet : `--cwd site` lit `site/.hgdc/project.json`.
     const project = resolveProject(ctx, { flag: stringOf(values.project), dir: root, api, name: this.name })
     const { token } = requireToken(env)
     // Les commandes de GitHub Actions se lisent sur stdout : le masque passe avant toute autre ligne.
@@ -45,7 +45,7 @@ export class DeployCommand extends Command {
       client: createClient({ api, token, project, trace: output.trace, ...organizationOf({ ...ctx, cwd: root }, values, token) }),
       root,
       production: values.prod === true,
-      meta: metaOf(branch ? { ...env, BASALTE_BRANCH: branch } : env, root),
+      meta: metaOf(branch ? { ...env, HGDC_BRANCH: branch } : env, root),
       print: (line) => output.info(line),
       ...(inActions ? { mask } : {}),
     })

@@ -1,4 +1,4 @@
-// `basalte/astro` : l'intégration qui rend un site Astro modifiable depuis Basalte. Elle n'ajoute rien au site public. À la
+// `hgdc/astro` : l'intégration qui rend un site Astro modifiable depuis l'Espace HGDC. Elle n'ajoute rien au site public. À la
 // fin du build, elle écrit `_basalte/content.json` (les fichiers de contenu et leurs réglages) et construit une seconde
 // fois le site dans `_basalte/site`, où chaque texte porte l'adresse de son champ (`marks.js`).
 
@@ -16,8 +16,8 @@ import { buildEditable, commitOf, EDIT, EDIT_PREFIX, finishEditable, MANIFEST_VE
  * @property {string} [defaultLocale]
  * @property {Record<string, string>} [files] nom affiché de chaque fichier (`{ home: "Accueil" }`)
  * @property {import("./marks.js").Fields} [fields] réglages d'un champ, par adresse (`home#hero/title`, `*` pour un rang)
- * @property {{ dir: string, url: string }} [media] où ranger les images déposées dans Basalte
- * @property {string} [app] adresse de Basalte
+ * @property {{ dir: string, url: string }} [media] où ranger les images déposées dans l'Espace HGDC
+ * @property {string} [app] adresse de l'Espace HGDC
  */
 
 /** @param {ContentOptions} [options] */
@@ -27,7 +27,7 @@ export default function basalteContent(options = {}) {
   const editing = process.env[EDIT] === "1"
   const folder = options.dir ?? "src/content"
   if (!folder.split("/").some((part) => part === "content" || part === "contenu"))
-    throw new Error(`basalte : le contenu va dans un dossier \`content\`, pas dans \`${folder}\`.`)
+    throw new Error(`hgdc : le contenu va dans un dossier \`content\`, pas dans \`${folder}\`.`)
   let root = ""
   let dir = ""
   let adapter = ""
@@ -76,7 +76,7 @@ export default function basalteContent(options = {}) {
           await writeFile(join(target, "content.json"), JSON.stringify(manifest))
           logger.info(`Contenu modifiable : ${Object.keys(files).length} fichiers, ${pages.length} pages.`)
         } catch (error) {
-          // Le site public est bon : il part. Sans manifeste, Basalte dit que la version modifiable manque.
+          // Le site public est bon : il part. Sans manifeste, l'Espace HGDC dit que la version modifiable manque.
           logger.error(`Version modifiable non construite : ${error instanceof Error ? error.message : error}`)
           await rm(target, { recursive: true, force: true })
         }

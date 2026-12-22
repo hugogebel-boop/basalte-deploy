@@ -11,8 +11,8 @@ import { findCommand } from "../src/registry.js"
 import { WHOAMI } from "./fake-org.js"
 import { api, cleanEnv, fakeKey, KEY, onlyJson, runCli } from "./helpers.js"
 
-/** Le fichier de `basalte login` d'un environnement. @param {NodeJS.ProcessEnv} env */
-const authOf = (env) => join(/** @type {string} */ (env.XDG_CONFIG_HOME), "basalte", "auth.json")
+/** Le fichier de `hgdc login` d'un environnement. @param {NodeJS.ProcessEnv} env */
+const authOf = (env) => join(/** @type {string} */ (env.XDG_CONFIG_HOME), "hgdc", "auth.json")
 
 describe("login --module", () => {
   it("--token-stdin note le module ; whoami le range sous son nom ; un module inconnu : 2", async () => {
@@ -93,7 +93,7 @@ describe("whoami par module", () => {
         return { status: 401, json: { title: "Clé refusée", status: 401, detail: "Clé inconnue." } }
       },
     })
-    const env = await cleanEnv({ BASALTE_API: server.api, BASALTE_DOCS_TOKEN: fakeKey("docs", 14), BASALTE_TOKEN: fakeKey("host", 14), BASALTE_ANALYTICS_TOKEN: fakeKey("analytics", 14) })
+    const env = await cleanEnv({ HGDC_API: server.api, HGDC_DOCS_TOKEN: fakeKey("docs", 14), HGDC_TOKEN: fakeKey("host", 14), HGDC_ANALYTICS_TOKEN: fakeKey("analytics", 14) })
     const out = await runCli(["whoami", "--json"], { env })
     assert.equal(out.code, 3)
     const { keys } = onlyJson(out.stdout)
@@ -101,16 +101,16 @@ describe("whoami par module", () => {
     assert.equal(keys[1].whoami.expires_at, soon, "--json : la date de l'API telle quelle")
     const text = await runCli(["whoami"], { env })
     assert.equal(text.code, 3)
-    assert.match(text.stdout, /^Déploiements : clé hgdc_host_…abcd, lue dans BASALTE_TOKEN\.\n {2}Organisation +: Acme SA\n {2}Nom de la clé +: Dépôt site \(aperçu-1\)\n {2}Accès +: déploiement\n {2}Lit l'organisation : non\n {2}Lit la facturation : non\n {2}Projet +: site\n {2}Expire le +: jamais\n\n/)
-    assert.match(text.stdout, /\nStatistiques : clé hgdc_analytics_…abcd, lue dans BASALTE_ANALYTICS_TOKEN\.\n[\s\S]* {2}Accès +: lecture\n[\s\S]* {2}Expire le +: \d{4}-\d{2}-\d{2} \d{2}:\d{2} \(dans 4 jours : pense à la remplacer\)\n\n/)
-    assert.match(text.stdout, /\nDocumentation : clé hgdc_docs_…abcd, lue dans BASALTE_DOCS_TOKEN\.\n {2}Refusée par l'API : clé inconnue, révoquée ou échue\.\n$/)
+    assert.match(text.stdout, /^Déploiements : clé hgdc_host_…abcd, lue dans HGDC_TOKEN\.\n {2}Organisation +: Acme SA\n {2}Nom de la clé +: Dépôt site \(aperçu-1\)\n {2}Accès +: déploiement\n {2}Lit l'organisation : non\n {2}Lit la facturation : non\n {2}Projet +: site\n {2}Expire le +: jamais\n\n/)
+    assert.match(text.stdout, /\nStatistiques : clé hgdc_analytics_…abcd, lue dans HGDC_ANALYTICS_TOKEN\.\n[\s\S]* {2}Accès +: lecture\n[\s\S]* {2}Expire le +: \d{4}-\d{2}-\d{2} \d{2}:\d{2} \(dans 4 jours : pense à la remplacer\)\n\n/)
+    assert.match(text.stdout, /\nDocumentation : clé hgdc_docs_…abcd, lue dans HGDC_DOCS_TOKEN\.\n {2}Refusée par l'API : clé inconnue, révoquée ou échue\.\n$/)
     for (const secret of [fakeKey("host", 14), fakeKey("docs", 14)]) assert.ok(!text.stdout.includes(secret) && !text.stderr.includes(secret))
     assert.equal((await runCli(["whoami"], { env: await cleanEnv() })).code, 3)
   })
 
   it("logout révoque une clé de Statistiques ; sans la route, dit où la révoquer", async () => {
     const server = await api({ override: (req) => (req.path === "/api/v1/device/revoke" ? { status: 404, json: {} } : undefined) })
-    const env = await cleanEnv({ BASALTE_API: server.api })
+    const env = await cleanEnv({ HGDC_API: server.api })
     assert.equal((await runCli(["login", "--token-stdin", "--module", "analytics"], { env, input: KEY })).code, 0)
     const out = await runCli(["logout"], { env })
     assert.equal(out.code, 0)

@@ -56,7 +56,7 @@ async function runGesture(command, ctx, values, http) {
   for (const arg of spec.args ?? []) command.need(values, arg.name)
   const body = spec.body?.(ctx, values)
   if (spec.changes && body && !Object.keys(body).length)
-    throw usageError("Rien à changer : donne au moins une option.", `Lance \`basalte ${spec.name} --help\`.`)
+    throw usageError("Rien à changer : donne au moins une option.", `Lance \`hgdc ${spec.name} --help\`.`)
   if (spec.question) await confirm(ctx, values, spec.question(values), spec.name)
   const idempotent = spec.method === "GET" || spec.method === "PUT" || spec.method === "PATCH"
   const call = http(spec.path(values), {
@@ -94,7 +94,7 @@ export class StaffGestureCommand extends StaffWriteCommand {
   }
 }
 
-/** Un geste sur un projet de Déploiements : `--project`, sinon celui de `basalte link` ; adresses sous le projet. */
+/** Un geste sur un projet de Déploiements : `--project`, sinon celui de `hgdc link` ; adresses sous le projet. */
 export class ProjectGestureCommand extends ProjectCommand {
   /** @param {GestureSpec} spec */
   constructor(spec) {

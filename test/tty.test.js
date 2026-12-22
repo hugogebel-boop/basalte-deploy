@@ -33,7 +33,7 @@ async function inTerminal(argv, options) {
     env: {},
   })
   const { command, rest } = findCommand(argv)
-  const env = { BASALTE_TOKEN: KEY, BASALTE_API: options.api, NO_COLOR: "1" }
+  const env = { HGDC_TOKEN: KEY, HGDC_API: options.api, NO_COLOR: "1" }
   try {
     const code = await command.run({ env, cwd: process.cwd(), stdin, output }, command.parse(rest))
     return { code, stdout, stderr }

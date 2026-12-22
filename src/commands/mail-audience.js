@@ -13,7 +13,7 @@ import { zurich } from "../format.js"
  * @typedef {{ id: string, name: string, contacts_count: number, created_at: string }} List
  */
 
-const CONTACT_ID = idArg("identifiant ou adresse e-mail du contact (`basalte mail contacts list`)")
+const CONTACT_ID = idArg("identifiant ou adresse e-mail du contact (`hgdc mail contacts list`)")
 
 export class ContactsListCommand extends ApiCommand {
   constructor() {
@@ -22,7 +22,7 @@ export class ContactsListCommand extends ApiCommand {
       effect: "read",
       summary: "Liste les contacts : état, adresse, nom (GET /api/v1/mail/contacts).",
       options: paging("after", { before: true }),
-      examples: ["basalte mail contacts list --limit 50", "basalte mail contacts list --json"],
+      examples: ["hgdc mail contacts list --limit 50", "hgdc mail contacts list --json"],
     })
   }
 
@@ -45,7 +45,7 @@ export class ContactsGetCommand extends ApiCommand {
       effect: "read",
       summary: "Montre un contact et ses propriétés (GET /api/v1/mail/contacts/{id}).",
       args: CONTACT_ID,
-      examples: ["basalte mail contacts get <id>", "basalte mail contacts get client@exemple.ch --json"],
+      examples: ["hgdc mail contacts get <id>", "hgdc mail contacts get client@exemple.ch --json"],
     })
   }
 
@@ -76,7 +76,7 @@ const CONTACT_FIELDS = /** @type {import("../api-command.js").Options} */ ({
   "last-name": { type: "string", description: "nom" },
   unsubscribed: { type: "boolean", description: "désabonné : ne reçoit plus les campagnes" },
   property: { type: "string", multiple: true, description: "propriété libre, clé=valeur ; répétable" },
-  list: { type: "string", multiple: true, description: "identifiant d'une liste où ajouter le contact (`basalte mail lists list`) ; répétable" },
+  list: { type: "string", multiple: true, description: "identifiant d'une liste où ajouter le contact (`hgdc mail lists list`) ; répétable" },
 })
 
 /**
@@ -103,8 +103,8 @@ export class ContactsAddCommand extends ApiCommand {
       summary: "Ajoute un contact (POST /api/v1/mail/contacts) et écrit son identifiant.",
       options: { email: { type: "string", description: "adresse e-mail (obligatoire)" }, ...CONTACT_FIELDS },
       examples: [
-        "basalte mail contacts add --email client@exemple.ch --first-name Anne --list <liste>",
-        "basalte mail contacts add --email client@exemple.ch --property entreprise=Exemple --json",
+        "hgdc mail contacts add --email client@exemple.ch --first-name Anne --list <liste>",
+        "hgdc mail contacts add --email client@exemple.ch --property entreprise=Exemple --json",
       ],
     })
   }
@@ -127,7 +127,7 @@ export class ContactsUpdateCommand extends ApiCommand {
       summary: "Change un contact ; un champ absent ne change pas, --list ajoute à une liste (PATCH /api/v1/mail/contacts/{id}).",
       args: CONTACT_ID,
       options: { ...CONTACT_FIELDS, subscribed: { type: "boolean", description: "réabonne un contact désabonné" } },
-      examples: ["basalte mail contacts update <id> --last-name Martin", "basalte mail contacts update client@exemple.ch --unsubscribed"],
+      examples: ["hgdc mail contacts update <id> --last-name Martin", "hgdc mail contacts update client@exemple.ch --unsubscribed"],
     })
   }
 
@@ -135,7 +135,7 @@ export class ContactsUpdateCommand extends ApiCommand {
   async run(ctx, values) {
     const id = this.need(values, "id")
     const body = contactBody(values, switchOf(values, "unsubscribed", "subscribed"))
-    if (!Object.keys(body).length) throw usageError("Rien à changer : donne au moins une option.", `Lance \`basalte ${this.name} --help\`.`)
+    if (!Object.keys(body).length) throw usageError("Rien à changer : donne au moins une option.", `Lance \`hgdc ${this.name} --help\`.`)
     const done = /** @type {{ id: string }} */ (
       await this.http(ctx, values)(`/contacts/${encodeURIComponent(id)}`, { method: "PATCH", json: body })
     )
@@ -153,7 +153,7 @@ export class ContactsFieldsCommand extends ApiCommand {
       name: "mail contacts fields",
       effect: "read",
       summary: "Liste les propriétés libres des contacts, utilisables en variables d'un e-mail (GET /api/v1/mail/contacts/fields).",
-      examples: ["basalte mail contacts fields", "basalte mail contacts fields --json"],
+      examples: ["hgdc mail contacts fields", "hgdc mail contacts fields --json"],
     })
   }
 
@@ -175,7 +175,7 @@ export class ListsListCommand extends ApiCommand {
       effect: "read",
       summary: "Liste les listes de contacts et leur taille (GET /api/v1/mail/lists).",
       options: paging("after", { before: true }),
-      examples: ["basalte mail lists list", "basalte mail lists list --json"],
+      examples: ["hgdc mail lists list", "hgdc mail lists list --json"],
     })
   }
 
@@ -197,7 +197,7 @@ export class ListsAddCommand extends ApiCommand {
       effect: "write",
       summary: "Crée une liste de contacts (POST /api/v1/mail/lists) et écrit son identifiant.",
       options: { name: { type: "string", description: "nom de la liste, 60 caractères au plus" } },
-      examples: ['basalte mail lists add --name "Lettre mensuelle"', 'basalte mail lists add --name Clients --json'],
+      examples: ['hgdc mail lists add --name "Lettre mensuelle"', 'hgdc mail lists add --name Clients --json'],
     })
   }
 

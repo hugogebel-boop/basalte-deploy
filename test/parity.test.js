@@ -61,7 +61,7 @@ commandCases(CASES)
 /** Une fausse API et l'environnement qui y mène. @param {Parameters<typeof api>[0]} [options] */
 async function setup(options) {
   const server = await api(options)
-  return { server, env: await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api }) }
+  return { server, env: await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api }) }
 }
 
 /** Le corps JSON du dernier appel à `path`. @param {{ calls: { path: string, body: Buffer }[] }} server @param {string} path */

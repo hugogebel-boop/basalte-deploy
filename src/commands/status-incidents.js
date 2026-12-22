@@ -25,7 +25,7 @@ export class PagesListCommand extends ApiCommand {
       name: "status pages list",
       effect: "read",
       summary: "Liste les pages de statut : publiée ou non, abonnements, adresse (GET /api/v1/status/pages).",
-      examples: ["basalte status pages list", "basalte status pages list --json"],
+      examples: ["hgdc status pages list", "hgdc status pages list --json"],
     })
   }
 
@@ -54,7 +54,7 @@ export class EventsListCommand extends ApiCommand {
         test: { type: "string", description: "real (vrais événements seulement) ou test (essais seulement)", mcp: false },
         ...paging("cursor"),
       },
-      examples: [`basalte status ${kind} list`, `basalte status ${kind} list --state closed --json`, `basalte status ${kind} list --search panne --test real`],
+      examples: [`hgdc status ${kind} list`, `hgdc status ${kind} list --state closed --json`, `hgdc status ${kind} list --search panne --test real`],
     })
     this.kind = kind
   }
@@ -71,7 +71,7 @@ export class EventsListCommand extends ApiCommand {
   }
 }
 
-const INCIDENT_ID = idArg("identifiant de l'incident ou de la maintenance (`basalte status incidents list`)")
+const INCIDENT_ID = idArg("identifiant de l'incident ou de la maintenance (`hgdc status incidents list`)")
 
 export class IncidentsGetCommand extends ApiCommand {
   constructor() {
@@ -80,7 +80,7 @@ export class IncidentsGetCommand extends ApiCommand {
       effect: "read",
       summary: "Montre un incident ou une maintenance et ses 20 dernières mises à jour publiques (GET /api/v1/status/incidents/{id}).",
       args: INCIDENT_ID,
-      examples: ["basalte status incidents get <id>", "basalte status incidents get <id> --json"],
+      examples: ["hgdc status incidents get <id>", "hgdc status incidents get <id> --json"],
     })
   }
 
@@ -151,7 +151,7 @@ export class IncidentsCreateCommand extends ApiCommand {
       effect: "write",
       summary: "Déclare un incident sur une page de statut (POST /api/v1/status/incidents).",
       options: {
-        "page-id": { type: "string", description: "page de statut (`basalte status pages list`)" },
+        "page-id": { type: "string", description: "page de statut (`hgdc status pages list`)" },
         title: { type: "string", description: "titre, 120 caractères au plus" },
         status: { type: "string", description: "investigating, identified ou monitoring" },
         body: BODY,
@@ -162,8 +162,8 @@ export class IncidentsCreateCommand extends ApiCommand {
         yes: YES,
       },
       examples: [
-        'basalte status incidents create --page-id <page> --title "Lenteurs" --status investigating --body "Nous regardons."',
-        'basalte status incidents create --page-id <page> --title Panne --status identified --body "Cause trouvée." --affected <composant>=major_outage --notify --yes',
+        'hgdc status incidents create --page-id <page> --title "Lenteurs" --status investigating --body "Nous regardons."',
+        'hgdc status incidents create --page-id <page> --title Panne --status identified --body "Cause trouvée." --affected <composant>=major_outage --notify --yes',
       ],
     })
   }
@@ -197,8 +197,8 @@ export class IncidentsUpdateCommand extends ApiCommand {
         yes: YES,
       },
       examples: [
-        'basalte status incidents update <id> --status identified --body "Cause trouvée, correctif en cours."',
-        'basalte status incidents update <id> --status monitoring --body "Corrigé, nous surveillons." --notify --yes',
+        'hgdc status incidents update <id> --status identified --body "Cause trouvée, correctif en cours."',
+        'hgdc status incidents update <id> --status monitoring --body "Corrigé, nous surveillons." --notify --yes',
       ],
     })
   }
@@ -223,7 +223,7 @@ export class IncidentsResolveCommand extends ApiCommand {
       summary: "Clôt un incident avec un dernier message (POST /api/v1/status/incidents/{id}/resolve).",
       args: INCIDENT_ID,
       options: { body: BODY, notify: NOTIFY, yes: YES },
-      examples: ['basalte status incidents resolve <id> --body "Tout fonctionne à nouveau."', 'basalte status incidents resolve <id> --body "Résolu." --notify --yes --json'],
+      examples: ['hgdc status incidents resolve <id> --body "Tout fonctionne à nouveau."', 'hgdc status incidents resolve <id> --body "Résolu." --notify --yes --json'],
     })
   }
 
@@ -241,7 +241,7 @@ export class MaintenancesCreateCommand extends ApiCommand {
       effect: "write",
       summary: "Annonce une maintenance sur une page de statut (POST /api/v1/status/maintenances).",
       options: {
-        "page-id": { type: "string", description: "page de statut (`basalte status pages list`)" },
+        "page-id": { type: "string", description: "page de statut (`hgdc status pages list`)" },
         title: { type: "string", description: "titre, 120 caractères au plus" },
         body: BODY,
         "starts-at": { type: "string", description: "début, ISO 8601 avec fuseau (2026-12-01T22:00:00+01:00)" },
@@ -252,8 +252,8 @@ export class MaintenancesCreateCommand extends ApiCommand {
         yes: YES,
       },
       examples: [
-        'basalte status maintenances create --page-id <page> --title "Mise à jour" --body "Coupure brève." --starts-at 2026-12-01T22:00:00+01:00 --ends-at 2026-12-01T23:00:00+01:00',
-        "basalte status maintenances create --page-id <page> --title Migration --body Migration --starts-at … --ends-at … --notify --yes --json",
+        'hgdc status maintenances create --page-id <page> --title "Mise à jour" --body "Coupure brève." --starts-at 2026-12-01T22:00:00+01:00 --ends-at 2026-12-01T23:00:00+01:00',
+        "hgdc status maintenances create --page-id <page> --title Migration --body Migration --starts-at … --ends-at … --notify --yes --json",
       ],
     })
   }
@@ -283,7 +283,7 @@ export class IncidentsRenameCommand extends ApiCommand {
       summary: "Change le titre d'un incident ou d'une maintenance, sans prévenir les abonnés (PATCH /api/v1/status/incidents/{id}).",
       args: INCIDENT_ID,
       options: { title: { type: "string", description: "nouveau titre, 120 caractères au plus" } },
-      examples: ['basalte status incidents rename <id> --title "Paiements lents"'],
+      examples: ['hgdc status incidents rename <id> --title "Paiements lents"'],
     })
   }
 
@@ -304,9 +304,9 @@ export class IncidentsEditUpdateCommand extends ApiCommand {
       effect: "write",
       summary:
         "Corrige le texte d'une mise à jour publiée ; la page affiche « Modifié le … », sans e-mail (PATCH /api/v1/status/incidents/{id}/updates/{update-id}).",
-      args: [...INCIDENT_ID, { name: "update-id", description: "identifiant de la mise à jour (`basalte status incidents get <id>`)" }],
+      args: [...INCIDENT_ID, { name: "update-id", description: "identifiant de la mise à jour (`hgdc status incidents get <id>`)" }],
       options: { body: BODY },
-      examples: ['basalte status incidents edit-update <id> <update-id> --body "Cause trouvée : un certificat expiré."'],
+      examples: ['hgdc status incidents edit-update <id> <update-id> --body "Cause trouvée : un certificat expiré."'],
     })
   }
 
@@ -327,7 +327,7 @@ export class IncidentsTakeOverCommand extends ApiCommand {
       effect: "write",
       summary: "Prend en main un incident ouvert seul par Surveillance : il n'avance plus de lui-même (POST /api/v1/status/incidents/{id}/take-over).",
       args: INCIDENT_ID,
-      examples: ["basalte status incidents take-over <id>", "basalte status incidents take-over <id> --json"],
+      examples: ["hgdc status incidents take-over <id>", "hgdc status incidents take-over <id> --json"],
     })
   }
 
@@ -346,9 +346,9 @@ export class IncidentsMergeCommand extends ApiCommand {
       name: "status incidents merge",
       effect: "destructive",
       summary: "Fond un incident dans un autre, qui seul reste (POST /api/v1/status/incidents/{into}/merge, avec absorbed_id).",
-      args: idArg("identifiant de l'incident à fondre, qui disparaît (`basalte status incidents list`)"),
+      args: idArg("identifiant de l'incident à fondre, qui disparaît (`hgdc status incidents list`)"),
       options: { into: { type: "string", description: "identifiant de l'incident qui reste et reçoit l'autre" }, yes: YES },
-      examples: ["basalte status incidents merge <id> --into <autre>", "basalte status incidents merge <id> --into <autre> --yes --json"],
+      examples: ["hgdc status incidents merge <id> --into <autre>", "hgdc status incidents merge <id> --into <autre> --yes --json"],
     })
   }
 

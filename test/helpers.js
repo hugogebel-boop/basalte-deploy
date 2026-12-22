@@ -36,11 +36,11 @@ export async function cleanEnv(extra = {}) {
   /** @type {NodeJS.ProcessEnv} */
   const env = {}
   for (const [key, value] of Object.entries(process.env))
-    if (!/^(BASALTE_|GITHUB_|RUNNER_)/.test(key)) env[key] = value
+    if (!/^(HGDC_|BASALTE_|GITHUB_|RUNNER_)/.test(key)) env[key] = value
   env.XDG_CONFIG_HOME = await mkdtemp(join(tmpdir(), "basalte-config-"))
   env.NO_COLOR = "1"
   // Jamais la vraie API : `whoami` appelle sans --api. Une adresse locale fermée, sauf si le test en donne une.
-  env.BASALTE_API = "http://127.0.0.1:9"
+  env.HGDC_API = "http://127.0.0.1:9"
   return { ...env, ...extra }
 }
 
@@ -90,16 +90,16 @@ export async function api(options) {
   return server
 }
 
-/** Une fausse API et l'environnement qui y mène, la clé dans BASALTE_MAIL_TOKEN. @param {Parameters<typeof fakeApi>[0]} [options] */
+/** Une fausse API et l'environnement qui y mène, la clé dans HGDC_MAIL_TOKEN. @param {Parameters<typeof fakeApi>[0]} [options] */
 export async function mailSetup(options) {
   const server = await api(options)
-  return { server, env: await cleanEnv({ BASALTE_MAIL_TOKEN: KEY, BASALTE_API: server.api }) }
+  return { server, env: await cleanEnv({ HGDC_MAIL_TOKEN: KEY, HGDC_API: server.api }) }
 }
 
-/** Une fausse API et l'environnement qui y mène, la clé dans BASALTE_STATUS_TOKEN. @param {Parameters<typeof fakeApi>[0]} [options] */
+/** Une fausse API et l'environnement qui y mène, la clé dans HGDC_STATUS_TOKEN. @param {Parameters<typeof fakeApi>[0]} [options] */
 export async function statusSetup(options) {
   const server = await api(options)
-  return { server, env: await cleanEnv({ BASALTE_STATUS_TOKEN: KEY, BASALTE_API: server.api }) }
+  return { server, env: await cleanEnv({ HGDC_STATUS_TOKEN: KEY, HGDC_API: server.api }) }
 }
 
 /** Les corps JSON des appels `method path`. @param {Awaited<ReturnType<typeof api>>} server @param {string} method @param {string} path */
@@ -159,10 +159,10 @@ export function commandCases(cases) {
   for (const { args, path, text, json, usage } of cases) {
     const paths = [path].flat()
     const target = paths.at(-1)
-    describe(`basalte ${nameOf(args)}`, () => {
+    describe(`hgdc ${nameOf(args)}`, () => {
       it("texte et --json, sans jamais montrer la clé", async () => {
         const server = await api()
-        const env = await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api })
+        const env = await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api })
         const human = await runCli(args, { env })
         assert.equal(human.code, 0, human.stderr)
         assert.match(human.stdout, text)
@@ -175,7 +175,7 @@ export function commandCases(cases) {
 
       it("ligne fautive : usage (2), sans appel à l'API", async () => {
         const server = await api()
-        const { code, stdout } = await runCli([...usage, "--json"], { env: await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api }) })
+        const { code, stdout } = await runCli([...usage, "--json"], { env: await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api }) })
         assert.equal(code, 2)
         assert.equal(onlyJson(stdout).error.code, "usage")
         assert.equal(server.calls.length, 0)
@@ -183,7 +183,7 @@ export function commandCases(cases) {
 
       it("refus de l'API : 5, avec son motif", async () => {
         const server = await api({ override: (req) => (req.path === target ? REFUSAL : undefined) })
-        const { code, stdout } = await runCli([...args, "--json"], { env: await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api }) })
+        const { code, stdout } = await runCli([...args, "--json"], { env: await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api }) })
         assert.equal(code, 5)
         const error = onlyJson(stdout).error
         assert.equal(error.code, "validation_failed")

@@ -1,10 +1,10 @@
 {
-  "name": "basalte",
-  "version": "0.21.0",
-  "description": "La CLI de Basalte : déploie et gère les projets de Déploiements, envoie des e-mails, pilote Surveillance.",
+  "name": "hgdc",
+  "version": "0.22.0",
+  "description": "La CLI de l'Espace HGDC : déploie et gère les projets de Déploiements, envoie des e-mails, pilote Surveillance.",
   "license": "MIT",
   "keywords": [
-    "basalte",
+    "hgdc",
     "cli",
     "deploy",
     "hosting"
@@ -19,8 +19,7 @@
   },
   "type": "module",
   "bin": {
-    "basalte": "src/cli.js",
-    "basalte-deploy": "src/alias.js"
+    "hgdc": "src/cli.js"
   },
   "exports": {
     "./content": {
