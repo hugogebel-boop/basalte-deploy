@@ -153,6 +153,8 @@ import { mailStudio } from "./commands/mail-studio.js"
 import { statusTools } from "./commands/status-tools.js"
 import { ticketsItems } from "./commands/tickets.js"
 import { ticketsBoards } from "./commands/tickets-boards.js"
+import { ticketsSheet } from "./commands/tickets-sheet.js"
+import { contacts } from "./commands/contacts.js"
 import { ledgerBook } from "./commands/ledger.js"
 import { ledgerMovements } from "./commands/ledger-movements.js"
 import { ledgerReceipts } from "./commands/ledger-receipts.js"
@@ -351,6 +353,8 @@ export const COMMANDS = [
   ...billingWrites(),
   ...ticketsItems(),
   ...ticketsBoards(),
+  ...ticketsSheet(),
+  ...contacts(),
   ...ledgerBook(),
   ...ledgerMovements(),
   ...ledgerReceipts(),
@@ -384,7 +388,7 @@ export const COMMANDS = [
  * options de période et de filtre). Les ajouter demande de relever le plafond en connaissance de cause (README).
  * `env get` et les `keys create` n'y entreront jamais : une valeur ou une clé passerait par le modèle.
  * `org members` et `org activity` n'y entreront pas : des adresses e-mail. Les téléchargements écrivent sur le poste.
- * Les lectures de `tickets` n'y entrent pas non plus, pour le même plafond ; elles demandent en plus le jeton personnel
+ * Les lectures de `tickets` et de `contacts` n'y entrent pas non plus, pour le même plafond ; elles demandent en plus le jeton personnel
  * d'un compte de l'équipe HGDC.
  * Raisons et mesure : section 10 du plan (`docs/audit/2026-11-cli-plan.md` de basalte).
  */
@@ -520,11 +524,13 @@ const SECTIONS = /** @type {[string, [string, string][]][]} */ ([
     ],
   ],
   [
-    "Tickets (équipe HGDC, jeton personnel)",
+    "Tickets et contacts (équipe HGDC, jeton personnel)",
     [
       ["tickets", "tickets d'un projet suivi : création, suivi, clôture"],
       ["tickets projects", "projets suivis : création, réglages"],
       ["tickets time", "heures saisies sur un projet suivi"],
+      ["tickets sheet", "fiche d'un projet suivi : son histoire et ses repères"],
+      ["contacts", "clients et prospects : liste, ajout, relance"],
     ],
   ],
   [
