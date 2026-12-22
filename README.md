@@ -890,7 +890,7 @@ const content = localizer(["en", "fr"], "en")(home, "fr")
 <p>{content.intro}</p>
 ```
 
-5. Déployer en production, puis activer « Contenu modifiable » dans les réglages du projet, dans Déploiements. Le projet
+5. Déployer en production, puis activer « Contenu modifiable » dans l'onglet Contenu du projet, dans Déploiements. Le projet
    doit être relié à son dépôt GitHub.
 
 Rien d'autre n'est obligatoire. L'option `fields` nomme ou borne un champ, par son adresse (`*` vaut un rang ou une
