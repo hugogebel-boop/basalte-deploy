@@ -1,4 +1,4 @@
-// Le travail de `basalte/astro` : lire le contenu, le repérer, construire la version modifiable. À part de l'intégration
+// Le travail de `@hgdc/cli/astro` : lire le contenu, le repérer, construire la version modifiable. À part de l'intégration
 // pour que ses types (`astro.d.ts`) ne montrent que ce qu'un site appelle.
 
 import { execFileSync, spawn } from "node:child_process"
@@ -58,7 +58,7 @@ export const withBridge = (html, app) =>
     (head) => `${head}<meta name="robots" content="noindex"><script src="${app}/contenu/pont.js"></script>`,
   )
 
-/** Le commit construit, pour que Basalte sache quelle version est en ligne. @param {string} root */
+/** Le commit construit, pour que l'Espace HGDC sache quelle version est en ligne. @param {string} root */
 export function commitOf(root) {
   if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA
   try {

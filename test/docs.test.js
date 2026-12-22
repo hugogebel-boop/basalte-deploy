@@ -101,7 +101,7 @@ async function syncSetup(states) {
       return { json: { data: [{ ...PUBLICATION, id: "pub_2", status, message }], has_more: false, next_cursor: null } }
     },
   })
-  return { server, env: await cleanEnv({ BASALTE_DOCS_TOKEN: KEY, BASALTE_API: server.api }) }
+  return { server, env: await cleanEnv({ HGDC_DOCS_TOKEN: KEY, HGDC_API: server.api }) }
 }
 
 describe("docs sync --wait", () => {
@@ -133,7 +133,7 @@ describe("docs sync --wait", () => {
   it("une relecture déjà en cours (429) : code 6 tout de suite, sans nouvel essai", async () => {
     const busy = { status: 429, json: { type: "https://hgdc.ch/problems/rate_limited", title: "Trop de demandes", status: 429, detail: "Une relecture est déjà en cours." }, headers: { "retry-after": "1" } }
     const server = await api({ override: (req) => (req.path.endsWith("/sync") ? busy : undefined) })
-    const out = await runCli(["docs", "sync", "doc_1"], { env: await cleanEnv({ BASALTE_DOCS_TOKEN: KEY, BASALTE_API: server.api }) })
+    const out = await runCli(["docs", "sync", "doc_1"], { env: await cleanEnv({ HGDC_DOCS_TOKEN: KEY, HGDC_API: server.api }) })
     assert.equal(out.code, 6)
     assert.match(out.stderr, /Une relecture est déjà en cours\./)
     assert.equal(server.calls.length, 1)
@@ -144,17 +144,17 @@ describe("refus de Documentation", () => {
   it("clé « Lecture » qui écrit : 403, code 3, le remède nomme les accès de Documentation", async () => {
     const forbidden = { status: 403, json: { type: "https://hgdc.ch/problems/forbidden", title: "Refusé", status: 403, detail: "Cette clé ne fait pas ce geste." } }
     const server = await api({ override: () => forbidden })
-    const env = await cleanEnv({ BASALTE_DOCS_TOKEN: KEY, BASALTE_API: server.api })
+    const env = await cleanEnv({ HGDC_DOCS_TOKEN: KEY, HGDC_API: server.api })
     for (const args of [["sync", "doc_1"], ["projects", "create", "--name", "A", "--site-url", "https://a.ch"], ["onboarding", "finish", "doc_1"]]) {
       const out = await runCli(["docs", ...args, "--json"], { env })
       assert.equal(out.code, 3, args.join(" "))
-      assert.match(onlyJson(out.stdout).error.remedy, /Documentation « Lecture et écriture » \(« Synchroniser » suffit .*BASALTE_DOCS_TOKEN/)
+      assert.match(onlyJson(out.stdout).error.remedy, /Documentation « Lecture et écriture » \(« Synchroniser » suffit .*HGDC_DOCS_TOKEN/)
     }
   })
 
   it("doc inconnue : 4 ; nom faux à la suppression : 5, le message du serveur ; corps de PATCH aux noms de l'API", async () => {
     const server = await api()
-    const env = await cleanEnv({ BASALTE_DOCS_TOKEN: KEY, BASALTE_API: server.api })
+    const env = await cleanEnv({ HGDC_DOCS_TOKEN: KEY, HGDC_API: server.api })
     assert.equal((await runCli(["docs", "projects", "get", "doc_9"], { env })).code, 4)
     const wrong = await runCli(["docs", "projects", "remove", "doc_1", "--confirm", "x", "--yes"], { env })
     assert.equal(wrong.code, 5)

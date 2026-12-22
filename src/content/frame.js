@@ -1,7 +1,7 @@
-// La version modifiable s'affiche dans Basalte, dans un cadre. Un site bien réglé refuse d'être encadré
+// La version modifiable s'affiche dans l'Espace HGDC, dans un cadre. Un site bien réglé refuse d'être encadré
 // (`frame-ancestors 'self'`) et borne ses scripts : ses en-têtes valent aussi pour `/_basalte`, et l'éditeur resterait
 // vide. Au déploiement, une route de plus les remplace pour ce seul dossier. Le site public garde les siens.
-// `content.json` part avec le déploiement, où Basalte le lit dans ses fichiers, mais ne se sert à personne : il porte tout le
+// `content.json` part avec le déploiement, où l'Espace HGDC le lit dans ses fichiers, mais ne se sert à personne : il porte tout le
 // contenu, champs cachés et textes pas encore affichés compris.
 
 import { access, readFile, writeFile } from "node:fs/promises"

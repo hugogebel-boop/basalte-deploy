@@ -399,7 +399,7 @@ describe("build", () => {
   })
 
   it("ne transmet jamais la clé au build", () => {
-    const env = buildEnv({ PATH: "/bin", BASALTE_TOKEN: "k", VERCEL_TOKEN: "v", INPUT_TOKEN: "i" }, { A: "1" })
+    const env = buildEnv({ PATH: "/bin", HGDC_TOKEN: "k", VERCEL_TOKEN: "v", INPUT_TOKEN: "i" }, { A: "1" })
     assert.deepEqual(env, { PATH: "/bin", A: "1" })
   })
 
@@ -416,11 +416,11 @@ describe("build", () => {
     const script = [
       "const fs=require('fs');",
       "console.log(fs.readFileSync('.vercel/project.json','utf8'));",
-      "console.log('A='+process.env.A+' token='+(process.env.BASALTE_TOKEN??'absent'));",
+      "console.log('A='+process.env.A+' token='+(process.env.HGDC_TOKEN??'absent'));",
       "process.exit(3)",
     ].join("")
     await writeFile(join(root, "build.cjs"), script)
-    process.env.BASALTE_TOKEN = "never-seen"
+    process.env.HGDC_TOKEN = "never-seen"
     try {
       const code = await runBuild({
         root,
@@ -432,7 +432,7 @@ describe("build", () => {
       })
       assert.equal(code, 3)
     } finally {
-      delete process.env.BASALTE_TOKEN
+      delete process.env.HGDC_TOKEN
     }
     assert.deepEqual(lines, ['{"projectId":"p","orgId":"basalte","settings":{}}', "A=1 token=absent"])
     assert.equal(await readFile(join(root, ".vercel/project.json"), "utf8"), '{"old":true}')
@@ -448,10 +448,10 @@ describe("build", () => {
     nodeVersion: null,
   })
 
-  it("donne basalte.json au build sous le nom vercel.json, puis le remet", async () => {
+  it("donne hgdc.json au build sous le nom vercel.json, puis le remet", async () => {
     const root = await mkdtemp(join(tmpdir(), "basalte-deploy-"))
     await mkdir(join(root, "site"))
-    await writeFile(join(root, "site/basalte.json"), '{"cleanUrls":true}')
+    await writeFile(join(root, "site/hgdc.json"), '{"cleanUrls":true}')
     await writeFile(join(root, "build.cjs"), "console.log(require('fs').readFileSync('site/vercel.json','utf8'))")
     /** @type {string[]} */
     const lines = []
@@ -465,31 +465,31 @@ describe("build", () => {
     })
     assert.equal(code, 0)
     assert.deepEqual(lines, ['{"cleanUrls":true}'])
-    assert.equal(await readFile(join(root, "site/basalte.json"), "utf8"), '{"cleanUrls":true}')
+    assert.equal(await readFile(join(root, "site/hgdc.json"), "utf8"), '{"cleanUrls":true}')
     await assert.rejects(readFile(join(root, "site/vercel.json")))
   })
 
-  it("refuse un basalte.json à côté d'un vercel.json, sans rien toucher", async () => {
+  it("refuse un hgdc.json à côté d'un vercel.json, sans rien toucher", async () => {
     const root = await mkdtemp(join(tmpdir(), "basalte-deploy-"))
-    await writeFile(join(root, "basalte.json"), "{}")
+    await writeFile(join(root, "hgdc.json"), "{}")
     await writeFile(join(root, "vercel.json"), '{"a":1}')
     await assert.rejects(
       runBuild({ root, settings: settingsAt(null), production: false, env: {}, onLine: () => {}, command: [process.execPath, "-e", ""] }),
       /Garde un seul fichier/,
     )
     assert.equal(await readFile(join(root, "vercel.json"), "utf8"), '{"a":1}')
-    assert.equal(await readFile(join(root, "basalte.json"), "utf8"), "{}")
+    assert.equal(await readFile(join(root, "hgdc.json"), "utf8"), "{}")
   })
 })
 
 describe("clé et sorties", () => {
-  it("lit la clé dans le fichier de l'action, puis le retire ; sinon dans BASALTE_TOKEN", async () => {
+  it("lit la clé dans le fichier de l'action, puis le retire ; sinon dans HGDC_TOKEN", async () => {
     const dir = await mkdtemp(join(tmpdir(), "basalte-deploy-"))
     const file = join(dir, "token")
     await writeFile(file, "hgdc_host_abc\n")
-    assert.equal(tokenOf({ BASALTE_TOKEN_FILE: file, BASALTE_TOKEN: "autre" }), "hgdc_host_abc")
+    assert.equal(tokenOf({ HGDC_TOKEN_FILE: file, HGDC_TOKEN: "autre" }), "hgdc_host_abc")
     await assert.rejects(readFile(file))
-    assert.equal(tokenOf({ BASALTE_TOKEN: "poste" }), "poste")
+    assert.equal(tokenOf({ HGDC_TOKEN: "poste" }), "poste")
     assert.equal(tokenOf({}), undefined)
   })
 
@@ -517,7 +517,7 @@ describe("clé et sorties", () => {
 describe("méta", () => {
   it("prend la branche donnée avant celle du run (repository_dispatch)", () => {
     const root = tmpdir()
-    assert.equal(metaOf({ BASALTE_BRANCH: "feat/x", GITHUB_REF_NAME: "main" }, root).branch, "feat/x")
-    assert.equal(metaOf({ BASALTE_BRANCH: "", GITHUB_REF_NAME: "main" }, root).branch, "main")
+    assert.equal(metaOf({ HGDC_BRANCH: "feat/x", GITHUB_REF_NAME: "main" }, root).branch, "feat/x")
+    assert.equal(metaOf({ HGDC_BRANCH: "", GITHUB_REF_NAME: "main" }, root).branch, "main")
   })
 })

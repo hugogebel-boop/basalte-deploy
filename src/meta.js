@@ -12,7 +12,7 @@ const git = (cwd, args) => {
 }
 
 /**
- * La branche donnée (`--branch`, `BASALTE_BRANCH`) prime : sous `repository_dispatch`, `GITHUB_REF_NAME` est la
+ * La branche donnée (`--branch`, `HGDC_BRANCH`) prime : sous `repository_dispatch`, `GITHUB_REF_NAME` est la
  * branche par défaut du dépôt, pas celle qui est construite. Sinon d'après GitHub Actions, puis d'après Git.
  * @param {NodeJS.ProcessEnv} env
  * @param {string} root
@@ -23,7 +23,7 @@ export function metaOf(env, root) {
       ? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
       : undefined
   const branch =
-    env.BASALTE_BRANCH || env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME || git(root, ["rev-parse", "--abbrev-ref", "HEAD"])
+    env.HGDC_BRANCH || env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME || git(root, ["rev-parse", "--abbrev-ref", "HEAD"])
   const commitSha = git(root, ["rev-parse", "HEAD"]) ?? env.GITHUB_SHA
   const commitMessage = git(root, ["log", "-1", "--pretty=%B"])?.slice(0, 2000)
   return {

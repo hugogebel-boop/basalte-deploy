@@ -16,7 +16,7 @@ const mail = FULL_KEY.mail
 
 // --- Modèles ---
 
-const TEMPLATE_ID = idArg("identifiant du modèle (`basalte mail templates list`)")
+const TEMPLATE_ID = idArg("identifiant du modèle (`hgdc mail templates list`)")
 
 const TEMPLATE_FIELDS = /** @type {Record<string, import("../command.js").OptionSpec>} */ ({
   name: { type: "string", description: "nom du modèle" },
@@ -50,7 +50,7 @@ const templatesCreate = () =>
       "from-template": { type: "string", description: "modèle à copier (identifiant)" },
       "from-broadcast": { type: "string", description: "campagne à copier (identifiant)" },
     },
-    examples: ['basalte mail templates create --name Bienvenue --subject "Bonjour {{prenom}}" --html-file bienvenue.html', "basalte mail templates create --from-template <modèle> --json"],
+    examples: ['hgdc mail templates create --name Bienvenue --subject "Bonjour {{prenom}}" --html-file bienvenue.html', "hgdc mail templates create --from-template <modèle> --json"],
     method: "POST",
     path: () => "/templates",
     body: (ctx, values) => ({
@@ -67,7 +67,7 @@ const templatesUpdate = () =>
     summary: "Change un modèle ; une option absente garde sa valeur (PATCH /api/v1/mail/templates/{id}).",
     args: TEMPLATE_ID,
     options: TEMPLATE_FIELDS,
-    examples: ['basalte mail templates update <id> --subject "Bienvenue chez nous"', "basalte mail templates update <id> --html-file bienvenue.html --json"],
+    examples: ['hgdc mail templates update <id> --subject "Bienvenue chez nous"', "hgdc mail templates update <id> --html-file bienvenue.html --json"],
     method: "PATCH",
     path: (values) => `/templates/${idOf(values)}`,
     body: templateBody,
@@ -85,7 +85,7 @@ const brandsGet = () =>
   new GestureCommand("mail", {
     name: "mail brands get",
     summary: "Montre la marque des e-mails : nom, site, couleurs, police, logo, ton, adresse (GET /api/v1/mail/brand).",
-    examples: ["basalte mail brands get", "basalte mail brands get --json"],
+    examples: ["hgdc mail brands get", "hgdc mail brands get --json"],
     method: "GET",
     path: () => "/brand",
     remedy: mail,
@@ -128,10 +128,10 @@ const brandsSet = () =>
       background: { type: "string", description: "couleur du fond (#rrggbb)" },
       text: { type: "string", description: "couleur du texte (#rrggbb)" },
       accent: { type: "string", description: 'couleur d\'accent (#rrggbb) ; "" l\'efface' },
-      logo: { type: "string", description: "image de la médiathèque à prendre pour logo (`basalte mail assets list`)" },
+      logo: { type: "string", description: "image de la médiathèque à prendre pour logo (`hgdc mail assets list`)" },
       "no-logo": { type: "boolean", description: "retire le logo" },
     },
-    examples: ['basalte mail brands set --name "Atelier Acme" --font georgia', "basalte mail brands set --logo <image> --primary '#c00000' --background '#ffffff' --text '#111111' --json"],
+    examples: ['hgdc mail brands set --name "Atelier Acme" --font georgia', "hgdc mail brands set --logo <image> --primary '#c00000' --background '#ffffff' --text '#111111' --json"],
     method: "PUT",
     path: () => "/brand",
     body: (_ctx, values) => {
@@ -159,7 +159,7 @@ const assetsList = () =>
   new GestureCommand("mail", {
     name: "mail assets list",
     summary: "Liste les 60 images les plus récentes de la médiathèque, avec leur adresse publique (GET /api/v1/mail/assets).",
-    examples: ["basalte mail assets list", "basalte mail assets list --json"],
+    examples: ["hgdc mail assets list", "hgdc mail assets list --json"],
     method: "GET",
     path: () => "/assets",
     remedy: mail,
@@ -191,7 +191,7 @@ const contactsStatus = () =>
       { name: "id", description: "identifiant ou adresse du contact" },
       { name: "statut", description: "subscribed ou unsubscribed" },
     ],
-    examples: ["basalte mail contacts status client@exemple.ch unsubscribed", "basalte mail contacts status <id> subscribed --json"],
+    examples: ["hgdc mail contacts status client@exemple.ch unsubscribed", "hgdc mail contacts status <id> subscribed --json"],
     method: "PATCH",
     path: (values) => `/contacts/${idOf(values)}`,
     body: (_ctx, values) => {
@@ -205,13 +205,13 @@ const contactsStatus = () =>
 const domainsProject = () =>
   new GestureCommand("mail", {
     name: "mail domains project",
-    summary: "Relie un domaine d'envoi à un projet de Basalte où E-mails est activé, ou retire le lien (PUT /api/v1/mail/domains/{id}/project).",
-    args: idArg("identifiant ou nom du domaine (`basalte mail domains list`)"),
+    summary: "Relie un domaine d'envoi à un projet de l'Espace HGDC où E-mails est activé, ou retire le lien (PUT /api/v1/mail/domains/{id}/project).",
+    args: idArg("identifiant ou nom du domaine (`hgdc mail domains list`)"),
     options: {
-      project: { type: "string", description: "identifiant du projet (`basalte org projects`)" },
+      project: { type: "string", description: "identifiant du projet (`hgdc org projects`)" },
       none: { type: "boolean", description: "retire le lien au projet" },
     },
-    examples: ["basalte mail domains project exemple.ch --project <projet>", "basalte mail domains project exemple.ch --none --json"],
+    examples: ["hgdc mail domains project exemple.ch --project <projet>", "hgdc mail domains project exemple.ch --none --json"],
     method: "PUT",
     path: (values) => `/domains/${idOf(values)}/project`,
     body: (_ctx, values) => {
@@ -231,7 +231,7 @@ const settingsRetention = () =>
       "body-days": { type: "string", description: "contenu des e-mails : 7, 30 ou 90 jours (obligatoire)" },
       "response-days": { type: "string", description: "réponses de formulaire : 30, 90, 365 jours ou never (obligatoire)" },
     },
-    examples: ["basalte mail settings retention --body-days 30 --response-days 365", "basalte mail settings retention --body-days 7 --response-days never --json"],
+    examples: ["hgdc mail settings retention --body-days 30 --response-days 365", "hgdc mail settings retention --body-days 7 --response-days never --json"],
     method: "PUT",
     path: () => "/account/retention",
     body: (_ctx, values) => {
@@ -252,7 +252,7 @@ const settingsQuota = () =>
       requested: { type: "string", description: "limite voulue, en e-mails par jour (obligatoire)" },
       reason: { type: "string", description: "ton besoin en une ou deux phrases, 20 caractères au moins (obligatoire)" },
     },
-    examples: ['basalte mail settings quota-request --requested 5000 --reason "Lettre mensuelle à nos 4 000 clients."'],
+    examples: ['hgdc mail settings quota-request --requested 5000 --reason "Lettre mensuelle à nos 4 000 clients."'],
     method: "POST",
     path: () => "/account/quota-request",
     body: (_ctx, values) => {
@@ -274,7 +274,7 @@ const STREAMS = ["transactional", "marketing"]
 const admin = (spec) =>
   new StaffGestureCommand(ADMIN, {
     method: "POST",
-    examples: [`basalte ${spec.name} --org <organisation>`],
+    examples: [`hgdc ${spec.name} --org <organisation>`],
     ...spec,
   })
 
@@ -283,7 +283,7 @@ const adminSuspend = () =>
     name: "mail admin suspend",
     summary: "Suspend tous les envois de l'organisation, avec la raison montrée aux responsables. Équipe HGDC seulement (POST /api/v1/mail/admin/suspend).",
     options: { reason: { type: "string", description: "raison montrée aux responsables (obligatoire)" } },
-    examples: ['basalte mail admin suspend --org kfisa --reason "Plaintes répétées"'],
+    examples: ['hgdc mail admin suspend --org kfisa --reason "Plaintes répétées"'],
     path: () => "/suspend",
     body: (_ctx, values) => {
       const reason = stringOf(values.reason)
@@ -307,7 +307,7 @@ const adminResumeStream = () =>
     name: "mail admin resume-stream",
     summary: "Reprend un flux en pause (envois de l'API ou campagnes) ; sa réputation repart de maintenant. Équipe HGDC seulement (POST /api/v1/mail/admin/streams/{flux}/resume).",
     args: [{ name: "flux", description: "transactional (envois de l'API) ou marketing (campagnes)" }],
-    examples: ["basalte mail admin resume-stream marketing --org kfisa"],
+    examples: ["hgdc mail admin resume-stream marketing --org kfisa"],
     path: (values) => {
       const stream = stringOf(values.flux) ?? ""
       if (!STREAMS.includes(stream)) throw usageError(`Le flux attend ${STREAMS.join(" ou ")} (reçu : ${stream}).`)
@@ -334,7 +334,7 @@ const adminDecide = () =>
       refuse: { type: "boolean", description: "refuse la demande (--note obligatoire)" },
       note: { type: "string", description: "note lue par la personne ; obligatoire pour un refus" },
     },
-    examples: ["basalte mail admin decide-quota --org kfisa --granted 5000", 'basalte mail admin decide-quota --org kfisa --refuse --note "Envoie d\'abord une campagne à 1 000."'],
+    examples: ["hgdc mail admin decide-quota --org kfisa --granted 5000", 'hgdc mail admin decide-quota --org kfisa --refuse --note "Envoie d\'abord une campagne à 1 000."'],
     path: () => "/quota-request/decide",
     body: (_ctx, values) => {
       const granted = intOf(values, "granted")

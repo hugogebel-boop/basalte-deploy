@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// basalte-deploy : ancien nom, gardé pour les appels existants. Vaut `basalte deploy`.
+// basalte-deploy : ancien nom, gardé pour les appels existants. Vaut `hgdc deploy`.
 
 import { main } from "./main.js"
 

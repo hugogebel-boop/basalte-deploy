@@ -31,7 +31,7 @@ import { pollUntil, waitOptions, waitPlan } from "../wait.js"
  *   codeReports: { page: string, title: string | null, comment: string, code: string | null, at: number }[] }} Summary
  */
 
-const DOC_ID = idArg("identifiant de la doc (`basalte docs projects list`)")
+const DOC_ID = idArg("identifiant de la doc (`hgdc docs projects list`)")
 const STEPS = ["identify", "configure", "content", "preview", "publish"]
 
 /** L'état d'une publication, en mots. */
@@ -56,7 +56,7 @@ const showDoc = (ctx, d) =>
       ["Autres origines", d.extra_origins],
       ["Alias de Déploiements", d.host_alias],
       ["Dépôt", d.repository],
-      ["Projet de Basalte", d.core_project_id],
+      ["Projet de l'Espace HGDC", d.core_project_id],
       ["Liée à Déploiements", d.linked_to_host ? "oui" : "non"],
       ["Dernière publication", lastOf(d.last_publication)],
       ["Message", d.last_publication?.message],
@@ -73,7 +73,7 @@ export class DocsListCommand extends ApiCommand {
       effect: "read",
       summary: "Liste les docs : nom, adresse, dernière publication (GET /api/v1/docs/projects).",
       options: paging("cursor"),
-      examples: ["basalte docs projects list", "basalte docs projects list --json"],
+      examples: ["hgdc docs projects list", "hgdc docs projects list --json"],
     })
   }
 
@@ -93,7 +93,7 @@ export class DocsGetCommand extends ApiCommand {
       effect: "read",
       summary: "Montre une doc : adresse, dépôt, lien avec Déploiements, dernière publication, mise en route (GET /api/v1/docs/projects/{id}).",
       args: DOC_ID,
-      examples: ["basalte docs projects get <doc>", "basalte docs projects get <doc> --json"],
+      examples: ["hgdc docs projects get <doc>", "hgdc docs projects get <doc> --json"],
     })
   }
 
@@ -109,7 +109,7 @@ const SETTINGS = /** @type {import("../api-command.js").Options} */ ({
   name: { type: "string", description: "nom de la doc" },
   "site-url": { type: "string", description: "adresse publique de la doc, https://…" },
   repository: { type: "string", description: "dépôt GitHub du contenu, propriétaire/nom" },
-  "core-project-id": { type: "string", description: "projet de Basalte de la doc" },
+  "core-project-id": { type: "string", description: "projet de l'Espace HGDC de la doc" },
 })
 
 export class DocsCreateCommand extends ApiCommand {
@@ -118,7 +118,7 @@ export class DocsCreateCommand extends ApiCommand {
       name: "docs projects create",
       summary: "Crée une doc et écrit son identifiant (POST /api/v1/docs/projects).",
       options: SETTINGS,
-      examples: ["basalte docs projects create --name Aide --site-url https://aide.exemple.ch", "basalte docs projects create --name Aide --site-url https://aide.exemple.ch --repository acme/aide --json"],
+      examples: ["hgdc docs projects create --name Aide --site-url https://aide.exemple.ch", "hgdc docs projects create --name Aide --site-url https://aide.exemple.ch --repository acme/aide --json"],
     })
   }
 
@@ -145,11 +145,11 @@ export class DocsUpdateCommand extends ApiCommand {
       args: DOC_ID,
       options: {
         ...SETTINGS,
-        "core-project-id": { type: "string", description: "projet de Basalte de la doc ; vide : la sort de tout projet" },
+        "core-project-id": { type: "string", description: "projet de l'Espace HGDC de la doc ; vide : la sort de tout projet" },
         "extra-origin": { type: "string", multiple: true, description: "autre origine autorisée, répétable ; remplace la liste" },
         "clear-extra-origins": { type: "boolean", description: "retire toutes les autres origines" },
       },
-      examples: ["basalte docs projects update <doc> --name \"Aide en ligne\"", "basalte docs projects update <doc> --core-project-id \"\""],
+      examples: ["hgdc docs projects update <doc> --name \"Aide en ligne\"", "hgdc docs projects update <doc> --core-project-id \"\""],
     })
   }
 
@@ -182,7 +182,7 @@ export class DocsRemoveCommand extends ApiCommand {
         "Supprime une doc, ses publications et ses retours, sans retour possible (DELETE /api/v1/docs/projects/{id}). Dans un terminal, tu recopies le nom ; ailleurs, --yes et --confirm <nom>.",
       args: DOC_ID,
       options: typedOptions("le nom de la doc"),
-      examples: ["basalte docs projects remove <doc>", "basalte docs projects remove <doc> --confirm Aide --yes --json"],
+      examples: ["hgdc docs projects remove <doc>", "hgdc docs projects remove <doc> --confirm Aide --yes --json"],
     })
   }
 
@@ -194,7 +194,7 @@ export class DocsRemoveCommand extends ApiCommand {
       what: "une doc",
       label: "le nom de la doc",
       mismatch: "Nom différent",
-      usage: `basalte ${this.name} <doc> --confirm <nom> --yes`,
+      usage: `hgdc ${this.name} <doc> --confirm <nom> --yes`,
       read: async () => {
         const doc = /** @type {Doc} */ (await this.http(ctx, values)(docPath(id)))
         return { expected: doc.name, warning: `Supprimer ${doc.name} (${doc.site_url}) : ses publications et les retours des lecteurs partent avec elle. Rien ne les rendra.` }
@@ -217,7 +217,7 @@ export class DocsSyncCommand extends ApiCommand {
       summary: "Relit le site de la doc et la republie, comme « Synchroniser », et écrit l'identifiant de la publication (POST /api/v1/docs/projects/{id}/sync).",
       args: DOC_ID,
       options: waitOptions("la fin de la publication", { interval: 5, timeout: 600 }),
-      examples: ["basalte docs sync <doc>", "basalte docs sync <doc> --wait --json"],
+      examples: ["hgdc docs sync <doc>", "hgdc docs sync <doc> --wait --json"],
     })
   }
 
@@ -244,12 +244,12 @@ export class DocsSyncCommand extends ApiCommand {
       timeout: plan.timeout,
       deadline: plan.deadline(),
       output: ctx.output,
-      remedy: `Suis-la avec \`basalte docs publications ${id}\`.`,
+      remedy: `Suis-la avec \`hgdc docs publications ${id}\`.`,
     })
     const publication = /** @type {Publication} */ (done)
     if (publication.status === "error")
       throw new BasalteError("sync_failed", `Publication ${publication.id} en échec${publication.message ? ` : ${publication.message}` : ""}.`, {
-        remedy: "Corrige le site ou docs.json, puis relance `basalte docs sync`.",
+        remedy: "Corrige le site ou docs.json, puis relance `hgdc docs sync`.",
       })
     if (!ctx.output.json) ctx.output.info(`Doc publiée${publication.pages === null ? "" : ` : ${grouped(publication.pages)} pages`}.`)
     ctx.output.result(publication, publication.id)
@@ -265,7 +265,7 @@ export class DocsPublicationsCommand extends ApiCommand {
       summary: "Liste les publications d'une doc, les plus récentes d'abord : état, origine, pages, message (GET /api/v1/docs/projects/{id}/publications).",
       args: DOC_ID,
       options: paging("cursor"),
-      examples: ["basalte docs publications <doc>", "basalte docs publications <doc> --limit 5 --json"],
+      examples: ["hgdc docs publications <doc>", "hgdc docs publications <doc> --limit 5 --json"],
     })
   }
 
@@ -289,7 +289,7 @@ export class DocsFeedbackCommand extends ApiCommand {
       summary: "Liste les avis des lecteurs d'une doc, ou avec --summary le tableau des retours de la console (GET /api/v1/docs/projects/{id}/feedback).",
       args: DOC_ID,
       options: { ...paging("cursor"), summary: { type: "boolean", description: "le tableau des retours : par page, derniers commentaires, signalements de code" } },
-      examples: ["basalte docs feedback <doc>", "basalte docs feedback <doc> --summary"],
+      examples: ["hgdc docs feedback <doc>", "hgdc docs feedback <doc> --summary"],
     })
   }
 
@@ -329,7 +329,7 @@ export class OnboardingStepCommand extends ApiCommand {
         step: { type: "string", description: `étape : ${STEPS.join(", ")}` },
         undone: { type: "boolean", description: "décoche l'étape" },
       },
-      examples: ["basalte docs onboarding step <doc> --step configure", "basalte docs onboarding step <doc> --step preview --undone"],
+      examples: ["hgdc docs onboarding step <doc> --step configure", "hgdc docs onboarding step <doc> --step preview --undone"],
     })
   }
 
@@ -351,7 +351,7 @@ export class OnboardingFinishCommand extends ApiCommand {
       summary: "Termine la mise en route d'une doc, ou la rouvre avec --reopen (POST /api/v1/docs/projects/{id}/onboarding/finish).",
       args: DOC_ID,
       options: { reopen: { type: "boolean", description: "rouvre la mise en route" } },
-      examples: ["basalte docs onboarding finish <doc>", "basalte docs onboarding finish <doc> --reopen"],
+      examples: ["hgdc docs onboarding finish <doc>", "hgdc docs onboarding finish <doc> --reopen"],
     })
   }
 

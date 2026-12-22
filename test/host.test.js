@@ -13,7 +13,7 @@ const SECRET = "valeur-tres-secrete"
 const PROJECT = ["--project", "site"]
 
 /** @param {string} url @param {Record<string, string>} [extra] */
-const envOf = (url, extra = {}) => cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: url, ...extra })
+const envOf = (url, extra = {}) => cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: url, ...extra })
 
 /** @param {Awaited<ReturnType<typeof api>>} server @param {string} method @param {string} path */
 const callsTo = (server, method, path) => server.calls.filter((call) => call.method === method && call.path === path)
@@ -166,7 +166,7 @@ describe("env audit", () => {
     const env = await envOf(server.api)
     const text = await runCli(["env", "audit", ...PROJECT], { env })
     assert.equal(text.code, 0, text.stderr)
-    assert.match(text.stdout, /^2026-11-30 11:00 +update +API_KEY +anne@exemple\.ch +production\n2026-11-29 09:00 +create +SITE_URL +CLI basalte\n$/)
+    assert.match(text.stdout, /^2026-11-30 11:00 +update +API_KEY +anne@exemple\.ch +production\n2026-11-29 09:00 +create +SITE_URL +CLI hgdc\n$/)
     const json = onlyJson((await runCli(["env", "audit", ...PROJECT, "--json"], { env })).stdout)
     assert.equal(json.data[0].key, "API_KEY")
     assert.deepEqual([...new Set(server.calls.map((call) => call.path))], ["/env/audit"])

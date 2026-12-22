@@ -56,7 +56,7 @@ async function post(options, path, body) {
 }
 
 /** @param {string} message @param {string} [remedy] */
-const refused = (message, remedy = "Relance `basalte login`.") => new BasalteError("device_refused", message, { remedy, exit: EXIT.auth })
+const refused = (message, remedy = "Relance `hgdc login`.") => new BasalteError("device_refused", message, { remedy, exit: EXIT.auth })
 
 /** @param {unknown} value @returns {value is DeviceStart} */
 function isStart(value) {
@@ -75,7 +75,7 @@ export async function deviceLogin(options) {
   const sleep = options.sleep ?? wait
   const now = options.now ?? Date.now
   const network = (/** @type {string} */ what) =>
-    new BasalteError("network", `L'API ne répond pas (${what}).`, { remedy: "Vérifie ta connexion, puis relance `basalte login`.", exit: EXIT.network })
+    new BasalteError("network", `L'API ne répond pas (${what}).`, { remedy: "Vérifie ta connexion, puis relance `hgdc login`.", exit: EXIT.network })
 
   // `scope=personal` (RFC 8628, 3.1) : un jeton personnel ; sans, la clé d'un module (`login --module`).
   const body = options.personal ? { client_id: "basalte-cli", scope: "personal" } : { client_id: "basalte-cli" }
@@ -124,7 +124,7 @@ export async function deviceLogin(options) {
     if (body.error === "access_denied")
       throw refused(typeof body.error_description === "string" ? body.error_description : "La connexion a été refusée dans l'application.")
     if (body.error === "expired_token") throw refused("Le code a expiré ou a déjà servi.")
-    throw new BasalteError("device_error", `L'API a refusé la connexion (${typeof body.error === "string" ? body.error : `statut ${polled.status}`}).`, { remedy: "Relance `basalte login`.", exit: EXIT.refused })
+    throw new BasalteError("device_error", `L'API a refusé la connexion (${typeof body.error === "string" ? body.error : `statut ${polled.status}`}).`, { remedy: "Relance `hgdc login`.", exit: EXIT.refused })
   }
   throw refused("Le code a expiré avant d'être validé.")
 }

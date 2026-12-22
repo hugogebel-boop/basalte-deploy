@@ -75,8 +75,8 @@ beforeEach(() => {
 
 /** Un poste connecté par un jeton personnel, organisation par défaut `kfisa`. */
 async function personalEnv() {
-  const env = await cleanEnv({ BASALTE_API: API })
-  const dir = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "basalte")
+  const env = await cleanEnv({ HGDC_API: API })
+  const dir = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "hgdc")
   await mkdir(dir, { recursive: true })
   await writeFile(join(dir, "auth.json"), JSON.stringify({ token: TOKEN, organization: "kfisa" }))
   return env
@@ -204,7 +204,7 @@ describe("gestes de la console", () => {
   })
 
   it("la console de l'équipe d'E-mails : une clé de module ne passe pas, le refus de l'équipe dit quoi faire", async () => {
-    const env = await cleanEnv({ BASALTE_API: API, BASALTE_TOKEN: `hgdc_mail_${"a".repeat(40)}` })
+    const env = await cleanEnv({ HGDC_API: API, HGDC_TOKEN: `hgdc_mail_${"a".repeat(40)}` })
     const moduleKey = await runCli(["mail", "admin", "approve"], { env })
     assert.equal(moduleKey.code, 3)
     assert.match(moduleKey.stderr, /jeton personnel/)
@@ -212,7 +212,7 @@ describe("gestes de la console", () => {
     forced = { status: 403, body: { title: "Interdit", detail: "Réservé à l'équipe HGDC, par son jeton personnel." } }
     const refused = await run(["mail", "admin", "approve"])
     assert.equal(refused.code, 3)
-    assert.match(refused.stderr, /basalte login/)
+    assert.match(refused.stderr, /hgdc login/)
   })
 
   it("une clé de lecture refusée (403) : le remède dit la clé qu'il faut", async () => {

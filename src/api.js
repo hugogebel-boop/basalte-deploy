@@ -1,4 +1,4 @@
-// Client HTTP des API par clé de Basalte (`createHttp`), et celui de l'API de build de Déploiements
+// Client HTTP des API par clé de l'Espace HGDC (`createHttp`), et celui de l'API de build de Déploiements
 // (`/api/v1/host/projects/:project/…`) qui s'en sert. Chaque appel a un délai ; un appel sans effet de bord (ou rejouable sans risque) est réessayé un nombre borné de fois.
 
 import { BasalteError, EXIT } from "./errors.js"
@@ -21,7 +21,7 @@ function exitOf(status, retryAfter) {
     return {
       exit: EXIT.auth,
       remedy:
-        "Vérifie la clé et ses portées : BASALTE_TOKEN (BASALTE_MAIL_TOKEN, BASALTE_STATUS_TOKEN, BASALTE_ANALYTICS_TOKEN, BASALTE_DOCS_TOKEN pour mail, status, analytics et docs), ou reconnecte-toi : `basalte login`.",
+        "Vérifie la clé et ses portées : HGDC_TOKEN (HGDC_MAIL_TOKEN, HGDC_STATUS_TOKEN, HGDC_ANALYTICS_TOKEN, HGDC_DOCS_TOKEN pour mail, status, analytics et docs), ou reconnecte-toi : `hgdc login`.",
     }
   if (status === 404)
     return {
@@ -217,7 +217,7 @@ export function createClient(options) {
       call(`/builds/${encodeURIComponent(build)}/logs`, { method: "POST", json: { lines }, retry: "refused" }),
     /** @param {string} build @param {{ message?: string, canceled?: boolean }} body */
     failBuild: (build, body) => call(`/builds/${encodeURIComponent(build)}/fail`, { method: "POST", json: body }),
-    // Gestion du projet (`basalte deployments`, `env`, `logs`). Un retour arrière ou un retrait rejoué après une
+    // Gestion du projet (`hgdc deployments`, `env`, `logs`). Un retour arrière ou un retrait rejoué après une
     // panne ferait un second changement : seul un 429 se rejoue. Poser une variable ou promouvoir donne le même état.
     /** @param {Record<string, string | undefined>} query */
     deployments: (query) => call("/deployments", { query }),

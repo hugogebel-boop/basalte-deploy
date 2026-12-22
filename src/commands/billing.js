@@ -55,7 +55,7 @@ export class InvoicesListCommand extends OrgCommand {
       effect: "read",
       summary: "Liste les factures publiées, les plus récentes d'abord : numéro, état, montant, échéance (GET /api/v1/org/billing/invoices).",
       options: paging("cursor"),
-      examples: ["basalte billing invoices list", "basalte billing invoices list --json"],
+      examples: ["hgdc billing invoices list", "hgdc billing invoices list --json"],
     })
   }
 
@@ -80,8 +80,8 @@ export class InvoicesGetCommand extends OrgCommand {
       name: "billing invoices get",
       effect: "read",
       summary: "Montre une facture : numéro, état, montant, échéance, lignes et acomptes (GET /api/v1/org/billing/invoices/{id}).",
-      args: idArg("identifiant de la facture (`basalte billing invoices list`)"),
-      examples: ["basalte billing invoices get <id>", "basalte billing invoices get <id> --json"],
+      args: idArg("identifiant de la facture (`hgdc billing invoices list`)"),
+      examples: ["hgdc billing invoices get <id>", "hgdc billing invoices get <id> --json"],
     })
   }
 
@@ -109,7 +109,7 @@ export class InvoicesGetCommand extends OrgCommand {
         ["Période", i.period],
         ["Abonnement", i.scheduleId],
         ["Note", i.note],
-        ["PDF", i.hasPdf ? `basalte billing invoices download ${i.id}` : "en préparation"],
+        ["PDF", i.hasPdf ? `hgdc billing invoices download ${i.id}` : "en préparation"],
       ],
       lines,
     )
@@ -123,9 +123,9 @@ export class InvoicesDownloadCommand extends OrgCommand {
       name: "billing invoices download",
       effect: "read",
       summary: "Télécharge le PDF d'une facture et écrit le chemin du fichier (GET /api/v1/org/billing/invoices/{id}/pdf).",
-      args: idArg("identifiant de la facture (`basalte billing invoices list`)"),
+      args: idArg("identifiant de la facture (`hgdc billing invoices list`)"),
       options: downloadOptions("le nom donné par l'API, tiré du numéro de la facture"),
-      examples: ["basalte billing invoices download <id>", "basalte billing invoices download <id> -o facture.pdf", "basalte billing invoices download <id> -o - > facture.pdf"],
+      examples: ["hgdc billing invoices download <id>", "hgdc billing invoices download <id> -o facture.pdf", "hgdc billing invoices download <id> -o - > facture.pdf"],
     })
   }
 
@@ -146,7 +146,7 @@ export class ContractsListCommand extends OrgCommand {
       effect: "read",
       summary: "Liste les contrats : titre, état, signataire, dates (GET /api/v1/org/billing/contracts).",
       options: paging("cursor"),
-      examples: ["basalte billing contracts list", "basalte billing contracts list --json"],
+      examples: ["hgdc billing contracts list", "hgdc billing contracts list --json"],
     })
   }
 
@@ -165,8 +165,8 @@ export class ContractsGetCommand extends OrgCommand {
       name: "billing contracts get",
       effect: "read",
       summary: "Montre un contrat, ses empreintes SHA-256 et l'historique de sa signature (GET /api/v1/org/billing/contracts/{id}).",
-      args: idArg("identifiant du contrat (`basalte billing contracts list`)"),
-      examples: ["basalte billing contracts get <id>", "basalte billing contracts get <id> --json"],
+      args: idArg("identifiant du contrat (`hgdc billing contracts list`)"),
+      examples: ["hgdc billing contracts get <id>", "hgdc billing contracts get <id> --json"],
     })
   }
 
@@ -200,12 +200,12 @@ export class ContractsDownloadCommand extends OrgCommand {
       name: "billing contracts download",
       effect: "read",
       summary: "Télécharge l'original d'un contrat, ou avec --signed sa copie signée, et écrit le chemin du fichier (GET /api/v1/org/billing/contracts/{id}/pdf).",
-      args: idArg("identifiant du contrat (`basalte billing contracts list`)"),
+      args: idArg("identifiant du contrat (`hgdc billing contracts list`)"),
       options: {
         signed: { type: "boolean", description: "la copie signée plutôt que l'original" },
         ...downloadOptions("le nom donné par l'API, tiré du titre du contrat"),
       },
-      examples: ["basalte billing contracts download <id>", "basalte billing contracts download <id> --signed -o contrat-signe.pdf"],
+      examples: ["hgdc billing contracts download <id>", "hgdc billing contracts download <id> --signed -o contrat-signe.pdf"],
     })
   }
 
@@ -223,7 +223,7 @@ export class ContractsDownloadCommand extends OrgCommand {
       // La copie signée n'existe qu'une fois le contrat signé : l'API répond 404 avant.
       if (signed && error instanceof ApiError && error.status === 404) {
         error.message = "Pas de copie signée : le contrat n'est pas encore signé (ou l'identifiant est inconnu)."
-        error.remedy = `L'original se télécharge sans --signed. L'état du contrat : \`basalte billing contracts get ${id}\`.`
+        error.remedy = `L'original se télécharge sans --signed. L'état du contrat : \`hgdc billing contracts get ${id}\`.`
       }
       throw error
     }
@@ -239,7 +239,7 @@ export class FilesListCommand extends OrgCommand {
       effect: "read",
       summary: "Liste les fichiers de l'onglet Fichiers : nom, taille, type, date, qui l'a déposé (GET /api/v1/org/billing/files).",
       options: paging("cursor"),
-      examples: ["basalte billing files list", "basalte billing files list --json"],
+      examples: ["hgdc billing files list", "hgdc billing files list --json"],
     })
   }
 
@@ -258,9 +258,9 @@ export class FilesDownloadCommand extends OrgCommand {
       name: "billing files download",
       effect: "read",
       summary: "Télécharge un fichier de l'onglet Fichiers et écrit le chemin du fichier (GET /api/v1/org/billing/files/{id}/content).",
-      args: idArg("identifiant du fichier (`basalte billing files list`)"),
+      args: idArg("identifiant du fichier (`hgdc billing files list`)"),
       options: downloadOptions("le nom du fichier déposé"),
-      examples: ["basalte billing files download <id>", "basalte billing files download <id> -o offre.pdf --force"],
+      examples: ["hgdc billing files download <id>", "hgdc billing files download <id> -o offre.pdf --force"],
     })
   }
 
@@ -280,7 +280,7 @@ export class ProfileCommand extends OrgCommand {
       name: "billing profile",
       effect: "read",
       summary: "Montre le profil de facturation : adresse, e-mail, contact, IDE (GET /api/v1/org/billing/profile).",
-      examples: ["basalte billing profile", "basalte billing profile --json"],
+      examples: ["hgdc billing profile", "hgdc billing profile --json"],
     })
   }
 
@@ -314,7 +314,7 @@ export class SchedulesCommand extends OrgCommand {
       name: "billing schedules",
       effect: "read",
       summary: "Liste les abonnements : objet, rythme, montant, état, prochaine facture (GET /api/v1/org/billing/schedules).",
-      examples: ["basalte billing schedules", "basalte billing schedules --json"],
+      examples: ["hgdc billing schedules", "hgdc billing schedules --json"],
     })
   }
 

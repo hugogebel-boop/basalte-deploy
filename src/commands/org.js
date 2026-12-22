@@ -22,7 +22,7 @@ export class OrgShowCommand extends OrgCommand {
       name: "org show",
       effect: "read",
       summary: "Montre l'organisation de la clé : nom, slug, IDE, membres et projets (GET /api/v1/org).",
-      examples: ["basalte org show", "basalte org show --json"],
+      examples: ["hgdc org show", "hgdc org show --json"],
     })
   }
 
@@ -48,7 +48,7 @@ export class OrgMembersCommand extends OrgCommand {
       name: "org members",
       effect: "read",
       summary: "Liste les membres de l'organisation : nom, adresse e-mail, rôle (GET /api/v1/org/members).",
-      examples: ["basalte org members", "basalte org members --json"],
+      examples: ["hgdc org members", "hgdc org members --json"],
     })
   }
 
@@ -67,7 +67,7 @@ export class OrgProjectsCommand extends OrgCommand {
       name: "org projects",
       effect: "read",
       summary: "Liste les projets de l'organisation et les modules de chacun (GET /api/v1/org/projects).",
-      examples: ["basalte org projects", "basalte org projects --json"],
+      examples: ["hgdc org projects", "hgdc org projects --json"],
     })
   }
 
@@ -86,7 +86,7 @@ export class OrgActivityCommand extends OrgCommand {
       effect: "read",
       summary: "Liste le journal de l'organisation, le plus récent d'abord : date, auteur, geste, cible (GET /api/v1/org/activity).",
       options: paging("cursor"),
-      examples: ["basalte org activity", "basalte org activity --limit 50 --json"],
+      examples: ["hgdc org activity", "hgdc org activity --limit 50 --json"],
     })
   }
 

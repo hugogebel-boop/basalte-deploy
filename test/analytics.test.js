@@ -76,10 +76,10 @@ commandCases([
   },
 ])
 
-/** Une fausse API et l'environnement qui y mène, la clé dans BASALTE_ANALYTICS_TOKEN. @param {Parameters<typeof api>[0]} [options] */
+/** Une fausse API et l'environnement qui y mène, la clé dans HGDC_ANALYTICS_TOKEN. @param {Parameters<typeof api>[0]} [options] */
 async function analyticsSetup(options) {
   const server = await api(options)
-  return { server, env: await cleanEnv({ BASALTE_ANALYTICS_TOKEN: KEY, BASALTE_TOKEN: "hgdc_host_autre", BASALTE_API: server.api }) }
+  return { server, env: await cleanEnv({ HGDC_ANALYTICS_TOKEN: KEY, HGDC_TOKEN: "hgdc_host_autre", HGDC_API: server.api }) }
 }
 
 describe("analytics report", () => {
@@ -152,7 +152,7 @@ describe("analytics export", () => {
 })
 
 describe("clés et refus de Statistiques", () => {
-  it("BASALTE_ANALYTICS_TOKEN passe avant BASALTE_TOKEN", async () => {
+  it("HGDC_ANALYTICS_TOKEN passe avant HGDC_TOKEN", async () => {
     const { server, env } = await analyticsSetup()
     assert.equal((await runCli(["analytics", "sites", "list"], { env })).code, 0)
     assert.equal(server.calls[0]?.auth, `Bearer ${KEY}`)
@@ -164,7 +164,7 @@ describe("clés et refus de Statistiques", () => {
     for (const args of [["sites", "add", "x.ch"], ["sites", "retry", "site_1"], ["sites", "update", "site_1", "--name", "X"]]) {
       const out = await runCli(["analytics", ...args, "--json"], { env })
       assert.equal(out.code, 3, args.join(" "))
-      assert.match(onlyJson(out.stdout).error.remedy, /clé de Statistiques « Lecture et écriture » .*BASALTE_ANALYTICS_TOKEN/)
+      assert.match(onlyJson(out.stdout).error.remedy, /clé de Statistiques « Lecture et écriture » .*HGDC_ANALYTICS_TOKEN/)
     }
   })
 

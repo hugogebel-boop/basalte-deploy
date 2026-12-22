@@ -28,7 +28,7 @@ class SheetGetCommand extends TicketsCommand {
       effect: "read",
       summary: "Montre la fiche d'un projet suivi en Markdown : son histoire, ses repères, ses images. Équipe HGDC seulement (GET /api/v1/org/tickets/boards/{projet}/sheet).",
       args: BOARD_ARG,
-      examples: ["basalte tickets sheet get basalte", "basalte tickets sheet get basalte --json"],
+      examples: ["hgdc tickets sheet get kfi", "hgdc tickets sheet get kfi --json"],
     })
   }
 
@@ -60,7 +60,7 @@ class SheetUpdateCommand extends TicketsCommand {
         "not-citable": { type: "boolean", description: "ne pas nommer le client en public" },
         "from-file": FROM_FILE,
       },
-      examples: ["basalte tickets sheet update kfi --pitch \"Le site du groupe, en quatre langues.\" --year 2026 --citable", "basalte tickets sheet update kfi --from-file fiche.json"],
+      examples: ["hgdc tickets sheet update kfi --pitch \"Le site du groupe, en quatre langues.\" --year 2026 --citable", "hgdc tickets sheet update kfi --from-file fiche.json"],
     })
   }
 

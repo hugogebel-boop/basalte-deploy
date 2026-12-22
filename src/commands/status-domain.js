@@ -49,7 +49,7 @@ async function readDomain(http, page) {
   if (view.domain) return { view, domain: view.domain }
   throw new BasalteError("not_found", `La page ${page} n'a pas de domaine propre.`, {
     exit: EXIT.notFound,
-    remedy: `Pose-le : \`basalte status pages domain set ${page} <nom>\`.`,
+    remedy: `Pose-le : \`hgdc status pages domain set ${page} <nom>\`.`,
   })
 }
 
@@ -78,7 +78,7 @@ export class PageDomainGetCommand extends ApiCommand {
       effect: "read",
       summary: "Montre le domaine propre d'une page : état, erreur, enregistrements DNS et leur état (GET /api/v1/status/pages/{page}/domain).",
       args: ARGS,
-      examples: ["basalte status pages domain get <page>", "basalte status pages domain get <page> --json"],
+      examples: ["hgdc status pages domain get <page>", "hgdc status pages domain get <page> --json"],
     })
   }
 
@@ -91,8 +91,8 @@ export class PageDomainGetCommand extends ApiCommand {
       if (!ctx.output.json)
         ctx.output.info(
           view.available
-            ? `Aucun domaine propre sur cette page. Pose-le : \`basalte status pages domain set ${page} <nom>\`.`
-            : "Les domaines propres ne sont pas encore ouverts sur ce déploiement de Basalte.",
+            ? `Aucun domaine propre sur cette page. Pose-le : \`hgdc status pages domain set ${page} <nom>\`.`
+            : "Les domaines propres ne sont pas encore ouverts sur ce déploiement de l'Espace HGDC.",
         )
       ctx.output.result(view)
     }
@@ -108,7 +108,7 @@ export class PageDomainSetCommand extends ApiCommand {
       summary:
         "Pose un domaine propre sur une page et écrit les enregistrements DNS à créer chez ton fournisseur (PUT /api/v1/status/pages/{page}/domain, puis GET).",
       args: [...ARGS, { name: "nom", description: "sous-domaine de ton entreprise, par exemple status.exemple.ch" }],
-      examples: ["basalte status pages domain set <page> status.exemple.ch", "basalte status pages domain set <page> status.exemple.ch --json"],
+      examples: ["hgdc status pages domain set <page> status.exemple.ch", "hgdc status pages domain set <page> status.exemple.ch --json"],
     })
   }
 
@@ -123,7 +123,7 @@ export class PageDomainSetCommand extends ApiCommand {
     if (output.json) output.result({ ...done, ...view })
     else {
       output.stdout.write(`${recordsTable(domain.records).join("\n")}\n`)
-      output.info(`Crée ces enregistrements chez ton fournisseur DNS, puis lance \`basalte status pages domain verify ${page} --wait\`.`)
+      output.info(`Crée ces enregistrements chez ton fournisseur DNS, puis lance \`hgdc status pages domain verify ${page} --wait\`.`)
     }
     return EXIT.ok
   }
@@ -138,7 +138,7 @@ export class PageDomainVerifyCommand extends ApiCommand {
         "Lance la vérification DNS du domaine d'une page, puis montre l'état de chaque enregistrement (POST /api/v1/status/pages/{page}/domain/verify, puis GET). Code 0 si le domaine est vérifié, 1 sinon.",
       args: ARGS,
       options: waitOptions("qu'il soit vérifié", WAIT),
-      examples: ["basalte status pages domain verify <page>", "basalte status pages domain verify <page> --wait --timeout 1800"],
+      examples: ["hgdc status pages domain verify <page>", "hgdc status pages domain verify <page> --wait --timeout 1800"],
     })
   }
 
@@ -161,7 +161,7 @@ export class PageDomainVerifyCommand extends ApiCommand {
         ...plan,
         deadline: plan.deadline(),
         output: ctx.output,
-        remedy: `Vérifie les enregistrements chez ton fournisseur DNS (\`basalte status pages domain get ${page}\`), puis relance \`basalte status pages domain verify ${page} --wait\`.`,
+        remedy: `Vérifie les enregistrements chez ton fournisseur DNS (\`hgdc status pages domain get ${page}\`), puis relance \`hgdc status pages domain verify ${page} --wait\`.`,
       })
       domain = /** @type {PageDomain} */ (view.domain)
     }
@@ -178,7 +178,7 @@ export class PageDomainRemoveCommand extends ApiCommand {
       summary: "Retire le domaine propre d'une page : elle ne répond plus que sur son adresse status.hgdc.ch (DELETE /api/v1/status/pages/{page}/domain).",
       args: ARGS,
       options: { yes: YES },
-      examples: ["basalte status pages domain remove <page>", "basalte status pages domain remove <page> --yes --json"],
+      examples: ["hgdc status pages domain remove <page>", "hgdc status pages domain remove <page> --yes --json"],
     })
   }
 
@@ -215,7 +215,7 @@ export class SubscribersListCommand extends ApiCommand {
         search: { type: "string", description: "début de l'adresse e-mail" },
         ...paging("cursor"),
       },
-      examples: ["basalte status subscribers list <page>", "basalte status subscribers list <page> --status confirmed --limit 100 --json"],
+      examples: ["hgdc status subscribers list <page>", "hgdc status subscribers list <page> --status confirmed --limit 100 --json"],
     })
   }
 
@@ -242,9 +242,9 @@ export class SubscribersRemoveCommand extends ApiCommand {
       name: "status subscribers remove",
       effect: "destructive",
       summary: "Retire un abonné d'une page : il ne reçoit plus ses e-mails (DELETE /api/v1/status/pages/{page}/subscribers/{id}).",
-      args: [...ARGS, { name: "id", description: "identifiant de l'abonné (`basalte status subscribers list <page>`)" }],
+      args: [...ARGS, { name: "id", description: "identifiant de l'abonné (`hgdc status subscribers list <page>`)" }],
       options: { yes: YES },
-      examples: ["basalte status subscribers remove <page> <id>", "basalte status subscribers remove <page> <id> --yes --json"],
+      examples: ["hgdc status subscribers remove <page> <id>", "hgdc status subscribers remove <page> <id> --yes --json"],
     })
   }
 

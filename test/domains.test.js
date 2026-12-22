@@ -22,7 +22,7 @@ commandCases([
 /** Une fausse API et l'environnement qui y mène. @param {Parameters<typeof api>[0]} [options] */
 async function setup(options) {
   const server = await api(options)
-  return { server, env: await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api, BASALTE_PROJECT: "site" }) }
+  return { server, env: await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api, HGDC_PROJECT: "site" }) }
 }
 
 /** Le corps JSON du dernier appel `method path`. @param {Awaited<ReturnType<typeof api>>} server @param {string} method @param {string} path */
@@ -45,7 +45,7 @@ describe("domains add", () => {
     // Les colonnes tombent au même endroit sur chaque ligne du tableau.
     const table = out.stdout.split("\n").slice(0, 5)
     assert.equal(new Set(table.map((line) => line.search(/(TYPE|TXT|A|AAAA|CNAME) /))).size, 1)
-    assert.match(out.stderr, /Crée ces enregistrements chez ton fournisseur DNS, puis lance `basalte domains check exemple\.ch`\./)
+    assert.match(out.stderr, /Crée ces enregistrements chez ton fournisseur DNS, puis lance `hgdc domains check exemple\.ch`\./)
     assert.deepEqual(sent(server, "POST", "/domains"), { hostname: "exemple.ch", withWww: true })
     await runCli(["domains", "add", "ancien.ch", "--redirect-to", "exemple.ch", "--status", "301"], { env })
     assert.deepEqual(sent(server, "POST", "/domains"), { hostname: "ancien.ch", redirectTo: "exemple.ch", redirectStatus: 301 })
@@ -136,7 +136,7 @@ describe("domains : cible, refus, confirmation", () => {
     for (const args of [["add", "exemple.ch"], ["set", "exemple.ch", "--site"], ["remove", "exemple.ch", "--yes"], ["check", "exemple.ch"]]) {
       const out = await runCli(["domains", ...args, "--json"], { env })
       assert.equal(out.code, 3, args.join(" "))
-      assert.match(onlyJson(out.stdout).error.remedy, /clé d'accès complet : `basalte login` puis choisis « Accès complet »/)
+      assert.match(onlyJson(out.stdout).error.remedy, /clé d'accès complet : `hgdc login` puis choisis « Accès complet »/)
     }
     assert.equal((await runCli(["domains", "list"], { env })).code, 0, "une lecture reste permise")
   })

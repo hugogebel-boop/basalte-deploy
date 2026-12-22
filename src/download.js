@@ -9,7 +9,7 @@ import { stringOf } from "./command.js"
 import { usageError } from "./errors.js"
 
 /**
- * Options `-o` et `--force`, hors de `basalte mcp` (elles écrivent sur le poste).
+ * Options `-o` et `--force`, hors de `hgdc mcp` (elles écrivent sur le poste).
  * @param {string} where ce que fait la commande sans `-o`
  * @returns {Record<string, import("./command.js").OptionSpec>}
  */

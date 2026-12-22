@@ -24,7 +24,7 @@ export class TemplatesListCommand extends ApiCommand {
       effect: "read",
       summary: "Liste les modèles d'e-mails (GET /api/v1/mail/templates). Ils s'écrivent par `mail templates create` ou dans la console.",
       options: paging("after"),
-      examples: ["basalte mail templates list", "basalte mail templates list --json"],
+      examples: ["hgdc mail templates list", "hgdc mail templates list --json"],
     })
   }
 
@@ -45,8 +45,8 @@ export class TemplatesGetCommand extends ApiCommand {
       name: "mail templates get",
       effect: "read",
       summary: "Montre un modèle : objet, expéditeur, variables et texte (GET /api/v1/mail/templates/{id}).",
-      args: idArg("identifiant du modèle (`basalte mail templates list`)"),
-      examples: ["basalte mail templates get <id>", "basalte mail templates get <id> --json"],
+      args: idArg("identifiant du modèle (`hgdc mail templates list`)"),
+      examples: ["hgdc mail templates get <id>", "hgdc mail templates get <id> --json"],
     })
   }
 
@@ -79,7 +79,7 @@ export class BroadcastsListCommand extends ApiCommand {
       effect: "read",
       summary: "Liste les campagnes : état, destinataires, objet (GET /api/v1/mail/broadcasts).",
       options: paging("after", { before: true }),
-      examples: ["basalte mail broadcasts list", "basalte mail broadcasts list --json"],
+      examples: ["hgdc mail broadcasts list", "hgdc mail broadcasts list --json"],
     })
   }
 
@@ -95,7 +95,7 @@ export class BroadcastsListCommand extends ApiCommand {
   }
 }
 
-const BROADCAST_ID = idArg("identifiant de la campagne (`basalte mail broadcasts list`)")
+const BROADCAST_ID = idArg("identifiant de la campagne (`hgdc mail broadcasts list`)")
 
 /** @param {(path: string) => Promise<any>} http @param {string} id @returns {Promise<Broadcast>} */
 const readBroadcast = (http, id) => http(`/broadcasts/${encodeURIComponent(id)}`)
@@ -107,7 +107,7 @@ export class BroadcastsGetCommand extends ApiCommand {
       effect: "read",
       summary: "Montre une campagne : état, liste, objet, dates (GET /api/v1/mail/broadcasts/{id}).",
       args: BROADCAST_ID,
-      examples: ["basalte mail broadcasts get <id>", "basalte mail broadcasts get <id> --json"],
+      examples: ["hgdc mail broadcasts get <id>", "hgdc mail broadcasts get <id> --json"],
     })
   }
 
@@ -141,7 +141,7 @@ const BROADCAST_FIELDS = /** @type {import("../api-command.js").Options} */ ({
   html: { type: "string", description: "corps en HTML" },
   "html-file": HTML_FILE,
   text: { type: "string", description: "corps en texte brut" },
-  "list-id": { type: "string", description: "liste des destinataires (`basalte mail lists list`) ; à la mise à jour, \"\" vise tous les contacts abonnés" },
+  "list-id": { type: "string", description: "liste des destinataires (`hgdc mail lists list`) ; à la mise à jour, \"\" vise tous les contacts abonnés" },
 })
 
 /**
@@ -168,10 +168,10 @@ export class BroadcastsCreateCommand extends ApiCommand {
       name: "mail broadcasts create",
       effect: "write",
       summary: "Crée une campagne en brouillon, sans rien envoyer (POST /api/v1/mail/broadcasts), et écrit son identifiant.",
-      options: { ...BROADCAST_FIELDS, "template-id": { type: "string", description: "modèle à reprendre (`basalte mail templates list`)" } },
+      options: { ...BROADCAST_FIELDS, "template-id": { type: "string", description: "modèle à reprendre (`hgdc mail templates list`)" } },
       examples: [
-        'basalte mail broadcasts create --from bonjour@exemple.ch --subject "Nouveautés" --list-id <liste> --html-file lettre.html',
-        "basalte mail broadcasts create --template-id <modèle> --list-id <liste> --json",
+        'hgdc mail broadcasts create --from bonjour@exemple.ch --subject "Nouveautés" --list-id <liste> --html-file lettre.html',
+        "hgdc mail broadcasts create --template-id <modèle> --list-id <liste> --json",
       ],
     })
   }
@@ -193,7 +193,7 @@ export class BroadcastsUpdateCommand extends ApiCommand {
       summary: "Change un brouillon de campagne ; une option absente garde sa valeur (PATCH /api/v1/mail/broadcasts/{id}).",
       args: BROADCAST_ID,
       options: BROADCAST_FIELDS,
-      examples: ['basalte mail broadcasts update <id> --subject "Nouveautés de décembre"', "basalte mail broadcasts update <id> --html-file lettre.html --json"],
+      examples: ['hgdc mail broadcasts update <id> --subject "Nouveautés de décembre"', "hgdc mail broadcasts update <id> --html-file lettre.html --json"],
     })
   }
 
@@ -201,7 +201,7 @@ export class BroadcastsUpdateCommand extends ApiCommand {
   async run(ctx, values) {
     const id = this.need(values, "id")
     const body = broadcastBody(ctx, values)
-    if (!Object.keys(body).length) throw usageError("Rien à changer : donne au moins une option.", `Lance \`basalte ${this.name} --help\`.`)
+    if (!Object.keys(body).length) throw usageError("Rien à changer : donne au moins une option.", `Lance \`hgdc ${this.name} --help\`.`)
     const call = this.http(ctx, values)(`/broadcasts/${encodeURIComponent(id)}`, { method: "PATCH", json: body })
     const b = /** @type {Broadcast} */ (await withKeyRemedy(call, FULL_KEY.mail))
     ctx.output.done(b, `${b.id} mis à jour.`)
@@ -219,7 +219,7 @@ export class BroadcastsDuplicateCommand extends ApiCommand {
       effect: "write",
       summary: "Copie une campagne en un nouveau brouillon (POST /api/v1/mail/broadcasts/{id}/duplicate) et écrit son identifiant.",
       args: BROADCAST_ID,
-      examples: ["basalte mail broadcasts duplicate <id>", "basalte mail broadcasts duplicate <id> --json"],
+      examples: ["hgdc mail broadcasts duplicate <id>", "hgdc mail broadcasts duplicate <id> --json"],
     })
   }
 
@@ -243,7 +243,7 @@ export class BroadcastsTestCommand extends ApiCommand {
         "Envoie un vrai e-mail d'essai d'une campagne, à --to ou, sans elle, à l'adresse de l'auteur de la clé (POST /api/v1/mail/broadcasts/{id}/test). Compte dans le quota du jour.",
       args: BROADCAST_ID,
       options: { to: { type: "string", description: "une seule adresse qui reçoit l'essai ; sans elle, l'auteur de la clé" } },
-      examples: ["basalte mail broadcasts test <id>", "basalte mail broadcasts test <id> --to moi@exemple.ch"],
+      examples: ["hgdc mail broadcasts test <id>", "hgdc mail broadcasts test <id> --to moi@exemple.ch"],
     })
   }
 
@@ -268,7 +268,7 @@ export class BroadcastsSendCommand extends ApiCommand {
       summary: "Lance une campagne, tout de suite ou à --at : elle part vers chaque contact de sa liste (POST /api/v1/mail/broadcasts/{id}/send).",
       args: BROADCAST_ID,
       options: { at: { type: "string", description: "date d'envoi, ISO 8601 (2026-12-01T09:00:00+01:00) ; sans elle, tout de suite" }, yes: YES },
-      examples: ["basalte mail broadcasts send <id>", "basalte mail broadcasts send <id> --at 2026-12-01T09:00:00+01:00 --yes"],
+      examples: ["hgdc mail broadcasts send <id>", "hgdc mail broadcasts send <id> --at 2026-12-01T09:00:00+01:00 --yes"],
     })
   }
 
@@ -308,7 +308,7 @@ export class BroadcastsCancelCommand extends ApiCommand {
       effect: "write",
       summary: "Annule une campagne programmée, avant son départ (POST /api/v1/mail/broadcasts/{id}/cancel).",
       args: BROADCAST_ID,
-      examples: ["basalte mail broadcasts cancel <id>", "basalte mail broadcasts cancel <id> --json"],
+      examples: ["hgdc mail broadcasts cancel <id>", "hgdc mail broadcasts cancel <id> --json"],
     })
   }
 

@@ -1,6 +1,6 @@
-# Publie le paquet `basalte` sur npm à chaque étiquette `v*`, par trusted publishing (OIDC) : aucun jeton npm, ni dans
+# Publie `@hgdc/cli` sur npm à chaque étiquette `v*`, puis le même code sous son ancien nom, `basalte`, par trusted publishing (OIDC) : aucun jeton npm, ni dans
 # un secret ni ailleurs. La provenance est signée par npm (paquet public, dépôt public). Le trusted publisher est
-# configuré sur npmjs.com : dépôt `hugogebel-boop/basalte-deploy`, workflow `release.yml`, sans environnement.
+# configuré sur npmjs.com, pour chacun des deux paquets : dépôt `hugogebel-boop/basalte-deploy`, workflow `release.yml`, sans environnement.
 name: Release
 
 on:
@@ -42,4 +42,14 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm publish --provenance --access public
+      # Relançable : un nom déjà publié à cette version est passé.
+      - name: Publier @hgdc/cli, puis basalte
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          publish() {
+            if npm view "$1@$version" version >/dev/null 2>&1; then echo "$1@$version est déjà sur npm"; return; fi
+            npm publish --provenance --access public
+          }
+          publish @hgdc/cli
+          node scripts/legacy-package.js
+          publish basalte

@@ -1,6 +1,6 @@
 // Compte et clés d'E-mails, en lecture : `GET /api/v1/mail/account` et `GET /api/v1/mail/keys` (contrat :
 // `key.openapi.json` du module). Clé d'E-mails d'accès complet seulement. Aucune route ne crée ni ne révoque une clé :
-// la console, ou `basalte login`.
+// la console, ou `hgdc login`.
 
 import { ApiCommand, FULL_KEY, withKeyRemedy } from "../api-command.js"
 import { EXIT } from "../errors.js"
@@ -44,7 +44,7 @@ export class MailAccountCommand extends ApiCommand {
       name: "mail account",
       effect: "read",
       summary: "Montre le quota et les envois du jour, les pauses, la conservation (GET /api/v1/mail/account).",
-      examples: ["basalte mail account", "basalte mail account --json"],
+      examples: ["hgdc mail account", "hgdc mail account --json"],
     })
   }
 
@@ -72,7 +72,7 @@ export class MailKeysListCommand extends ApiCommand {
       effect: "read",
       summary:
         "Liste les clés d'API d'E-mails de l'organisation : aperçu, accès, nom, domaine d'une clé d'envoi, dernier usage ; « en usage » marque la clé de l'appel (GET /api/v1/mail/keys).",
-      examples: ["basalte mail keys list", "basalte mail keys list --json"],
+      examples: ["hgdc mail keys list", "hgdc mail keys list --json"],
     })
   }
 

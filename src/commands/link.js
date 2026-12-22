@@ -1,5 +1,5 @@
-// `basalte link` et `basalte unlink` : lient le dossier de travail à un projet de Déploiements, pour se passer de
-// --project (`link.js`). Hors de `basalte mcp` : ils écrivent sur le poste.
+// `hgdc link` et `hgdc unlink` : lient le dossier de travail à un projet de Déploiements, pour se passer de
+// --project (`link.js`). Hors de `hgdc mcp` : ils écrivent sur le poste.
 
 import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -8,7 +8,7 @@ import { DEFAULT_API } from "../api.js"
 import { ApiCommand } from "../api-command.js"
 import { Command, stringOf } from "../command.js"
 import { BasalteError, EXIT, usageError } from "../errors.js"
-import { findLinkFile, LINK_DIR, LINK_FILE, normalApi } from "../link.js"
+import { findLinkFile, LEGACY_LINK_FILE, LINK_DIR, LINK_FILE, normalApi } from "../link.js"
 import { ask, canAsk } from "../stdin.js"
 
 /** @typedef {{ id: string, slug: string, name: string }} Project */
@@ -18,9 +18,9 @@ export class LinkCommand extends ApiCommand {
     super("host", {
       name: "link",
       effect: "write",
-      summary: "Lie le dossier à un projet de Déploiements (.basalte/project.json) : plus besoin de --project ici.",
+      summary: "Lie le dossier à un projet de Déploiements (.hgdc/project.json) : plus besoin de --project ici.",
       options: { project: { type: "string", description: "identifiant ou slug du projet (sans : liste et question, dans un terminal)" } },
-      examples: ["basalte link", "basalte link --project mon-site"],
+      examples: ["hgdc link", "hgdc link --project mon-site"],
     })
   }
 
@@ -28,13 +28,13 @@ export class LinkCommand extends ApiCommand {
   async run(ctx, values) {
     const wanted = stringOf(values.project)
     if (!wanted && !canAsk(ctx))
-      throw usageError("Indique le projet : basalte link --project <projet>. Hors terminal, la CLI ne pose pas de question.", "Lance `basalte projects list`.")
+      throw usageError("Indique le projet : hgdc link --project <projet>. Hors terminal, la CLI ne pose pas de question.", "Lance `hgdc projects list`.")
     const page = /** @type {{ data: Project[] }} */ (await this.http(ctx, values)("/projects"))
     if (!page.data.length)
-      throw new BasalteError("not_found", "La clé ne voit aucun projet de Déploiements.", { remedy: "Crée le projet dans la console, ou vérifie la clé : `basalte whoami`.", exit: EXIT.notFound })
+      throw new BasalteError("not_found", "La clé ne voit aucun projet de Déploiements.", { remedy: "Crée le projet dans la console, ou vérifie la clé : `hgdc whoami`.", exit: EXIT.notFound })
     const project = wanted ? page.data.find((p) => p.id === wanted || p.slug === wanted) : await choose(ctx, page.data)
     if (!project)
-      throw new BasalteError("not_found", `Projet introuvable pour cette clé : ${wanted}.`, { remedy: "Lance `basalte projects list`.", exit: EXIT.notFound })
+      throw new BasalteError("not_found", `Projet introuvable pour cette clé : ${wanted}.`, { remedy: "Lance `hgdc projects list`.", exit: EXIT.notFound })
 
     // L'identifiant reste vrai si le slug change ; l'adresse seulement si ce n'est pas celle par défaut.
     const api = normalApi(this.apiOf(ctx, values))
@@ -44,6 +44,8 @@ export class LinkCommand extends ApiCommand {
     const { organization } = this.access(ctx, values)
     const record = { project: project.id, ...(api === DEFAULT_API ? {} : { api }), ...(organization ? { organization } : {}) }
     writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`)
+    // Sinon l'ancien lien reviendrait au premier `hgdc unlink`.
+    rmSync(join(ctx.cwd, LEGACY_LINK_FILE), { force: true })
     const gitignore = ignoreLinkDir(ctx.cwd)
     const note = { added: `${LINK_DIR}/ ajouté à .gitignore.`, present: `.gitignore ignore déjà ${LINK_DIR}/.`, absent: `Pas de .gitignore ici : ajoute ${LINK_DIR}/ à celui du dépôt.` }
     ctx.output.done(
@@ -63,12 +65,12 @@ async function choose(ctx, projects) {
   projects.forEach((p, index) => ctx.output.info(`  ${String(index + 1).padStart(2)}  ${p.slug}  ${p.name}`))
   const answer = await ask(ctx, "Projet à lier (numéro ou slug) : ")
   const project = projects[Number(answer) - 1] ?? projects.find((p) => p.slug === answer || p.id === answer)
-  if (!project) throw usageError(`Choix inconnu : ${answer || "(vide)"}. Rien n'a changé.`, "Relance `basalte link`.")
+  if (!project) throw usageError(`Choix inconnu : ${answer || "(vide)"}. Rien n'a changé.`, "Relance `hgdc link`.")
   return project
 }
 
 /**
- * Ajoute `.basalte/` au `.gitignore` du dossier s'il existe et ne l'ignore pas encore. Jamais de `.gitignore` créé.
+ * Ajoute `.hgdc/` au `.gitignore` du dossier s'il existe et ne l'ignore pas encore. Jamais de `.gitignore` créé.
  * @param {string} dir
  * @returns {"added" | "present" | "absent"}
  */
@@ -76,7 +78,7 @@ function ignoreLinkDir(dir) {
   const file = join(dir, ".gitignore")
   if (!existsSync(file)) return "absent"
   const text = readFileSync(file, "utf8")
-  if (text.split(/\r?\n/).some((line) => /^\/?\.basalte(\/(\*\*?)?)?$/.test(line.trim()))) return "present"
+  if (text.split(/\r?\n/).some((line) => /^\/?\.hgdc(\/(\*\*?)?)?$/.test(line.trim()))) return "present"
   writeFileSync(file, `${text}${text === "" || text.endsWith("\n") ? "" : "\n"}${LINK_DIR}/\n`)
   return "added"
 }
@@ -86,8 +88,8 @@ export class UnlinkCommand extends Command {
     super({
       name: "unlink",
       effect: "write",
-      summary: "Retire le lien du dossier à un projet (le .basalte/project.json le plus proche).",
-      examples: ["basalte unlink"],
+      summary: "Retire le lien du dossier à un projet (le .hgdc/project.json le plus proche).",
+      examples: ["hgdc unlink"],
     })
   }
 

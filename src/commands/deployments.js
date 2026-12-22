@@ -28,7 +28,7 @@ export class DeploymentsListCommand extends ProjectCommand {
         limit: { type: "string", description: "nombre de déploiements par page, de 1 à 100 (défaut : 20)" },
         cursor: { type: "string", description: "curseur de la page suivante, donné par la page précédente" },
       },
-      examples: ["basalte deployments list --project mon-site", "basalte deployments list --project mon-site --target production --json"],
+      examples: ["hgdc deployments list --project mon-site", "hgdc deployments list --project mon-site --target production --json"],
     })
   }
 
@@ -63,7 +63,7 @@ const waitDone = (ctx, client, first, plan) =>
     ...plan,
     deadline: plan.deadline(),
     output: ctx.output,
-    remedy: "Relance avec un --timeout plus long, ou suis le journal : `basalte logs <id> --follow`.",
+    remedy: "Relance avec un --timeout plus long, ou suis le journal : `hgdc logs <id> --follow`.",
   })
 
 export class DeploymentsGetCommand extends ProjectCommand {
@@ -72,9 +72,9 @@ export class DeploymentsGetCommand extends ProjectCommand {
       name: "deployments get",
       effect: "read",
       summary: "Montre un déploiement : état, cible, adresse, branche, commit, date, erreur. Avec --wait, attend la fin du build.",
-      args: [{ name: "id", description: "identifiant du déploiement (`basalte deployments list`)" }],
+      args: [{ name: "id", description: "identifiant du déploiement (`hgdc deployments list`)" }],
       options: waitOptions("qu'il soit prêt ou en échec", WAIT),
-      examples: ["basalte deployments get <id> --project mon-site", "basalte deployments get <id> --wait --timeout 600 --json"],
+      examples: ["hgdc deployments get <id> --project mon-site", "hgdc deployments get <id> --wait --timeout 600 --json"],
     })
   }
 
@@ -116,9 +116,9 @@ export class PromoteCommand extends ProjectCommand {
       name: "deployments promote",
       effect: "destructive",
       summary: "Met un déploiement prêt en production, sans le reconstruire.",
-      args: [{ name: "id", description: "identifiant du déploiement (`basalte deployments list`)" }],
+      args: [{ name: "id", description: "identifiant du déploiement (`hgdc deployments list`)" }],
       options: { yes: YES },
-      examples: ["basalte deployments promote <id> --project mon-site", "basalte deployments promote <id> --project mon-site --yes --json"],
+      examples: ["hgdc deployments promote <id> --project mon-site", "hgdc deployments promote <id> --project mon-site --yes --json"],
     })
   }
 
@@ -140,7 +140,7 @@ export class RollbackCommand extends ProjectCommand {
       effect: "destructive",
       summary: "Remet en production la version de production précédente, ou celle de --to.",
       options: { to: { type: "string", description: "identifiant d'une version de production prête" }, yes: YES },
-      examples: ["basalte deployments rollback --project mon-site", "basalte deployments rollback --project mon-site --to <id> --yes"],
+      examples: ["hgdc deployments rollback --project mon-site", "hgdc deployments rollback --project mon-site --to <id> --yes"],
     })
   }
 
@@ -173,7 +173,7 @@ async function chooseTarget(ctx, client) {
   const answer = await ask(ctx, "Version à remettre (numéro ou identifiant ; Entrée : la précédente) : ")
   if (!answer) return undefined
   const chosen = choices[Number(answer) - 1] ?? choices.find((d) => d.id === answer)
-  if (!chosen) throw usageError(`Choix inconnu : ${answer}. Rien n'a changé.`, "Relance `basalte deployments rollback`.")
+  if (!chosen) throw usageError(`Choix inconnu : ${answer}. Rien n'a changé.`, "Relance `hgdc deployments rollback`.")
   return chosen.id
 }
 
@@ -183,7 +183,7 @@ export class RollbackTargetsCommand extends ProjectCommand {
       name: "deployments rollback-targets",
       effect: "read",
       summary: "Liste les versions de production prêtes vers lesquelles revenir, les dix plus récentes (GET …/rollback-targets).",
-      examples: ["basalte deployments rollback-targets --project mon-site", "basalte deployments rollback-targets --json"],
+      examples: ["hgdc deployments rollback-targets --project mon-site", "hgdc deployments rollback-targets --json"],
     })
   }
 
@@ -195,7 +195,7 @@ export class RollbackTargetsCommand extends ProjectCommand {
   }
 }
 
-const DEPLOYMENT = [{ name: "id", description: "identifiant du déploiement (`basalte deployments list`)" }]
+const DEPLOYMENT = [{ name: "id", description: "identifiant du déploiement (`hgdc deployments list`)" }]
 
 export class CancelCommand extends ProjectCommand {
   constructor() {
@@ -204,7 +204,7 @@ export class CancelCommand extends ProjectCommand {
       effect: "write",
       summary: "Annule un build en file ou en cours (POST …/deployments/{id}/cancel).",
       args: DEPLOYMENT,
-      examples: ["basalte deployments cancel <id> --project mon-site", "basalte deployments cancel <id> --json"],
+      examples: ["hgdc deployments cancel <id> --project mon-site", "hgdc deployments cancel <id> --json"],
     })
   }
 
@@ -226,7 +226,7 @@ export class RedeployCommand extends ProjectCommand {
         "Relance un déploiement : la même branche rebâtie dans GitHub Actions si le projet a un dépôt, sinon les mêmes fichiers republiés. Écrit l'adresse du nouveau déploiement (POST …/deployments/{id}/redeploy).",
       args: DEPLOYMENT,
       options: waitOptions("qu'il soit prêt ou en échec", WAIT),
-      examples: ["basalte deployments redeploy <id> --project mon-site", "basalte deployments redeploy <id> --wait --json"],
+      examples: ["hgdc deployments redeploy <id> --project mon-site", "hgdc deployments redeploy <id> --wait --json"],
     })
   }
 
@@ -241,7 +241,7 @@ export class RedeployCommand extends ProjectCommand {
     const { output } = ctx
     if (!result.deployment) {
       // Le build part dans GitHub Actions : le déploiement n'existe pas encore, rien à attendre ici.
-      output.done(result, "Build lancé dans GitHub Actions. Le nouveau déploiement paraîtra dans `basalte deployments list`.")
+      output.done(result, "Build lancé dans GitHub Actions. Le nouveau déploiement paraîtra dans `hgdc deployments list`.")
       return EXIT.ok
     }
     if (!values.wait) {
@@ -263,7 +263,7 @@ export class DeploymentDeleteCommand extends ProjectCommand {
       summary: "Supprime un déploiement et son adresse, sans retour possible ; la production en ligne et un build en cours sont refusés (DELETE …/deployments/{id}).",
       args: DEPLOYMENT,
       options: { yes: YES },
-      examples: ["basalte deployments delete <id> --project mon-site", "basalte deployments delete <id> --yes --json"],
+      examples: ["hgdc deployments delete <id> --project mon-site", "hgdc deployments delete <id> --yes --json"],
     })
   }
 

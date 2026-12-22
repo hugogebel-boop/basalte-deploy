@@ -1,5 +1,5 @@
 // La personne d'un jeton personnel : `GET /api/v1/me` (route : `convex/device/api.ts` du module `id`). Elle rend la
-// personne, son jeton (masqué) et ses organisations avec son rôle. Sert à `basalte login`, `whoami`, `orgs`, `switch`.
+// personne, son jeton (masqué) et ses organisations avec son rôle. Sert à `hgdc login`, `whoami`, `orgs`, `switch`.
 
 import { createHttp } from "./api.js"
 

@@ -1,4 +1,4 @@
-// Le serveur MCP de `basalte mcp` : JSON-RPC 2.0 en stdio, un message par ligne, écrit à la main (aucune dépendance).
+// Le serveur MCP de `hgdc mcp` : JSON-RPC 2.0 en stdio, un message par ligne, écrit à la main (aucune dépendance).
 // Ses outils sortent du registre : une commande exposée devient un outil, son schéma d'entrée sort de ses options, et
 // l'appel passe par `parse` puis `run` de la commande, en JSON. Aucune logique de commande ici.
 
@@ -10,7 +10,7 @@ import { usageError } from "./errors.js"
 import { Output } from "./output.js"
 
 /*
- * Révisions servies, comme le serveur HTTP de basalte (`internal/core/src/api/mcp.ts`) :
+ * Révisions servies, comme le serveur HTTP de hgdc (`internal/core/src/api/mcp.ts`) :
  * - 2026-07-28 (« moderne ») : pas de poignée de main ; chaque requête porte sa version et les capacités du client dans
  *   `_meta`, `server/discover` décrit le serveur, une version inconnue rend -32022 ;
  * - 2025-11-25 et avant (« anciennes ») : `initialize` négocie la version ; une version inconnue reçoit la plus récente.
@@ -30,9 +30,9 @@ const RPC = { parseError: -32700, invalidRequest: -32600, methodNotFound: -32601
 const MAX_TEXT = 50_000
 
 const INSTRUCTIONS = [
-  "Outils de Basalte (Déploiements, E-mails, Surveillance), un par commande de la CLI basalte ;",
-  "chacun rend le JSON de `basalte <commande> --json`. La clé vient de l'environnement du serveur",
-  "(BASALTE_TOKEN, BASALTE_MAIL_TOKEN, BASALTE_STATUS_TOKEN) ou de `basalte login`, jamais d'un outil.",
+  "Outils de l'Espace HGDC (Déploiements, E-mails, Surveillance), un par commande de la CLI hgdc ;",
+  "chacun rend le JSON de `hgdc <commande> --json`. La clé vient de l'environnement du serveur",
+  "(HGDC_TOKEN, HGDC_MAIL_TOKEN, HGDC_STATUS_TOKEN) ou de `hgdc login`, jamais d'un outil.",
   "Commence par projects_list ou whoami.",
 ].join(" ")
 
@@ -105,7 +105,7 @@ const clip = (/** @type {string} */ text) =>
   text.length <= MAX_TEXT ? text : `[${text.length - MAX_TEXT} caractères du début coupés]\n${text.slice(-MAX_TEXT)}`
 
 /**
- * Lance la commande comme `basalte <commande> --json`, sans entrée standard ni terminal : une confirmation ou une
+ * Lance la commande comme `hgdc <commande> --json`, sans entrée standard ni terminal : une confirmation ou une
  * valeur lue au clavier est refusée. Le JSON écrit devient le texte de l'outil ; `{ ok: false }` donne `isError`.
  * @param {Command} command
  * @param {Record<string, unknown>} input
@@ -159,7 +159,7 @@ export async function handle(line, server) {
       return rpcError(id, RPC.unsupportedVersion, "Version du protocole non prise en charge.", { supported: [...MODERN_VERSIONS, ...LEGACY_VERSIONS], requested })
     if (!isObject(meta[META_CAPABILITIES])) return rpcError(id, RPC.invalidParams, `_meta["${META_CAPABILITIES}"] est requis.`)
   }
-  const serverInfo = { name: "basalte", version: server.version }
+  const serverInfo = { name: "hgdc", version: server.version }
   const result = (/** @type {Record<string, unknown>} */ value) => ({
     jsonrpc: "2.0",
     id,

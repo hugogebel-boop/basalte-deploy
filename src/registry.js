@@ -1,4 +1,4 @@
-// Le registre : la seule liste des commandes. L'aide, `--help --json`, la doc et les outils de `basalte mcp` en sortent,
+// Le registre : la seule liste des commandes. L'aide, `--help --json`, la doc et les outils de `hgdc mcp` en sortent,
 // et le choix d'une commande par son nom se fait ici seulement.
 
 import { readFileSync } from "node:fs"
@@ -361,14 +361,14 @@ export const COMMANDS = [
 ]
 
 /**
- * Les outils de `basalte mcp` : peu, parce que chacun coûte du contexte à chaque requête de l'agent (environ 100 jetons
+ * Les outils de `hgdc mcp` : peu, parce que chacun coûte du contexte à chaque requête de l'agent (environ 100 jetons
  * par outil ; mesure dans le README). Seulement des lectures : aucune écriture n'y entre, un texte que l'agent a lu
  * (un e-mail, une ligne de journal) ne doit rien pouvoir changer. Hors du MCP : `deploy` (envoie un dossier du poste et
- * dure des minutes : l'agent a un terminal pour `npx basalte deploy`), `env set` (la valeur passerait par le modèle),
+ * dure des minutes : l'agent a un terminal pour `npx @hgdc/cli deploy`), `env set` (la valeur passerait par le modèle),
  * toute écriture ou suppression (`promote`, `rollback`, `env remove`, `mail send`, contacts, campagnes, webhooks,
  * moniteurs, incidents ; la CLI les garde, avec `--yes` pour ce qui ne se rattrape pas), `login`, `logout`, `link`,
  * `unlink` (écrivent sur le poste), et les lectures sans besoin d'agent constaté (`mail get`, modèles, listes, pages,
- * maintenances, webhooks). `deployments get` y entre, sans --wait : l'état d'un déploiement après un `npx basalte
+ * maintenances, webhooks). `deployments get` y entre, sans --wait : l'état d'un déploiement après un `npx @hgdc/cli
  * deploy`. Depuis la 0.8.0, quatre lectures de plus, demandées pour suivre l'audience, une campagne, un moniteur et un
  * incident : `mail contacts list`, `mail broadcasts list`, `status monitors get`, `status incidents get`. Depuis la
  * 0.9.0, `domains list` et `domains get` : l'état d'un domaine et les enregistrements DNS qui manquent. Les gestes de la
@@ -571,18 +571,18 @@ function verbsOf(family) {
 }
 
 const KEY_HELP = [
-  "Clé : BASALTE_TOKEN, BASALTE_TOKEN_FILE, ou le fichier écrit par `basalte login`. Jamais en option.",
-  "Les commandes mail, status, analytics et docs lisent d'abord BASALTE_MAIL_TOKEN, BASALTE_STATUS_TOKEN,",
-  "BASALTE_ANALYTICS_TOKEN et BASALTE_DOCS_TOKEN. org et billing essaient chaque clé trouvée (--module : une seule).",
-  "Projet : --project, sinon BASALTE_PROJECT, sinon le .basalte/project.json le plus proche (`basalte link`).",
+  "Clé : HGDC_TOKEN, HGDC_TOKEN_FILE, ou le fichier écrit par `hgdc login`. Jamais en option.",
+  "Les commandes mail, status, analytics et docs lisent d'abord HGDC_MAIL_TOKEN, HGDC_STATUS_TOKEN,",
+  "HGDC_ANALYTICS_TOKEN et HGDC_DOCS_TOKEN. org et billing essaient chaque clé trouvée (--module : une seule).",
+  "Projet : --project, sinon HGDC_PROJECT, sinon le .hgdc/project.json le plus proche (`hgdc link`).",
 ].join("\n")
 
 export function helpText() {
   const width = Math.max(...SECTIONS.flatMap(([, families]) => families.map(([family]) => family.length))) + 2
   return [
-    `basalte ${VERSION} : la CLI de Basalte.`,
+    `hgdc ${VERSION} : la CLI de l'Espace HGDC.`,
     "",
-    "Utilisation : basalte <commande> [options]",
+    "Utilisation : hgdc <commande> [options]",
     "",
     ...SECTIONS.flatMap(([title, families]) => [
       `${title} :`,
@@ -600,12 +600,12 @@ export function helpText() {
     "Codes de sortie :",
     ...EXIT_HELP.map(([code, meaning]) => `  ${code}  ${meaning}`),
     "",
-    "Aide d'une famille : basalte mail contacts --help ; d'une commande : basalte <commande> --help",
+    "Aide d'une famille : hgdc mail contacts --help ; d'une commande : hgdc <commande> --help",
   ].join("\n")
 }
 
 /**
- * Les commandes d'une famille (`basalte mail --help`, `basalte status monitors --help`), ou `undefined` si la ligne
+ * Les commandes d'une famille (`hgdc mail --help`, `hgdc status monitors --help`), ou `undefined` si la ligne
  * nomme une commande ou rien de connu.
  * @param {string[]} argv
  */
@@ -629,17 +629,17 @@ export function familyHelpText(commands) {
     "Commandes :",
     ...commands.map((command) => `  ${`${command.name}${command.usageArgs()}`.padEnd(width)} ${command.summary}`),
     "",
-    "Aide d'une commande : basalte <commande> --help",
+    "Aide d'une commande : hgdc <commande> --help",
   ].join("\n")
 }
 
 /** Tout ce que la CLI accepte, lisible par une machine. */
 export function describeAll() {
   return {
-    name: "basalte",
+    name: "hgdc",
     version: VERSION,
     commands: COMMANDS.map((command) => command.describe()),
     exitCodes: EXIT_HELP.map(([code, meaning]) => ({ code, meaning })),
-    env: ["BASALTE_TOKEN", "BASALTE_TOKEN_FILE", "BASALTE_MAIL_TOKEN", "BASALTE_STATUS_TOKEN", "BASALTE_ANALYTICS_TOKEN", "BASALTE_DOCS_TOKEN", "BASALTE_PROJECT", "BASALTE_API", "BASALTE_BRANCH", "BASALTE_DEBUG", "XDG_CONFIG_HOME", "NO_COLOR"],
+    env: ["HGDC_TOKEN", "HGDC_TOKEN_FILE", "HGDC_MAIL_TOKEN", "HGDC_STATUS_TOKEN", "HGDC_ANALYTICS_TOKEN", "HGDC_DOCS_TOKEN", "HGDC_PROJECT", "HGDC_API", "HGDC_BRANCH", "HGDC_DEBUG", "XDG_CONFIG_HOME", "NO_COLOR"],
   }
 }

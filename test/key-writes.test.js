@@ -63,8 +63,8 @@ beforeEach(() => {
 
 /** Un poste connecté par le jeton personnel d'un compte de l'équipe, organisation par défaut `kfisa`. */
 async function staffEnv() {
-  const env = await cleanEnv({ BASALTE_API: API })
-  const dir = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "basalte")
+  const env = await cleanEnv({ HGDC_API: API })
+  const dir = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "hgdc")
   await mkdir(dir, { recursive: true })
   await writeFile(join(dir, "auth.json"), JSON.stringify({ token: TOKEN, organization: "kfisa" }))
   return env
@@ -135,8 +135,8 @@ describe("clés : créer, équipe HGDC", () => {
     forced = { status: 403, body: { title: "Interdit", detail: "Réservé à l'équipe HGDC, par son jeton personnel." } }
     const refused = await run(["status", "keys", "create", "--name", "X", "--access", "read"])
     assert.equal(refused.code, 3)
-    assert.match(refused.stderr, /basalte login/)
-    const env = await cleanEnv({ BASALTE_API: API, BASALTE_TOKEN: `hgdc_status_${"a".repeat(40)}` })
+    assert.match(refused.stderr, /hgdc login/)
+    const env = await cleanEnv({ HGDC_API: API, HGDC_TOKEN: `hgdc_status_${"a".repeat(40)}` })
     const moduleKey = await runCli(["status", "keys", "create", "--name", "X", "--access", "read"], { env })
     assert.equal(moduleKey.code, 3)
     assert.match(moduleKey.stderr, /jeton personnel/)
@@ -184,6 +184,6 @@ describe("env get, équipe HGDC", () => {
     forced = { status: 403, body: { title: "Interdit", detail: "Réservé à l'équipe HGDC, par son jeton personnel." } }
     const refused = await run(["env", "get", "SITE_URL", "--project", "site", "--target", "production"])
     assert.equal(refused.code, 3)
-    assert.match(refused.stderr, /basalte login/)
+    assert.match(refused.stderr, /hgdc login/)
   })
 })

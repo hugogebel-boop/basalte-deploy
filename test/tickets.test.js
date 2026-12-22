@@ -17,7 +17,7 @@ const BASE = "/api/v1/org/tickets"
 const BOARD = {
   id: "brd_1",
   slug: "basalte",
-  name: "Basalte",
+  name: "Espace HGDC",
   key: "BAS",
   group: "produit",
   state: "actif",
@@ -110,8 +110,8 @@ beforeEach(() => {
 
 /** Un poste connecté par le jeton personnel d'un compte de l'équipe, organisation par défaut `hgdc`. */
 async function staffEnv() {
-  const env = await cleanEnv({ BASALTE_API: API })
-  const dir = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "basalte")
+  const env = await cleanEnv({ HGDC_API: API })
+  const dir = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "hgdc")
   await mkdir(dir, { recursive: true })
   await writeFile(join(dir, "auth.json"), JSON.stringify({ token: TOKEN, organization: "hgdc" }))
   return env
@@ -125,7 +125,7 @@ describe("tickets : projets suivis", () => {
   it("projects list : une ligne par projet ; --json rend l'objet de l'API ; l'organisation dans l'en-tête", async () => {
     const out = await run(["tickets", "projects", "list"])
     assert.equal(out.code, 0, out.stderr)
-    assert.match(out.stdout, /^basalte {2}BAS {2}Basalte {2}produit {2}actif {2}2 ouverts\n$/)
+    assert.match(out.stdout, /^basalte {2}BAS {2}Espace HGDC {2}produit {2}actif {2}2 ouverts\n$/)
     assert.deepEqual([last().method, last().path, last().organization], ["GET", `${BASE}/boards`, "hgdc"])
     const json = await run(["tickets", "projects", "list", "--json", "--org", "kfisa"])
     assert.deepEqual(onlyJson(json.stdout), { ok: true, boards: [BOARD] })
@@ -296,13 +296,13 @@ describe("tickets : accès", () => {
     forced = { status: 403, body: { title: "Interdit", detail: "Réservé à l'équipe HGDC, par son jeton personnel." } }
     const refused = await run(["tickets", "projects", "list"])
     assert.notEqual(refused.code, 0)
-    assert.match(refused.stderr, /Réservé à l'équipe HGDC : connecte-toi avec `basalte login`/)
+    assert.match(refused.stderr, /Réservé à l'équipe HGDC : connecte-toi avec `hgdc login`/)
     forced = { status: 404, body: { title: "Introuvable", detail: "Ce ticket est introuvable." } }
     assert.equal((await run(["tickets", "get", "BAS-99"])).code, 4)
   })
 
   it("une clé de module seule : rien d'envoyé, même pour une lecture (code 3)", async () => {
-    const env = await cleanEnv({ BASALTE_API: API, BASALTE_TOKEN: `hgdc_host_${"c".repeat(38)}` })
+    const env = await cleanEnv({ HGDC_API: API, HGDC_TOKEN: `hgdc_host_${"c".repeat(38)}` })
     const out = await runCli(["tickets", "list", "basalte"], { env })
     assert.equal(out.code, 3)
     assert.match(out.stderr, /Aucun jeton personnel[\s\S]*Réservé à l'équipe HGDC/)

@@ -21,14 +21,14 @@ export class ApiCommand extends Command {
    * @param {ConstructorParameters<typeof Command>[0]} spec
    */
   constructor(product, spec) {
-    const api = { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "BASALTE_API", mcp: false }
+    const api = { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "HGDC_API", mcp: false }
     super({ ...spec, options: { ...spec.options, api: /** @type {import("./command.js").OptionSpec} */ (api), org: ORG } })
     this.product = product
   }
 
   /**
    * La clé et l'adresse, lues après la validation des options : une erreur d'usage passe avant. Déploiements lit
-   * BASALTE_TOKEN, comme `basalte deploy` ; E-mails et Surveillance, leur variable d'abord.
+   * HGDC_TOKEN, comme `hgdc deploy` ; E-mails et Surveillance, leur variable d'abord.
    * @param {import("./command.js").Context} ctx
    * @param {import("./command.js").Values} values
    */
@@ -39,7 +39,7 @@ export class ApiCommand extends Command {
 
   /** L'adresse de l'API. @param {import("./command.js").Context} ctx @param {import("./command.js").Values} values */
   apiOf(ctx, values) {
-    return stringOf(values.api) ?? ctx.env.BASALTE_API ?? DEFAULT_API
+    return stringOf(values.api) ?? ctx.env.HGDC_API ?? DEFAULT_API
   }
 
   /**
@@ -61,9 +61,9 @@ export class ApiCommand extends Command {
 /** Option `--org` de toute commande de l'API : l'organisation d'un jeton personnel. */
 const ORG = /** @type {import("./command.js").OptionSpec} */ ({
   type: "string",
-  description: "organisation (slug ou identifiant) d'un jeton personnel ; défaut : BASALTE_ORG, le lien du dossier, puis `basalte switch`",
-  env: "BASALTE_ORG",
-  // Absente des outils de `basalte mcp` : l'agent prend BASALTE_ORG ou l'organisation par défaut (`basalte switch`).
+  description: "organisation (slug ou identifiant) d'un jeton personnel ; défaut : HGDC_ORG, le lien du dossier, puis `hgdc switch`",
+  env: "HGDC_ORG",
+  // Absente des outils de `hgdc mcp` : l'agent prend HGDC_ORG ou l'organisation par défaut (`hgdc switch`).
   mcp: false,
 })
 
@@ -97,8 +97,8 @@ const MODULE = /** @type {import("./command.js").OptionSpec} */ ({
 
 /** Ce que demande un refus 403 de chaque clé, pour `org` et pour `billing`. */
 const SCOPE_REMEDY = {
-  org: "Aucune de tes clés ne peut lire l'organisation. Reconnecte-toi avec `basalte login`, choisis l'accès complet et coche « Lire l'organisation ».",
-  billing: "Aucune de tes clés ne peut lire la facturation. Reconnecte-toi avec `basalte login`, choisis l'accès complet et coche « Lire la facturation ».",
+  org: "Aucune de tes clés ne peut lire l'organisation. Reconnecte-toi avec `hgdc login`, choisis l'accès complet et coche « Lire l'organisation ».",
+  billing: "Aucune de tes clés ne peut lire la facturation. Reconnecte-toi avec `hgdc login`, choisis l'accès complet et coche « Lire la facturation ».",
 }
 
 /**
@@ -168,7 +168,7 @@ export class OrgCommand extends ApiCommand {
 
 /**
  * Les clés à essayer pour l'organisation : celle de `--module` seule (avec le repli de `findToken` sur
- * BASALTE_TOKEN), sinon toutes celles de `keysByModule`. Aucune : code 3.
+ * HGDC_TOKEN), sinon toutes celles de `keysByModule`. Aucune : code 3.
  * @param {NodeJS.ProcessEnv} env
  * @param {string} [module]
  * @returns {{ module: string, token: string }[]}
@@ -180,7 +180,7 @@ export function orgKeys(env, module) {
   const keys = keysByModule(env)
   if (keys.length) return keys
   throw new BasalteError("auth_missing", "Aucune clé trouvée.", {
-    remedy: `Pose une clé dans ${Object.keys(KEY_MODULES).map(tokenVariable).join(", ")}, ou connecte-toi : \`basalte login\`.`,
+    remedy: `Pose une clé dans ${Object.keys(KEY_MODULES).map(tokenVariable).join(", ")}, ou connecte-toi : \`hgdc login\`.`,
     exit: EXIT.auth,
   })
 }
@@ -235,9 +235,9 @@ export class DeleteCommand extends ApiCommand {
       name: spec.name,
       effect: "destructive",
       summary: `Supprime ${spec.what}, sans retour possible (DELETE /api/v1/${product}${spec.path}/{id}).`,
-      args: idArg(`identifiant (\`basalte ${spec.list}\`)`),
+      args: idArg(`identifiant (\`hgdc ${spec.list}\`)`),
       options: { yes: YES },
-      examples: [`basalte ${spec.name} <id>`, `basalte ${spec.name} <id> --yes --json`],
+      examples: [`hgdc ${spec.name} <id>`, `hgdc ${spec.name} <id> --yes --json`],
     })
     this.path = spec.path
     this.what = spec.what
@@ -258,18 +258,18 @@ export class DeleteCommand extends ApiCommand {
 }
 
 /**
- * Ce qu'une clé ne peut pas faire, et la clé qu'il faut. Déploiements : la clé d'un dépôt (celle que Basalte pose dans
+ * Ce qu'une clé ne peut pas faire, et la clé qu'il faut. Déploiements : la clé d'un dépôt (celle que l'Espace HGDC pose dans
  * GitHub) et une clé « Déployer » reçoivent 403 sur ces gestes. E-mails : une clé d'envoi reçoit 403 hors de l'envoi.
  * Surveillance : une clé « Lecture » reçoit 403 sur toute écriture, et sur le domaine, les abonnés et les clés.
  */
 export const FULL_KEY = {
-  full: "Il faut une clé d'accès complet : `basalte login` puis choisis « Accès complet ». Une clé de dépôt ou une clé « Déployer » ne fait pas ce geste.",
-  deploy: "Il faut une clé « Déployer » ou d'accès complet : `basalte login`. La clé d'un dépôt ne fait pas ce geste.",
-  mail: "Il faut une clé d'E-mails d'accès complet : `basalte login` puis choisis « Accès complet », ou pose-la dans BASALTE_MAIL_TOKEN. Une clé d'envoi ne fait pas ce geste.",
-  status: "Il faut une clé de Surveillance « Écriture » : `basalte login` puis choisis « Écriture », ou pose-la dans BASALTE_STATUS_TOKEN. Une clé « Lecture » ne fait pas ce geste.",
+  full: "Il faut une clé d'accès complet : `hgdc login` puis choisis « Accès complet ». Une clé de dépôt ou une clé « Déployer » ne fait pas ce geste.",
+  deploy: "Il faut une clé « Déployer » ou d'accès complet : `hgdc login`. La clé d'un dépôt ne fait pas ce geste.",
+  mail: "Il faut une clé d'E-mails d'accès complet : `hgdc login` puis choisis « Accès complet », ou pose-la dans HGDC_MAIL_TOKEN. Une clé d'envoi ne fait pas ce geste.",
+  status: "Il faut une clé de Surveillance « Écriture » : `hgdc login` puis choisis « Écriture », ou pose-la dans HGDC_STATUS_TOKEN. Une clé « Lecture » ne fait pas ce geste.",
   analytics:
-    "Il faut une clé de Statistiques « Lecture et écriture » : `basalte login --module analytics` puis choisis « Lecture et écriture », ou pose-la dans BASALTE_ANALYTICS_TOKEN. Une clé « Lecture » ne fait pas ce geste.",
-  docs: "Il faut une clé de Documentation « Lecture et écriture » (« Synchroniser » suffit pour sync et la mise en route) : `basalte login --module docs`, ou pose-la dans BASALTE_DOCS_TOKEN. Une clé « Lecture » ne fait pas ce geste.",
+    "Il faut une clé de Statistiques « Lecture et écriture » : `hgdc login --module analytics` puis choisis « Lecture et écriture », ou pose-la dans HGDC_ANALYTICS_TOKEN. Une clé « Lecture » ne fait pas ce geste.",
+  docs: "Il faut une clé de Documentation « Lecture et écriture » (« Synchroniser » suffit pour sync et la mise en route) : `hgdc login --module docs`, ou pose-la dans HGDC_DOCS_TOKEN. Une clé « Lecture » ne fait pas ce geste.",
 }
 
 /**
@@ -291,7 +291,7 @@ export async function typedConfirmation(ctx, values, spec) {
   const { expected, warning } = await spec.read()
   ctx.output.info(warning)
   const answer = await ask(ctx, `Tape ${spec.label} pour confirmer (${expected}) : `)
-  if (answer !== expected) throw usageError(`${spec.mismatch} : rien n'a changé.`, `Relance \`basalte ${spec.command}\`.`)
+  if (answer !== expected) throw usageError(`${spec.mismatch} : rien n'a changé.`, `Relance \`hgdc ${spec.command}\`.`)
   return answer
 }
 
@@ -319,8 +319,8 @@ export async function withKeyRemedy(call, remedy = FULL_KEY.full) {
 
 const PROJECT = /** @type {import("./command.js").OptionSpec} */ ({
   type: "string",
-  description: "identifiant ou slug du projet, à défaut celui de `basalte link`",
-  env: "BASALTE_PROJECT",
+  description: "identifiant ou slug du projet, à défaut celui de `hgdc link`",
+  env: "HGDC_PROJECT",
 })
 
 export class ProjectCommand extends ApiCommand {

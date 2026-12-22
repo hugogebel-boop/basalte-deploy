@@ -20,7 +20,7 @@ import { choiceOf, pathOf } from "./tickets.js"
 
 const STATUS = /** @type {Record<string, string>} */ ({ client: "client", prospect: "prospect", ancien: "ancien client" })
 const FORM = /** @type {Record<string, string>} */ ({ tu: "tu", vous: "vous" })
-const ID_ARG = [{ name: "id", description: "identifiant du contact (`basalte contacts list`)" }]
+const ID_ARG = [{ name: "id", description: "identifiant du contact (`hgdc contacts list`)" }]
 
 class ContactsCommand extends StaffWriteCommand {
   /** @param {ConstructorParameters<typeof StaffWriteCommand>[0]} spec */
@@ -85,7 +85,7 @@ class ContactsListCommand extends ContactsCommand {
         project: { type: "string", description: "n'en garde que les contacts de ce projet suivi (slug)" },
         due: { type: "boolean", description: "n'en garde que les relances dues" },
       },
-      examples: ["basalte contacts list --org hgdc", "basalte contacts list --tag \"Vœux 2026\" --json", "basalte contacts list --due"],
+      examples: ["hgdc contacts list --org hgdc", "hgdc contacts list --tag \"Vœux 2026\" --json", "hgdc contacts list --due"],
     })
   }
 
@@ -127,14 +127,14 @@ class ContactsCreateCommand extends ContactsCommand {
       name: "contacts create",
       summary: "Ajoute un contact et écrit son identifiant. Équipe HGDC seulement (POST /api/v1/org/contacts).",
       options: OPTIONS,
-      examples: ["basalte contacts create --name \"Anne Exemple\" --company \"Exemple SA\" --email anne@exemple.ch --project site-exemple --tag \"Vœux 2026\""],
+      examples: ["hgdc contacts create --name \"Anne Exemple\" --company \"Exemple SA\" --email anne@exemple.ch --project site-exemple --tag \"Vœux 2026\""],
     })
   }
 
   /** @param {Context} ctx @param {Values} values */
   async run(ctx, values) {
     const body = /** @type {Record<string, unknown>} */ (contactBody(ctx, values))
-    if (body.name === undefined) throw usageError("Option manquante : --name.", `Lance \`basalte ${this.name} --help\`.`)
+    if (body.name === undefined) throw usageError("Option manquante : --name.", `Lance \`hgdc ${this.name} --help\`.`)
     const created = /** @type {{ id: string }} */ (await this.http(ctx, values)("", { method: "POST", json: body }))
     ctx.output.result(created, created.id)
     return 0
@@ -148,7 +148,7 @@ class ContactsUpdateCommand extends ContactsCommand {
       summary: "Change un contact ; une option absente garde sa valeur, un texte vide (\"\") vide le champ. Équipe HGDC seulement (PATCH /api/v1/org/contacts/{id}).",
       args: ID_ARG,
       options: OPTIONS,
-      examples: ["basalte contacts update <id> --next \"Envoyer le devis\" --follow-up 2027-01-10", "basalte contacts update <id> --follow-up \"\""],
+      examples: ["hgdc contacts update <id> --next \"Envoyer le devis\" --follow-up 2027-01-10", "hgdc contacts update <id> --follow-up \"\""],
     })
   }
 
@@ -170,7 +170,7 @@ class ContactsDeleteCommand extends ContactsCommand {
       summary: "Supprime un contact. Équipe HGDC seulement (DELETE /api/v1/org/contacts/{id}).",
       args: ID_ARG,
       options: { yes: YES },
-      examples: ["basalte contacts delete <id> --yes"],
+      examples: ["hgdc contacts delete <id> --yes"],
     })
   }
 

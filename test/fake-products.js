@@ -215,7 +215,7 @@ const ROUTES = {
   "POST /api/v1/status/incidents/inc_1/take-over": () => ok({ id: "inc_1", message: "Incident pris en main : il n'avance plus seul." }),
   "POST /api/v1/status/incidents/inc_1/merge": () => ok({ id: "inc_1", message: "Incidents fusionnés." }),
   "DELETE /api/v1/status/incidents/inc_1": () => ok({ id: "inc_1", message: "Incident supprimé avec sa chronologie." }),
-  "GET /api/v1/status/keys": () => ok({ data: [{ id: "key_1", name: "CLI basalte", preview: "test-…-key", scopes: ["status.write"], status: "active", created_at: "2026-11-01T10:00:00.000Z", created_by: "Anne", expires_at: null, last_used_at: "2026-11-30T10:00:00.000Z" }] }),
+  "GET /api/v1/status/keys": () => ok({ data: [{ id: "key_1", name: "CLI hgdc", preview: "test-…-key", scopes: ["status.write"], status: "active", created_at: "2026-11-01T10:00:00.000Z", created_by: "Anne", expires_at: null, last_used_at: "2026-11-30T10:00:00.000Z" }] }),
   "GET /api/v1/host/projects": () => ok({ data: [{ id: "prj_1", name: "Site", slug: "site", productionDeploymentId: "dpl_1", createdAt: 1 }] }),
 }
 

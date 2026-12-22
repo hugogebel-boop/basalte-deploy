@@ -1,6 +1,6 @@
 // Créer et révoquer une clé d'API de chaque module, réservé à l'équipe HGDC : `POST /api/v1/<module>/keys`,
 // `DELETE /api/v1/<module>/keys/:id` (routes `staff` du module `id` de basalte, `convex/lib/staffKeys.ts`, ADR 0030).
-// Seul le jeton personnel d'un compte de l'équipe y passe (`basalte login`, sans --module), admin de l'organisation
+// Seul le jeton personnel d'un compte de l'équipe y passe (`hgdc login`, sans --module), admin de l'organisation
 // visée (--org). Mêmes choix et plafonds que la console. La clé créée est une clé ordinaire au nom de la personne :
 // elle sort une seule fois, sur stdout, jamais dans un message ni dans `--debug`. Déploiements garde sa révocation
 // (`keys revoke`, `keys.js`), ouverte à toute clé d'accès complet.
@@ -112,8 +112,8 @@ const hostCreate = () =>
       project: { type: "string", description: "slug d'un projet : la clé ne sert que pour lui (deploy et env_read par défaut)" },
     },
     examples: [
-      "basalte keys create --org kfisa --name CI --read-org",
-      "basalte keys create --org kfisa --name \"Dépôt du site\" --project site --expires 365",
+      "hgdc keys create --org kfisa --name CI --read-org",
+      "hgdc keys create --org kfisa --name \"Dépôt du site\" --project site --expires 365",
     ],
     body: async (values) => {
       const scopes = allOf(values, "scope")?.map((scope) => `host:${oneOf(scope, HOST_SCOPES, "--scope")}`)
@@ -132,7 +132,7 @@ async function domainIdOf(http, wanted) {
   const { data } = /** @type {{ data: { id: string, name: string }[] }} */ (await http("/domains"))
   const found = data.find((domain) => domain.id === wanted || domain.name === wanted.toLowerCase())
   if (!found)
-    throw new BasalteError("not_found", `Aucun domaine d'envoi ${wanted} dans cette organisation.`, { exit: EXIT.notFound, remedy: "Lance `basalte mail domains list`." })
+    throw new BasalteError("not_found", `Aucun domaine d'envoi ${wanted} dans cette organisation.`, { exit: EXIT.notFound, remedy: "Lance `hgdc mail domains list`." })
   return found.id
 }
 
@@ -143,7 +143,7 @@ const mailCreate = () =>
       access: { type: "string", description: "full (accès complet) ou send (envoi seulement) ; obligatoire" },
       domain: { type: "string", description: "domaine d'envoi (nom ou identifiant) d'une clé d'envoi" },
     },
-    examples: ["basalte mail keys create --org kfisa --name Formulaire --access send --domain kfisa.ch", "basalte mail keys create --org kfisa --name Lettre --access full --json"],
+    examples: ["hgdc mail keys create --org kfisa --name Formulaire --access send --domain kfisa.ch", "hgdc mail keys create --org kfisa --name Lettre --access full --json"],
     body: async (values, http) => {
       const access = oneOf(stringOf(values.access) ?? "", Object.keys(ACCESS.mail), "--access")
       const domain = stringOf(values.domain)
@@ -163,7 +163,7 @@ const accessCreate = (module) => {
   return new KeysCreateCommand(module, {
     summary: `Crée une clé d'API ${OF[module]} : ${choices.join(", ")} (lecture et écriture : write, seul à lire l'organisation).`,
     options: { access: { type: "string", description: `${choices.join(", ")} ; obligatoire` } },
-    examples: [`basalte ${module} keys create --org kfisa --name Tableau --access read`, `basalte ${module} keys create --org kfisa --name CI --access write --read-org`],
+    examples: [`hgdc ${module} keys create --org kfisa --name Tableau --access read`, `hgdc ${module} keys create --org kfisa --name CI --access write --read-org`],
     body: async (values) => {
       const access = oneOf(stringOf(values.access) ?? "", choices, "--access")
       const days = lifetimeOf(values)
@@ -180,9 +180,9 @@ class KeysRevokeStaffCommand extends StaffWriteCommand {
         name: `${family(module)} revoke`,
         effect: "destructive",
         summary: `Révoque une clé d'API ${OF[module]} : l'API la refuse dès l'appel suivant${module === "mail" ? ", ses webhooks passent en pause" : ""}. Équipe HGDC seulement (DELETE /api/v1/${module}/keys/{id}).`,
-        args: [{ name: "id", description: `identifiant de la clé (\`basalte ${family(module)} list\`)` }],
+        args: [{ name: "id", description: `identifiant de la clé (\`hgdc ${family(module)} list\`)` }],
         options: { yes: YES },
-        examples: [`basalte ${family(module)} revoke <id> --org kfisa`, `basalte ${family(module)} revoke <id> --org kfisa --yes --json`],
+        examples: [`hgdc ${family(module)} revoke <id> --org kfisa`, `hgdc ${family(module)} revoke <id> --org kfisa --yes --json`],
       },
       `/api/v1/${module}`,
     )

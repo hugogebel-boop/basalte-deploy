@@ -31,7 +31,7 @@ const webhookBody = (values) =>
     form_ids: allOf(values, "form-id"),
   })
 
-const WEBHOOK_ID = idArg("identifiant du webhook (`basalte mail webhooks list`)")
+const WEBHOOK_ID = idArg("identifiant du webhook (`hgdc mail webhooks list`)")
 
 export class WebhooksListCommand extends ApiCommand {
   constructor() {
@@ -39,7 +39,7 @@ export class WebhooksListCommand extends ApiCommand {
       name: "mail webhooks list",
       effect: "read",
       summary: "Liste les webhooks : état, adresse, événements (GET /api/v1/mail/webhooks).",
-      examples: ["basalte mail webhooks list", "basalte mail webhooks list --json"],
+      examples: ["hgdc mail webhooks list", "hgdc mail webhooks list --json"],
     })
   }
 
@@ -58,7 +58,7 @@ export class WebhooksGetCommand extends ApiCommand {
       effect: "read",
       summary: "Montre un webhook ; du secret, seulement les 4 derniers caractères (GET /api/v1/mail/webhooks/{id}).",
       args: WEBHOOK_ID,
-      examples: ["basalte mail webhooks get <id>", "basalte mail webhooks get <id> --json"],
+      examples: ["hgdc mail webhooks get <id>", "hgdc mail webhooks get <id> --json"],
     })
   }
 
@@ -88,8 +88,8 @@ export class WebhooksAddCommand extends ApiCommand {
       summary: "Crée un webhook (POST /api/v1/mail/webhooks) et écrit son secret de signature, montré cette fois seulement.",
       options: WEBHOOK_FIELDS,
       examples: [
-        "basalte mail webhooks add --endpoint https://exemple.ch/hooks/mail --event email.bounced --event email.complained",
-        "basalte mail webhooks add --endpoint https://exemple.ch/hooks/mail --event email.delivered --json",
+        "hgdc mail webhooks add --endpoint https://exemple.ch/hooks/mail --event email.bounced --event email.complained",
+        "hgdc mail webhooks add --endpoint https://exemple.ch/hooks/mail --event email.delivered --json",
       ],
     })
   }
@@ -116,7 +116,7 @@ export class WebhooksUpdateCommand extends ApiCommand {
       summary: "Change un webhook ; un champ absent ne change pas, --event remplace la liste (PATCH /api/v1/mail/webhooks/{id}).",
       args: WEBHOOK_ID,
       options: { ...WEBHOOK_FIELDS, status: { type: "string", description: "enabled (actif) ou disabled (en pause)" } },
-      examples: ["basalte mail webhooks update <id> --status disabled", "basalte mail webhooks update <id> --event email.bounced --json"],
+      examples: ["hgdc mail webhooks update <id> --status disabled", "hgdc mail webhooks update <id> --event email.bounced --json"],
     })
   }
 
@@ -124,7 +124,7 @@ export class WebhooksUpdateCommand extends ApiCommand {
   async run(ctx, values) {
     const id = this.need(values, "id")
     const body = { ...webhookBody(values), ...defined({ status: stringOf(values.status) }) }
-    if (!Object.keys(body).length) throw usageError("Rien à changer : donne au moins une option.", `Lance \`basalte ${this.name} --help\`.`)
+    if (!Object.keys(body).length) throw usageError("Rien à changer : donne au moins une option.", `Lance \`hgdc ${this.name} --help\`.`)
     const done = /** @type {{ id: string }} */ (
       await this.http(ctx, values)(`/webhooks/${encodeURIComponent(id)}`, { method: "PATCH", json: body })
     )
@@ -151,7 +151,7 @@ export class WebhooksDeliveriesCommand extends ApiCommand {
         "Liste les livraisons d'un webhook : état, événement, essais, dernière réponse, erreur ; jamais le corps envoyé (GET /api/v1/mail/webhooks/{id}/deliveries).",
       args: WEBHOOK_ID,
       options: paging("after"),
-      examples: ["basalte mail webhooks deliveries <id>", "basalte mail webhooks deliveries <id> --limit 100 --json"],
+      examples: ["hgdc mail webhooks deliveries <id>", "hgdc mail webhooks deliveries <id> --limit 100 --json"],
     })
   }
 

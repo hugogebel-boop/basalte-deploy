@@ -39,7 +39,7 @@ export class MailSendCommand extends ApiCommand {
         "reply-to": { type: "string", description: "adresse de réponse" },
         cc: { type: "string", multiple: true, description: "copie ; répétable (50 destinataires au plus, to, cc et bcc réunis)" },
         bcc: { type: "string", multiple: true, description: "copie cachée ; répétable" },
-        template: { type: "string", description: "modèle (`basalte mail templates list`) à la place de --text et --html ; son expéditeur et son objet servent par défaut" },
+        template: { type: "string", description: "modèle (`hgdc mail templates list`) à la place de --text et --html ; son expéditeur et son objet servent par défaut" },
         var: { type: "string", multiple: true, description: "variable du modèle, clé=valeur ; répétable" },
         tag: { type: "string", multiple: true, description: "étiquette nom=valeur, lettres, chiffres, _ et - ; répétable, 10 au plus" },
         header: { type: "string", multiple: true, description: "en-tête « Nom: valeur » ; répétable (From, To, Subject et les autres en-têtes de base sont refusés)" },
@@ -53,9 +53,9 @@ export class MailSendCommand extends ApiCommand {
         "idempotency-key": { type: "string", description: "clé d'idempotence : un renvoi avec la même clé n'envoie rien (sans elle, une clé est tirée pour cet envoi)" },
       },
       examples: [
-        'basalte mail send --from "Agence <bonjour@exemple.ch>" --to client@exemple.ch --subject "Devis" --text "Bonjour"',
-        "basalte mail send --to client@exemple.ch --template <modèle> --var prenom=Anne --attach devis.pdf",
-        "basalte mail send --batch lot.json --json",
+        'hgdc mail send --from "Agence <bonjour@exemple.ch>" --to client@exemple.ch --subject "Devis" --text "Bonjour"',
+        "hgdc mail send --to client@exemple.ch --template <modèle> --var prenom=Anne --attach devis.pdf",
+        "hgdc mail send --batch lot.json --json",
       ],
     })
   }
@@ -171,7 +171,7 @@ export class MailListCommand extends ApiCommand {
       effect: "read",
       summary: "Liste les e-mails envoyés, du plus récent au plus ancien (GET /api/v1/mail/emails).",
       options: paging("after", { before: true }),
-      examples: ["basalte mail list --limit 20", "basalte mail list --json"],
+      examples: ["hgdc mail list --limit 20", "hgdc mail list --json"],
     })
   }
 
@@ -187,7 +187,7 @@ export class MailListCommand extends ApiCommand {
   }
 }
 
-const EMAIL_ID = idArg("identifiant de l'e-mail, rendu par `basalte mail send`")
+const EMAIL_ID = idArg("identifiant de l'e-mail, rendu par `hgdc mail send`")
 
 export class MailGetCommand extends ApiCommand {
   constructor() {
@@ -196,7 +196,7 @@ export class MailGetCommand extends ApiCommand {
       effect: "read",
       summary: "Montre un e-mail envoyé, son état et son contenu (GET /api/v1/mail/emails/{id}).",
       args: EMAIL_ID,
-      examples: ["basalte mail get <id>", "basalte mail get <id> --json"],
+      examples: ["hgdc mail get <id>", "hgdc mail get <id> --json"],
     })
   }
 
@@ -228,7 +228,7 @@ export class MailCancelCommand extends ApiCommand {
       effect: "write",
       summary: "Annule un e-mail programmé, avant son départ (POST /api/v1/mail/emails/{id}/cancel).",
       args: EMAIL_ID,
-      examples: ["basalte mail cancel <id>", "basalte mail cancel <id> --json"],
+      examples: ["hgdc mail cancel <id>", "hgdc mail cancel <id> --json"],
     })
   }
 
@@ -251,7 +251,7 @@ export class MailRescheduleCommand extends ApiCommand {
       summary: "Déplace un e-mail programmé à une autre date (PATCH /api/v1/mail/emails/{id}).",
       args: EMAIL_ID,
       options: { at: { type: "string", description: "nouvelle date d'envoi, ISO 8601 (2026-12-01T09:00:00+01:00)" } },
-      examples: ["basalte mail reschedule <id> --at 2026-12-01T09:00:00+01:00"],
+      examples: ["hgdc mail reschedule <id> --at 2026-12-01T09:00:00+01:00"],
     })
   }
 

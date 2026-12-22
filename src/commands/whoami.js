@@ -58,9 +58,9 @@ export class WhoamiCommand extends Command {
       summary:
         "Dit, pour chaque clé trouvée (masquée), d'où elle vient et ce que l'API en dit : organisation, accès, lecture de l'organisation et de la facturation, échéance (GET /api/v1/whoami). Code 3 si une clé est refusée.",
       options: {
-        api: { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "BASALTE_API", mcp: false },
+        api: { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "HGDC_API", mcp: false },
       },
-      examples: ["basalte whoami", "basalte whoami --json"],
+      examples: ["hgdc whoami", "hgdc whoami --json"],
     })
   }
 
@@ -69,7 +69,7 @@ export class WhoamiCommand extends Command {
     const { env, output } = ctx
     const found = keysByModule(env)
     if (!found.length) throw missingKey(env)
-    const api = stringOf(values.api) ?? env.BASALTE_API ?? DEFAULT_API
+    const api = stringOf(values.api) ?? env.HGDC_API ?? DEFAULT_API
     const personal = found.find((key) => isPersonal(key.token))
     if (personal) return await personalWhoami(ctx, api, personal)
     const checks = await Promise.all(found.map(({ token }) => checkKey({ token, api, trace: output.trace })))
@@ -108,14 +108,14 @@ export class WhoamiCommand extends Command {
  */
 async function personalWhoami(ctx, api, found) {
   const me = await fetchMe({ api, token: found.token, trace: ctx.output.trace })
-  const current = ctx.env.BASALTE_ORG || savedKey(ctx.env)?.organization || null
+  const current = ctx.env.HGDC_ORG || savedKey(ctx.env)?.organization || null
   const admin = me.organizations.filter((org) => org.admin)
   const lines = [
     `Jeton personnel ${maskToken(found.token)}, lu dans ${found.source}`,
     `  Personne          : ${me.user.name} (${me.user.email})${me.user.staff ? ", équipe HGDC" : ""}`,
     `  Expire le         : ${expiryOf(me.token.expires_at, Date.now())}, renouvelé à chaque usage`,
     `  Organisations     : ${admin.map((org) => org.slug).join(", ") || "aucune où tu es admin"}`,
-    `  Par défaut        : ${current ?? "aucune (basalte switch <slug>)"}`,
+    `  Par défaut        : ${current ?? "aucune (hgdc switch <slug>)"}`,
   ]
   ctx.output.result(
     { kind: "personal", key: maskToken(found.token), source: found.source, user: me.user, expires_at: me.token.expires_at, organizations: me.organizations, organization: current },

@@ -41,7 +41,7 @@ export const YES = /** @type {import("./command.js").OptionSpec} */ ({
 export async function confirm(ctx, values, question, name) {
   if (values.yes === true) return
   if (!canAsk(ctx))
-    throw usageError(`${question} Confirme avec --yes : hors terminal, la CLI ne pose pas de question.`, `basalte ${name} … --yes`)
+    throw usageError(`${question} Confirme avec --yes : hors terminal, la CLI ne pose pas de question.`, `hgdc ${name} … --yes`)
   const answer = await ask(ctx, `${question} [o/N] `)
   if (!/^(o|oui|y|yes)$/i.test(answer)) throw usageError("Abandon : rien n'a changé.", "Relance avec --yes pour confirmer.")
 }

@@ -15,7 +15,7 @@ describe("aide", () => {
     const env = await cleanEnv()
     const top = await runCli(["--help"], { env })
     assert.equal(top.code, 0)
-    for (const word of ["deploy", "whoami", "login", "logout", "Codes de sortie", "BASALTE_TOKEN"]) assert.match(top.stdout, new RegExp(word))
+    for (const word of ["deploy", "whoami", "login", "logout", "Codes de sortie", "HGDC_TOKEN"]) assert.match(top.stdout, new RegExp(word))
     const deploy = await runCli(["deploy", "--help"], { env })
     assert.equal(deploy.code, 0)
     assert.match(deploy.stdout, /--project <valeur>/)
@@ -24,7 +24,7 @@ describe("aide", () => {
     assert.equal(bare.stdout, "")
   })
 
-  it("aide par famille : les commandes groupées, et `basalte mail contacts --help` liste la famille", async () => {
+  it("aide par famille : les commandes groupées, et `hgdc mail contacts --help` liste la famille", async () => {
     const env = await cleanEnv()
     const top = await runCli(["--help"], { env })
     assert.match(top.stdout, /E-mails :\n {2}mail +e-mails envoyés ou programmés, compte du jour \(send, list, get, cancel, reschedule, account\)\n {2}mail domains +domaines d'envoi et enregistrements DNS \(list, get, add, verify, remove, project\)\n/)
@@ -157,7 +157,7 @@ describe("erreurs et codes de sortie", () => {
           ? { status: 422, json: { type: "https://hgdc.ch/problems/validation_failed", title: "Invalide", status: 422, detail: "Branche trop longue.", errors: { branch: "200 caractères au plus." } } }
           : undefined,
     })
-    const env = await deployEnv({ BASALTE_TOKEN: KEY })
+    const env = await deployEnv({ HGDC_TOKEN: KEY })
     const refused = await runCli(["deploy", "--project", "site", "--api", server.api, "--json"], { env })
     assert.equal(refused.code, 5)
     const error = onlyJson(refused.stdout).error
@@ -165,7 +165,7 @@ describe("erreurs et codes de sortie", () => {
     assert.match(error.message, /Branche trop longue/)
     assert.match(error.message, /branch : 200 caractères/)
 
-    const denied = await runCli(["whoami", "--api", server.api], { env: { ...env, BASALTE_TOKEN: "autre" } })
+    const denied = await runCli(["whoami", "--api", server.api], { env: { ...env, HGDC_TOKEN: "autre" } })
     assert.equal(denied.code, 3)
     assert.match(denied.stdout, /Refusée par l'API/)
 
@@ -181,7 +181,7 @@ describe("deploy", () => {
     const server = await api()
     const cwd = await mkdtemp(join(tmpdir(), "basalte-site-"))
     const { code, stdout, stderr } = await runCli(["deploy", "--project", "site", "--api", server.api, "--json"], {
-      env: await deployEnv({ BASALTE_TOKEN: KEY }),
+      env: await deployEnv({ HGDC_TOKEN: KEY }),
       cwd,
     })
     assert.equal(code, 0, stderr)
@@ -192,9 +192,9 @@ describe("deploy", () => {
     assert.equal(server.calls.filter((call) => call.method === "POST" && call.path === "/deployments").length, 1)
   })
 
-  it("en texte, l'adresse seule sur stdout ; l'alias basalte-deploy vaut basalte deploy", async () => {
+  it("en texte, l'adresse seule sur stdout ; l'alias basalte-deploy vaut hgdc deploy", async () => {
     const server = await api()
-    const env = await deployEnv({ BASALTE_TOKEN: KEY, BASALTE_PROJECT: "site" })
+    const env = await deployEnv({ HGDC_TOKEN: KEY, HGDC_PROJECT: "site" })
     const text = await runCli(["--api", server.api], { env, cwd: await mkdtemp(join(tmpdir(), "basalte-site-")), bin: ALIAS })
     assert.equal(text.code, 0, text.stderr)
     assert.equal(text.stdout, "https://site.hgdc.cloud\n")
@@ -208,7 +208,7 @@ describe("--debug", () => {
       override: (req) => (req.path === "/api/v1/mail/emails" && req.method === "POST" && ++failures === 1 ? { status: 503, json: { status: 503 } } : undefined),
     })
     const deployed = await runCli(["deploy", "--project", "site", "--api", server.api, "--debug", "--json"], {
-      env: await deployEnv({ BASALTE_TOKEN: KEY }),
+      env: await deployEnv({ HGDC_TOKEN: KEY }),
       cwd: await mkdtemp(join(tmpdir(), "basalte-site-")),
     })
     assert.equal(deployed.code, 0, deployed.stderr)
@@ -216,7 +216,7 @@ describe("--debug", () => {
     assert.match(deployed.stderr, /^\[debug\] POST \/api\/v1\/host\/projects\/site\/builds 200 \d+ ms$/m)
     onlyJson(deployed.stdout)
 
-    const env = await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api, BASALTE_DEBUG: "1" })
+    const env = await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api, HGDC_DEBUG: "1" })
     const sent = await runCli([...["mail", "send", "--from", "a@exemple.ch", "--to", "b@exemple.ch", "--subject", "Objet-S"], "--text", "Corps-T"], { env })
     assert.equal(sent.code, 0, sent.stderr)
     assert.equal(sent.stdout, "em_1\n")
@@ -229,7 +229,7 @@ describe("--debug", () => {
         assert.ok(!output.toLowerCase().includes(secret.toLowerCase()), `--debug montre ${secret}`)
     }
 
-    const quiet = await runCli(["mail", "list"], { env: await cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: server.api }) })
+    const quiet = await runCli(["mail", "list"], { env: await cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: server.api }) })
     assert.equal(quiet.code, 0)
     assert.ok(!quiet.stderr.includes("[debug]"))
   })
@@ -238,13 +238,13 @@ describe("--debug", () => {
 describe("login, whoami, logout", () => {
   it("enregistre la clé (600), la montre masquée, l'éprouve par /api/v1/whoami, puis la retire", async () => {
     const server = await api()
-    const env = await cleanEnv({ BASALTE_API: server.api })
-    const offline = await cleanEnv({ BASALTE_API: "http://127.0.0.1:9" })
+    const env = await cleanEnv({ HGDC_API: server.api })
+    const offline = await cleanEnv({ HGDC_API: "http://127.0.0.1:9" })
     offline.XDG_CONFIG_HOME = env.XDG_CONFIG_HOME
     const token = "hgdc_host_0123456789abcdef"
     const login = await runCli(["login", "--token-stdin"], { env, input: `${token}\n` })
     assert.equal(login.code, 0, login.stderr)
-    const file = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "basalte", "auth.json")
+    const file = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "hgdc", "auth.json")
     // Sous Windows, Node ne règle que la lecture seule : le mode n'y dit rien (README).
     if (process.platform !== "win32") assert.equal((await stat(file)).mode & 0o777, 0o600)
 
@@ -291,8 +291,8 @@ describe("login, whoami, logout", () => {
 
   /** @param {string} api @param {string} token @param {string} [module] */
   async function loggedIn(api, token, module) {
-    const env = await cleanEnv({ BASALTE_API: api })
-    const dir = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "basalte")
+    const env = await cleanEnv({ HGDC_API: api })
+    const dir = join(/** @type {string} */ (env.XDG_CONFIG_HOME), "hgdc")
     await mkdir(dir, { recursive: true })
     await writeFile(join(dir, "auth.json"), JSON.stringify(module ? { token, module } : { token }))
     return { env, file: join(dir, "auth.json") }
@@ -332,9 +332,9 @@ describe("login, whoami, logout", () => {
     assert.equal(revokes(server).length, 2)
   })
 
-  it("logout ne révoque jamais BASALTE_TOKEN", async () => {
+  it("logout ne révoque jamais HGDC_TOKEN", async () => {
     const server = await api()
-    const env = await cleanEnv({ BASALTE_API: server.api, BASALTE_TOKEN: KEY })
+    const env = await cleanEnv({ HGDC_API: server.api, HGDC_TOKEN: KEY })
     const out = await runCli(["logout", "--json"], { env })
     assert.equal(out.code, 0)
     assert.deepEqual(onlyJson(out.stdout), { ok: true, removed: false, revoked: false })

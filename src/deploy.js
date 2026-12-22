@@ -108,7 +108,7 @@ export async function deploy(options) {
     }
     if (code !== 0) throw new Error(`Le build a échoué (code ${code}).`)
 
-    if (await openToEditor(options.root)) print("Contenu modifiable depuis Basalte.")
+    if (await openToEditor(options.root)) print("Contenu modifiable depuis l'Espace HGDC.")
     const entries = await manifest(options.root, await outputFiles(options.root))
     const sent = await uploadMissing(client, entries, options.uploads)
     print(`${entries.length} fichier(s), ${sent} envoyé(s), les autres déjà connus.`)

@@ -1,6 +1,6 @@
 // Écritures de l'organisation, réservées à l'équipe HGDC : `/api/v1/org/…` (routes `staff` de `convex/org/api.ts` du
 // module `id` ; fonctions : `convex/org/memberKeyWrites.ts`, `keyWrites.ts`, `allowlistKeyWrites.ts`, ADR 0030 de
-// basalte). Seul le jeton personnel d'un compte de l'équipe y passe (`basalte login`, sans --module), jamais une clé de
+// basalte). Seul le jeton personnel d'un compte de l'équipe y passe (`hgdc login`, sans --module), jamais une clé de
 // module ; la personne doit être admin de l'organisation visée (--org), propriétaire pour ce qui touche une personne
 // propriétaire et pour transférer : les règles de rôle de la console. Une personne se désigne par son adresse e-mail.
 // `org create` part de l'organisation de --org (celle de la porte) et fait de toi la propriétaire de la nouvelle. Restent
@@ -22,7 +22,7 @@ const ROLES = ["member", "admin", "owner"]
 const KINDS = ["hosted", "external"]
 const MODULES = ["host", "mail", "status", "analytics", "docs"]
 
-const EMAIL = [{ name: "email", description: "adresse e-mail de la personne (`basalte org members`)" }]
+const EMAIL = [{ name: "email", description: "adresse e-mail de la personne (`hgdc org members`)" }]
 
 /** Une écriture de l'organisation par l'équipe HGDC. */
 class OrgWriteCommand extends StaffWriteCommand {
@@ -45,7 +45,7 @@ class OrgCreateCommand extends OrgWriteCommand {
       summary: "Crée une organisation dont tu deviens propriétaire ; son adresse est tirée du nom. --org dit d'où part l'appel (une organisation dont tu es admin). Équipe HGDC seulement (POST /api/v1/org/organizations).",
       args: [{ name: "name", description: "nom de la nouvelle organisation" }],
       options: { ide: { type: "string", description: "numéro IDE CHE-123.456.789 (facultatif)" } },
-      examples: ["basalte org create \"JL Immobilier\" --org hgdc", "basalte org create \"KFI SA\" --ide CHE-123.456.789"],
+      examples: ["hgdc org create \"JL Immobilier\" --org hgdc", "hgdc org create \"KFI SA\" --ide CHE-123.456.789"],
     })
   }
 
@@ -55,7 +55,7 @@ class OrgCreateCommand extends OrgWriteCommand {
     const created = /** @type {{ id: string, slug: string, name: string }} */ (
       await this.http(ctx, values)("/organizations", { method: "POST", json: body })
     )
-    ctx.output.result(created, `Organisation créée : ${created.name} (${created.slug}). Lance \`basalte switch ${created.slug}\` pour y travailler.`)
+    ctx.output.result(created, `Organisation créée : ${created.name} (${created.slug}). Lance \`hgdc switch ${created.slug}\` pour y travailler.`)
     return 0
   }
 }
@@ -69,7 +69,7 @@ class OrgUpdateCommand extends OrgWriteCommand {
         name: { type: "string", description: "nouveau nom (défaut : le nom actuel)" },
         ide: { type: "string", description: "numéro IDE CHE-123.456.789 ; une valeur vide le retire" },
       },
-      examples: ["basalte org update --org kfisa --name \"KFI SA\"", "basalte org update --org kfisa --ide CHE-123.456.789"],
+      examples: ["hgdc org update --org kfisa --name \"KFI SA\"", "hgdc org update --org kfisa --ide CHE-123.456.789"],
     })
   }
 
@@ -132,7 +132,7 @@ const MembersInviteCommand = () =>
     options: { role: { type: "string", description: "member (défaut) ou admin" } },
     extra: (values) => ({ role: roleOf(values, ["member", "admin"], "member") }),
     done: "Invitation envoyée à {email}.",
-    examples: ["basalte org members invite ada@exemple.ch --org kfisa", "basalte org members invite ada@exemple.ch --role admin"],
+    examples: ["hgdc org members invite ada@exemple.ch --org kfisa", "hgdc org members invite ada@exemple.ch --role admin"],
   })
 const MembersCancelInviteCommand = () =>
   new MemberGestureCommand({
@@ -140,7 +140,7 @@ const MembersCancelInviteCommand = () =>
     summary: "Annule l'invitation en attente de cette adresse. Équipe HGDC seulement (POST /api/v1/org/invitations/cancel).",
     path: "/invitations/cancel",
     done: "Invitation de {email} annulée.",
-    examples: ["basalte org members cancel-invite ada@exemple.ch --org kfisa"],
+    examples: ["hgdc org members cancel-invite ada@exemple.ch --org kfisa"],
   })
 const MembersRoleCommand = () =>
   new MemberGestureCommand({
@@ -150,7 +150,7 @@ const MembersRoleCommand = () =>
     options: { role: { type: "string", description: "member, admin ou owner (obligatoire)" } },
     extra: (values) => ({ role: roleOf(values, ROLES) }),
     done: "Rôle de {email} changé.",
-    examples: ["basalte org members role ada@exemple.ch --role admin --org kfisa"],
+    examples: ["hgdc org members role ada@exemple.ch --role admin --org kfisa"],
   })
 const MembersRemoveCommand = () =>
   new MemberGestureCommand({
@@ -159,7 +159,7 @@ const MembersRemoveCommand = () =>
     path: "/members/remove",
     question: "Retirer {email} de l'organisation ? Il faudra l'inviter à nouveau.",
     done: "{email} retiré de l'organisation.",
-    examples: ["basalte org members remove ada@exemple.ch --org kfisa --yes"],
+    examples: ["hgdc org members remove ada@exemple.ch --org kfisa --yes"],
   })
 const MembersTransferCommand = () =>
   new MemberGestureCommand({
@@ -168,7 +168,7 @@ const MembersTransferCommand = () =>
     path: "/members/transfer",
     question: "Transférer la propriété de l'organisation à {email} ? Tu deviens admin.",
     done: "{email} est propriétaire ; tu es admin.",
-    examples: ["basalte org members transfer ada@exemple.ch --org kfisa --yes"],
+    examples: ["hgdc org members transfer ada@exemple.ch --org kfisa --yes"],
   })
 
 const projectPath = (/** @type {string} */ id) => `/projects/${encodeURIComponent(id)}`
@@ -182,7 +182,7 @@ class ProjectsCreateCommand extends OrgWriteCommand {
         name: { type: "string", description: "nom du projet (obligatoire)" },
         kind: { type: "string", description: "hosted (hébergé par Déploiements) ou external (obligatoire)" },
       },
-      examples: ["basalte org projects create --name \"Site vitrine\" --kind hosted --org kfisa"],
+      examples: ["hgdc org projects create --name \"Site vitrine\" --kind hosted --org kfisa"],
     })
   }
 
@@ -200,12 +200,12 @@ class ProjectsUpdateCommand extends OrgWriteCommand {
     super({
       name: "org projects update",
       summary: "Renomme un projet ou remplace ses modules ; une option absente garde sa valeur. Équipe HGDC seulement (PATCH /api/v1/org/projects/{id}).",
-      args: idArg("identifiant du projet (`basalte org projects`)"),
+      args: idArg("identifiant du projet (`hgdc org projects`)"),
       options: {
         name: { type: "string", description: "nouveau nom" },
         module: { type: "string", multiple: true, description: `module activé (${MODULES.join(", ")}) ; répétable, remplace la liste` },
       },
-      examples: ["basalte org projects update <id> --name Site", "basalte org projects update <id> --module host --module status"],
+      examples: ["hgdc org projects update <id> --name Site", "hgdc org projects update <id> --module host --module status"],
     })
   }
 
@@ -227,9 +227,9 @@ class ProjectsDeleteCommand extends OrgWriteCommand {
       name: "org projects delete",
       effect: "destructive",
       summary: "Retire un projet de l'organisation ; les données de chaque module restent, seul le lien disparaît. Équipe HGDC seulement (DELETE /api/v1/org/projects/{id}).",
-      args: idArg("identifiant du projet (`basalte org projects`)"),
+      args: idArg("identifiant du projet (`hgdc org projects`)"),
       options: { yes: YES },
-      examples: ["basalte org projects delete <id> --yes"],
+      examples: ["hgdc org projects delete <id> --yes"],
     })
   }
 
@@ -253,7 +253,7 @@ class BrandingSetCommand extends OrgWriteCommand {
         "display-name": { type: "string", description: "nom affiché (obligatoire ; \"\" le retire)" },
         color: { type: "string", description: "couleur #rrggbb (obligatoire ; \"\" la retire)" },
       },
-      examples: ["basalte org branding set --display-name \"KFI\" --color \"#0055aa\" --org kfisa"],
+      examples: ["hgdc org branding set --display-name \"KFI\" --color \"#0055aa\" --org kfisa"],
     })
   }
 
@@ -277,7 +277,7 @@ class BrandingRemoveLogoCommand extends OrgWriteCommand {
       effect: "destructive",
       summary: "Retire l'icône de l'organisation et efface son fichier. Équipe HGDC seulement (DELETE /api/v1/org/branding/logo).",
       options: { yes: YES },
-      examples: ["basalte org branding remove-logo --org kfisa --yes"],
+      examples: ["hgdc org branding remove-logo --org kfisa --yes"],
     })
   }
 
@@ -299,10 +299,10 @@ class AllowlistCommand extends OrgWriteCommand {
       name: `org allowlist ${verb}`,
       summary:
         verb === "add"
-          ? "Ouvre l'inscription à une adresse (liste d'accès de Basalte, commune à toutes les organisations). Équipe HGDC seulement (POST /api/v1/org/allowlist)."
+          ? "Ouvre l'inscription à une adresse (liste d'accès de l'Espace HGDC, commune à toutes les organisations). Équipe HGDC seulement (POST /api/v1/org/allowlist)."
           : "Ferme l'inscription à une adresse ; un compte déjà créé reste. Équipe HGDC seulement (POST /api/v1/org/allowlist/remove).",
       args: [{ name: "email", description: "adresse e-mail" }],
-      examples: [`basalte org allowlist ${verb} ada@exemple.ch`],
+      examples: [`hgdc org allowlist ${verb} ada@exemple.ch`],
     })
     this.verb = verb
   }

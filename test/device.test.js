@@ -106,7 +106,7 @@ describe("connexion par appareil", () => {
   })
 })
 
-describe("basalte login hors terminal", () => {
+describe("hgdc login hors terminal", () => {
   it("refuse sans --token-stdin, avec un message clair (2)", async () => {
     const env = await cleanEnv()
     const run = await runCli(["login"], { env })

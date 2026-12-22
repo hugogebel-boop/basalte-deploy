@@ -1,6 +1,6 @@
 // La clé vue par l'API : `GET /api/v1/whoami` (route : `convex/org/api.ts` du module `id`, fonction :
 // `convex/org/whoami.ts`). Toute clé active de n'importe quel module y répond, pour elle-même seulement : son module,
-// son organisation, ses portées, son échéance, et si `org …` et `billing …` lui répondront. Sert à `basalte whoami`
+// son organisation, ses portées, son échéance, et si `org …` et `billing …` lui répondront. Sert à `hgdc whoami`
 // et au choix de la clé de `org` et `billing` (`OrgCommand`).
 
 import { ApiError, createHttp } from "./api.js"

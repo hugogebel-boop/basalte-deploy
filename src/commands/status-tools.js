@@ -23,7 +23,7 @@ function projectOf(values) {
 }
 
 const PROJECT_OPTIONS = /** @type {const} */ ({
-  project: { type: "string", description: "identifiant du projet de Basalte (`basalte org projects`), où Surveillance est activée" },
+  project: { type: "string", description: "identifiant du projet de l'Espace HGDC (`hgdc org projects`), où Surveillance est activée" },
   none: { type: "boolean", description: "retire le lien au projet" },
 })
 
@@ -31,9 +31,9 @@ const channelsReminder = () =>
   new GestureCommand("status", {
     name: "status channels reminder",
     summary: "Règle les rappels d'un canal pendant une panne qui dure, en heures ; 0 : aucun (PUT /api/v1/status/channels/{id}/reminder).",
-    args: idArg("identifiant du canal (`basalte status channels list`)"),
+    args: idArg("identifiant du canal (`hgdc status channels list`)"),
     options: { hours: { type: "string", description: `${REMINDERS.join(", ")} (obligatoire)` } },
-    examples: ["basalte status channels reminder <id> --hours 6", "basalte status channels reminder <id> --hours 0 --json"],
+    examples: ["hgdc status channels reminder <id> --hours 6", "hgdc status channels reminder <id> --hours 0 --json"],
     method: "PUT",
     path: (values) => `/channels/${idOf(values)}/reminder`,
     body: (_ctx, values) => {
@@ -48,8 +48,8 @@ const channelsResend = () =>
   new GestureCommand("status", {
     name: "status channels resend",
     summary: "Renvoie le lien de confirmation à un destinataire e-mail qui n'a pas encore confirmé (POST /api/v1/status/channels/{id}/verification).",
-    args: idArg("identifiant du canal e-mail en attente (`basalte status channels list`)"),
-    examples: ["basalte status channels resend <id>", "basalte status channels resend <id> --json"],
+    args: idArg("identifiant du canal e-mail en attente (`hgdc status channels list`)"),
+    examples: ["hgdc status channels resend <id>", "hgdc status channels resend <id> --json"],
     method: "POST",
     path: (values) => `/channels/${idOf(values)}/verification`,
     show: (ctx, answer) => said(ctx, answer, "Lien de confirmation renvoyé."),
@@ -60,9 +60,9 @@ const inboundTest = () =>
     name: "status inbound test",
     summary:
       "Envoie un message d'essai, signé si besoin, à l'adresse d'une alerte entrante encore en essai, et écrit ce qu'elle a répondu (POST /api/v1/status/inbound/{id}/test).",
-    args: idArg("identifiant de l'alerte entrante (`basalte status inbound list`)"),
+    args: idArg("identifiant de l'alerte entrante (`hgdc status inbound list`)"),
     options: { "hook-url": { type: "string", description: "adresse du moniteur, rendue à la création ou à la rotation (obligatoire)" } },
-    examples: ["basalte status inbound test <id> --hook-url https://actions.status.hgdc.ch/hooks/…", "basalte status inbound test <id> --hook-url <adresse> --json"],
+    examples: ["hgdc status inbound test <id> --hook-url https://actions.status.hgdc.ch/hooks/…", "hgdc status inbound test <id> --hook-url <adresse> --json"],
     method: "POST",
     path: (values) => `/inbound/${idOf(values)}/test`,
     body: (_ctx, values) => {
@@ -76,10 +76,10 @@ const inboundTest = () =>
 const monitorsProject = () =>
   new GestureCommand("status", {
     name: "status monitors project",
-    summary: "Relie un moniteur à un projet de Basalte, ou retire le lien (PUT /api/v1/status/monitors/{id}/project).",
-    args: idArg("identifiant du moniteur (`basalte status monitors list`)"),
+    summary: "Relie un moniteur à un projet de l'Espace HGDC, ou retire le lien (PUT /api/v1/status/monitors/{id}/project).",
+    args: idArg("identifiant du moniteur (`hgdc status monitors list`)"),
     options: PROJECT_OPTIONS,
-    examples: ["basalte status monitors project <id> --project <projet>", "basalte status monitors project <id> --none --json"],
+    examples: ["hgdc status monitors project <id> --project <projet>", "hgdc status monitors project <id> --none --json"],
     method: "PUT",
     path: (values) => `/monitors/${idOf(values)}/project`,
     body: (_ctx, values) => ({ core_project_id: projectOf(values) }),
@@ -91,12 +91,12 @@ const pagesTestEmail = () =>
     name: "status pages test-email",
     summary:
       "T'envoie l'e-mail aux abonnés d'une page tel qu'il part, avec l'exemple choisi, à l'adresse de ton compte seulement (POST /api/v1/status/pages/{id}/test-email).",
-    args: idArg("identifiant de la page (`basalte status pages list`)"),
+    args: idArg("identifiant de la page (`hgdc status pages list`)"),
     options: {
       kind: { type: "string", description: "incident ou maintenance (obligatoire)" },
       status: { type: "string", description: `statut de l'exemple : ${STATUSES} (obligatoire)` },
     },
-    examples: ["basalte status pages test-email <id> --kind incident --status resolved", "basalte status pages test-email <id> --kind maintenance --status scheduled --json"],
+    examples: ["hgdc status pages test-email <id> --kind incident --status resolved", "hgdc status pages test-email <id> --kind maintenance --status scheduled --json"],
     method: "POST",
     path: (values) => `/pages/${idOf(values)}/test-email`,
     body: (_ctx, values) => {

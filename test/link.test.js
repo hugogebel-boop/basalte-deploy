@@ -1,4 +1,4 @@
-// `basalte link` et `basalte unlink`, et l'ordre de résolution du projet (--project, BASALTE_PROJECT, lien le plus
+// `hgdc link` et `hgdc unlink`, et l'ordre de résolution du projet (--project, HGDC_PROJECT, lien le plus
 // proche jusqu'au dossier qui contient `.git`), sur l'exécutable, contre la fausse API.
 
 import assert from "node:assert/strict"
@@ -11,7 +11,7 @@ import { describe, it } from "node:test"
 import { api, cleanEnv, deployEnv, KEY, onlyJson, runCli } from "./helpers.js"
 
 /** @param {string} url @param {Record<string, string>} [extra] */
-const envOf = (url, extra = {}) => cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: url, ...extra })
+const envOf = (url, extra = {}) => cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: url, ...extra })
 
 /** Un dépôt neuf (avec `.git`, qui borne la recherche du lien). */
 async function repo() {
@@ -24,7 +24,7 @@ async function repo() {
 const listCalls = (server) => server.calls.filter((call) => call.method === "GET" && call.path === "/deployments")
 
 describe("link", () => {
-  it("écrit le projet (identifiant) et l'API hors défaut, ajoute .basalte/ au .gitignore une fois", async () => {
+  it("écrit le projet (identifiant) et l'API hors défaut, ajoute .hgdc/ au .gitignore une fois", async () => {
     const server = await api()
     const env = await envOf(server.api)
     const cwd = await repo()
@@ -32,13 +32,13 @@ describe("link", () => {
     const linked = await runCli(["link", "--project", "site"], { env, cwd })
     assert.equal(linked.code, 0, linked.stderr)
     assert.match(linked.stderr, /Dossier lié au projet site \(prj_1\)/)
-    assert.match(linked.stderr, /\.basalte\/ ajouté à \.gitignore/)
-    assert.deepEqual(JSON.parse(await readFile(join(cwd, ".basalte", "project.json"), "utf8")), { project: "prj_1", api: server.api })
-    assert.equal(await readFile(join(cwd, ".gitignore"), "utf8"), "node_modules\n.basalte/\n")
+    assert.match(linked.stderr, /\.hgdc\/ ajouté à \.gitignore/)
+    assert.deepEqual(JSON.parse(await readFile(join(cwd, ".hgdc", "project.json"), "utf8")), { project: "prj_1", api: server.api })
+    assert.equal(await readFile(join(cwd, ".gitignore"), "utf8"), "node_modules\n.hgdc/\n")
     const again = await runCli(["link", "--project", "prj_1", "--json"], { env, cwd })
     assert.equal(onlyJson(again.stdout).gitignore, "present")
-    assert.equal(await readFile(join(cwd, ".gitignore"), "utf8"), "node_modules\n.basalte/\n")
-    assert.ok(!(await readFile(join(cwd, ".basalte", "project.json"), "utf8")).includes(KEY))
+    assert.equal(await readFile(join(cwd, ".gitignore"), "utf8"), "node_modules\n.hgdc/\n")
+    assert.ok(!(await readFile(join(cwd, ".hgdc", "project.json"), "utf8")).includes(KEY))
   })
 
   it("sans .gitignore, n'en crée pas et le dit", async () => {
@@ -58,12 +58,12 @@ describe("link", () => {
     assert.match(refused.stderr, /--project/)
     assert.equal(server.calls.length, 0)
     assert.equal((await runCli(["link", "--project", "autre"], { env, cwd })).code, 4)
-    assert.ok(!existsSync(join(cwd, ".basalte")))
+    assert.ok(!existsSync(join(cwd, ".hgdc")))
   })
 })
 
 describe("résolution du projet", () => {
-  it("le lien le plus proche sert sans --project ; --project et BASALTE_PROJECT passent avant", async () => {
+  it("le lien le plus proche sert sans --project ; --project et HGDC_PROJECT passent avant", async () => {
     const server = await api()
     const env = await envOf(server.api)
     const cwd = await repo()
@@ -73,7 +73,7 @@ describe("résolution du projet", () => {
     const listed = await runCli(["deployments", "list"], { env, cwd: sub })
     assert.equal(listed.code, 0, listed.stderr)
     await runCli(["deployments", "list", "--project", "flag"], { env, cwd: sub })
-    await runCli(["deployments", "list"], { env: await envOf(server.api, { BASALTE_PROJECT: "variable" }), cwd: sub })
+    await runCli(["deployments", "list"], { env: await envOf(server.api, { HGDC_PROJECT: "variable" }), cwd: sub })
     assert.deepEqual(listCalls(server).map((call) => call.project), ["prj_1", "flag", "variable"])
   })
 
@@ -98,14 +98,14 @@ describe("résolution du projet", () => {
     await mkdir(join(inner, ".git"), { recursive: true })
     const missing = await runCli(["deployments", "list"], { env, cwd: inner })
     assert.equal(missing.code, 2)
-    assert.match(missing.stderr, /basalte link/)
+    assert.match(missing.stderr, /hgdc link/)
   })
 
   it("un lien vers une autre API est refusé sans l'option qui la confirme : la clé ne part pas", async () => {
     const server = await api()
     const cwd = await repo()
-    await mkdir(join(cwd, ".basalte"))
-    await writeFile(join(cwd, ".basalte", "project.json"), JSON.stringify({ project: "prj_1", api: "https://ailleurs.example" }))
+    await mkdir(join(cwd, ".hgdc"))
+    await writeFile(join(cwd, ".hgdc", "project.json"), JSON.stringify({ project: "prj_1", api: "https://ailleurs.example" }))
     const refused = await runCli(["deployments", "list"], { env: await envOf(server.api), cwd })
     assert.equal(refused.code, 2)
     assert.match(refused.stderr, /--api https:\/\/ailleurs\.example/)
@@ -116,22 +116,22 @@ describe("résolution du projet", () => {
     const server = await api()
     const env = await envOf(server.api)
     const cwd = await repo()
-    await mkdir(join(cwd, ".basalte"))
-    await writeFile(join(cwd, ".basalte", "project.json"), "{ pas du json")
+    await mkdir(join(cwd, ".hgdc"))
+    await writeFile(join(cwd, ".hgdc", "project.json"), "{ pas du json")
     const broken = await runCli(["deployments", "list"], { env, cwd })
     assert.equal(broken.code, 2)
     assert.match(broken.stderr, /illisible/)
     assert.equal((await runCli(["unlink"], { env, cwd })).code, 0)
-    assert.ok(!existsSync(join(cwd, ".basalte")))
+    assert.ok(!existsSync(join(cwd, ".hgdc")))
   })
 
   it("deploy lit le lien du dossier du projet (--cwd)", async () => {
     const server = await api()
     const root = await repo()
     const site = join(root, "site")
-    await mkdir(join(site, ".basalte"), { recursive: true })
-    await writeFile(join(site, ".basalte", "project.json"), JSON.stringify({ project: "prj_1" }))
-    const deployed = await runCli(["deploy", "--cwd", "site", "--api", server.api, "--json"], { env: await deployEnv({ BASALTE_TOKEN: KEY }), cwd: root })
+    await mkdir(join(site, ".hgdc"), { recursive: true })
+    await writeFile(join(site, ".hgdc", "project.json"), JSON.stringify({ project: "prj_1" }))
+    const deployed = await runCli(["deploy", "--cwd", "site", "--api", server.api, "--json"], { env: await deployEnv({ HGDC_TOKEN: KEY }), cwd: root })
     // Le lien sans `api` vaut l'API par défaut : une autre adresse passe, le lien ne la contredit pas.
     assert.equal(deployed.code, 0, deployed.stderr)
     assert.ok(server.calls.some((call) => call.method === "POST" && call.path === "/deployments" && call.project === "prj_1"))
@@ -149,7 +149,7 @@ describe("unlink", () => {
     const removed = await runCli(["unlink", "--json"], { env, cwd: sub })
     assert.equal(removed.code, 0, removed.stderr)
     assert.equal(onlyJson(removed.stdout).unlinked, true)
-    assert.ok(!existsSync(join(cwd, ".basalte")))
+    assert.ok(!existsSync(join(cwd, ".hgdc")))
     const nothing = await runCli(["unlink"], { env, cwd })
     assert.equal(nothing.code, 0)
     assert.match(nothing.stderr, /rien à retirer/)

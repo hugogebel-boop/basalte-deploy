@@ -1,7 +1,7 @@
 // Tickets, réservés à l'équipe HGDC : `/api/v1/org/tickets/…` (routes `staff` de `convex/tickets/api.ts` du module
 // `id`, fonctions : `convex/tickets/keyApi.ts`, ADR 0030 et 0031 de basalte). Seul le jeton personnel d'un compte de
 // l'équipe y passe, en lecture comme en écriture ; l'organisation est celle de --org. Un projet suivi se désigne par
-// son slug (`basalte`), un ticket par sa clé (`BAS-12`). Ici, les tickets ; les projets suivis et les heures sont dans
+// son slug (`hgdc`), un ticket par sa clé (`BAS-12`). Ici, les tickets ; les projets suivis et les heures sont dans
 // `tickets-boards.js`.
 
 import { stringOf } from "../command.js"
@@ -48,7 +48,7 @@ export function choiceOf(values, name, allowed) {
 }
 
 /** L'argument `<projet>` : le slug d'un projet suivi. */
-export const BOARD_ARG = [{ name: "projet", description: "slug du projet suivi (`basalte tickets projects list`)" }]
+export const BOARD_ARG = [{ name: "projet", description: "slug du projet suivi (`hgdc tickets projects list`)" }]
 const KEY_ARG = [{ name: "ticket", description: "clé du ticket, comme BAS-12" }]
 
 /**
@@ -106,7 +106,7 @@ class ItemsListCommand extends TicketsCommand {
         type: { type: "string", description: "n'en garde qu'un type : tache, bug, idee ou objectif" },
         assignee: { type: "string", description: "n'en garde que les tickets confiés à ce nom (casse libre)" },
       },
-      examples: ["basalte tickets list basalte --org hgdc", "basalte tickets list basalte --status encours --assignee claude --json"],
+      examples: ["hgdc tickets list hgdc --org hgdc", "hgdc tickets list hgdc --status encours --assignee claude --json"],
     })
   }
 
@@ -142,7 +142,7 @@ class ItemsGetCommand extends TicketsCommand {
       effect: "read",
       summary: "Montre un ticket : état, type, priorité, échéance, personne, étapes, détail et compte rendu. Équipe HGDC seulement (GET /api/v1/org/tickets/items/{ticket}).",
       args: KEY_ARG,
-      examples: ["basalte tickets get BAS-12", "basalte tickets get BAS-12 --json"],
+      examples: ["hgdc tickets get BAS-12", "hgdc tickets get BAS-12 --json"],
     })
   }
 
@@ -190,8 +190,8 @@ class ItemsCreateCommand extends TicketsCommand {
         number: { type: "string", description: "numéro d'origine d'un ticket repris d'ailleurs ; refusé s'il est déjà pris" },
       },
       examples: [
-        "basalte tickets create basalte --title \"Corriger l'export CSV\" --type bug --priority haute",
-        "basalte tickets create basalte --title \"Page tarifs\" --assignee claude --step \"Maquette\" --step \"Contenu\"",
+        "hgdc tickets create hgdc --title \"Corriger l'export CSV\" --type bug --priority haute",
+        "hgdc tickets create hgdc --title \"Page tarifs\" --assignee claude --step \"Maquette\" --step \"Contenu\"",
       ],
     })
   }
@@ -202,7 +202,7 @@ class ItemsCreateCommand extends TicketsCommand {
       ...itemBody(ctx, values, false),
       ...defined({ steps: allOf(values, "step")?.map((label) => ({ label, done: false })), number: intOf(values, "number") }),
     }
-    if (body.title === undefined) throw usageError("Option manquante : --title.", `Lance \`basalte ${this.name} --help\`.`)
+    if (body.title === undefined) throw usageError("Option manquante : --title.", `Lance \`hgdc ${this.name} --help\`.`)
     const created = /** @type {{ key: string }} */ (await this.http(ctx, values)(pathOf("/boards", this.need(values, "projet"), "/items"), { method: "POST", json: body }))
     ctx.output.result(created, created.key)
     return 0
@@ -223,9 +223,9 @@ class ItemsUpdateCommand extends TicketsCommand {
         "done-step": { type: "string", multiple: true, description: "coche l'étape de ce numéro (1 pour la première) ; répétable" },
       },
       examples: [
-        "basalte tickets update BAS-12 --status encours --assignee claude",
-        "basalte tickets update BAS-12 --done-step 1 --done-step 2",
-        "basalte tickets update BAS-12 --due \"\"",
+        "hgdc tickets update BAS-12 --status encours --assignee claude",
+        "hgdc tickets update BAS-12 --done-step 1 --done-step 2",
+        "hgdc tickets update BAS-12 --due \"\"",
       ],
     })
   }
@@ -265,7 +265,7 @@ class ItemsDoneCommand extends TicketsCommand {
       summary: "Clôt un ticket : état fait et compte rendu. Équipe HGDC seulement (PATCH /api/v1/org/tickets/items/{ticket}).",
       args: KEY_ARG,
       options: { report: { type: "string", description: "compte rendu (obligatoire) : ce qui est fait, vérifié, pas vérifié, ce qui reste" } },
-      examples: ["basalte tickets done BAS-12 --report \"Export corrigé et testé. Reste : la doc.\""],
+      examples: ["hgdc tickets done BAS-12 --report \"Export corrigé et testé. Reste : la doc.\""],
     })
   }
 
@@ -287,7 +287,7 @@ class ItemsDeleteCommand extends TicketsCommand {
       summary: "Supprime un ticket ; ses heures restent, sans ticket, et les tickets d'un objectif supprimé restent, sans objectif. Équipe HGDC seulement (DELETE /api/v1/org/tickets/items/{ticket}).",
       args: KEY_ARG,
       options: { yes: YES },
-      examples: ["basalte tickets delete BAS-12 --yes"],
+      examples: ["hgdc tickets delete BAS-12 --yes"],
     })
   }
 

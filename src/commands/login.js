@@ -23,14 +23,14 @@ export class LoginCommand extends Command {
         },
         "token-stdin": { type: "boolean", description: "lit une clé existante sur l'entrée standard, au lieu de la validation dans l'application" },
         "no-browser": { type: "boolean", description: "n'ouvre pas le navigateur, affiche seulement l'adresse et le code" },
-        api: { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "BASALTE_API" },
+        api: { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "HGDC_API" },
       },
       examples: [
-        "basalte login",
-        "basalte login --module analytics   # clé d'un module, pour la CI",
-        "basalte login --no-browser",
-        "doppler secrets get BASALTE_TOKEN --plain | basalte login --token-stdin",
-        "doppler secrets get BASALTE_DOCS_TOKEN --plain | basalte login --token-stdin --module docs",
+        "hgdc login",
+        "hgdc login --module analytics   # clé d'un module, pour la CI",
+        "hgdc login --no-browser",
+        "doppler secrets get HGDC_TOKEN --plain | hgdc login --token-stdin",
+        "doppler secrets get HGDC_DOCS_TOKEN --plain | hgdc login --token-stdin --module docs",
       ],
     })
   }
@@ -62,9 +62,9 @@ export class LoginCommand extends Command {
     if (!ctx.stdin.isTTY || !output.stderr.isTTY)
       throw usageError(
         "Hors terminal, la connexion par l'application est impossible.",
-        "Passe une clé par l'entrée standard (`basalte login --token-stdin`) ou par BASALTE_TOKEN.",
+        "Passe une clé par l'entrée standard (`hgdc login --token-stdin`) ou par HGDC_TOKEN.",
       )
-    const api = stringOf(values.api) ?? env.BASALTE_API ?? DEFAULT_API
+    const api = stringOf(values.api) ?? env.HGDC_API ?? DEFAULT_API
     const grant = await deviceLogin({
       api,
       personal: !expected,
@@ -88,7 +88,7 @@ export class LoginCommand extends Command {
       throw new BasalteError(
         "wrong_module",
         `Clé reçue pour ${received}, pas pour ${KEY_MODULES[expected]} : rien n'est enregistré${outcome === "unknown" ? ", et la clé n'a pas pu être révoquée (révoque-la dans l'application)" : ", la clé est révoquée"}.`,
-        { remedy: `Relance \`basalte login --module ${expected}\` et choisis le module ${KEY_MODULES[expected]}.`, exit: EXIT.auth },
+        { remedy: `Relance \`hgdc login --module ${expected}\` et choisis le module ${KEY_MODULES[expected]}.`, exit: EXIT.auth },
       )
     }
     const file = saveToken(env, grant.token, grant.module || undefined)
@@ -116,7 +116,7 @@ export class LoginCommand extends Command {
     const key = maskToken(token)
     const where = only
       ? `Organisation par défaut : ${only}.`
-      : `${admin.length} organisations où tu es admin. Choisis celle par défaut : \`basalte switch <slug>\` (liste : \`basalte orgs\`).`
+      : `${admin.length} organisations où tu es admin. Choisis celle par défaut : \`hgdc switch <slug>\` (liste : \`hgdc orgs\`).`
     output.done(
       { key, file, kind: "personal", user: me.user.name, organizations: admin.map((org) => org.slug), organization: only ?? null },
       `Connecté en tant que ${me.user.name}. Jeton personnel ${key} enregistré dans ${file}.\n${where}`,
@@ -130,9 +130,9 @@ export class LogoutCommand extends Command {
     super({
       name: "logout",
       summary:
-        "Révoque la clé enregistrée par `basalte login` et la retire de ce poste. Une clé de BASALTE_TOKEN n'est jamais révoquée.",
-      options: { api: { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "BASALTE_API" } },
-      examples: ["basalte logout"],
+        "Révoque la clé enregistrée par `hgdc login` et la retire de ce poste. Une clé de HGDC_TOKEN n'est jamais révoquée.",
+      options: { api: { type: "string", description: `adresse de l'API (défaut : ${DEFAULT_API})`, env: "HGDC_API" } },
+      examples: ["hgdc logout"],
     })
   }
 
@@ -142,11 +142,11 @@ export class LogoutCommand extends Command {
     const saved = savedKey(env)
     // La clé est révoquée avant d'être retirée : une fois le fichier parti, plus rien ne la désigne.
     const outcome = saved?.token
-      ? await revokeKey({ api: stringOf(values.api) ?? env.BASALTE_API ?? DEFAULT_API, token: saved.token, trace: output.trace })
+      ? await revokeKey({ api: stringOf(values.api) ?? env.HGDC_API ?? DEFAULT_API, token: saved.token, trace: output.trace })
       : undefined
     const removed = removeToken(env)
     const revoked = outcome === "revoked" || outcome === "invalid"
-    const still = env.BASALTE_TOKEN ? " BASALTE_TOKEN reste posée dans l'environnement." : ""
+    const still = env.HGDC_TOKEN ? " HGDC_TOKEN reste posée dans l'environnement." : ""
     const data = { removed, revoked }
     const personal = Boolean(saved?.token && isPersonal(saved.token))
     if (outcome === "unknown") {

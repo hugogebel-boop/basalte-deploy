@@ -1,4 +1,4 @@
-// `basalte logs` : le journal d'un déploiement, lu une fois ou suivi jusqu'à l'état final (`follow` de `logs.js`).
+// `hgdc logs` : le journal d'un déploiement, lu une fois ou suivi jusqu'à l'état final (`follow` de `logs.js`).
 // Texte : une ligne du journal par ligne sur stdout. JSON : une ligne NDJSON par événement, puis l'état final.
 
 import { ProjectCommand } from "../api-command.js"
@@ -12,9 +12,9 @@ export class LogsCommand extends ProjectCommand {
       name: "logs",
       effect: "read",
       summary: "Écrit le journal d'un déploiement ; avec --follow, le suit jusqu'à l'état final. Code 1 si le déploiement a échoué.",
-      args: [{ name: "id", description: "identifiant du déploiement (`basalte deployments list`)" }],
+      args: [{ name: "id", description: "identifiant du déploiement (`hgdc deployments list`)" }],
       options: { follow: { type: "boolean", short: "f", description: "suit le journal jusqu'à la fin du build", mcp: false } },
-      examples: ["basalte logs <id> --project mon-site", "basalte logs <id> --project mon-site --follow --json"],
+      examples: ["hgdc logs <id> --project mon-site", "hgdc logs <id> --project mon-site --follow --json"],
     })
   }
 

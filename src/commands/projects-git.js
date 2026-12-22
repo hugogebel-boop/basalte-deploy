@@ -13,19 +13,19 @@ import { GestureCommand, ProjectGestureCommand } from "./gesture.js"
 /** @typedef {import("../command.js").Context} Context @typedef {import("../command.js").Values} Values */
 
 const full = FULL_KEY.full
-const admin = "Il faut une clé d'accès complet (`basalte login`), au nom d'un admin de l'organisation. Une clé de dépôt ne fait pas ce geste."
+const admin = "Il faut une clé d'accès complet (`hgdc login`), au nom d'un admin de l'organisation. Une clé de dépôt ne fait pas ce geste."
 const FRAMEWORKS = "nextjs, astro, tanstack-start, vite, sveltekit, nuxt, react-router, hgdc-docs, static ou other"
 
 /** L'installation et le dépôt, `--installation` et `--repo`. @param {Values} values */
 function repoOf(values) {
   const installationId = intOf(values, "installation")
   const repo = stringOf(values.repo)
-  if (installationId === undefined || !repo) throw usageError("Donne --installation <id> et --repo <propriétaire/dépôt> (`basalte projects git repos`).")
+  if (installationId === undefined || !repo) throw usageError("Donne --installation <id> et --repo <propriétaire/dépôt> (`hgdc projects git repos`).")
   return { installationId, repo }
 }
 
 const REPO_OPTIONS = /** @type {Record<string, import("../command.js").OptionSpec>} */ ({
-  installation: { type: "string", description: "identifiant de l'installation GitHub (`basalte projects git repos`)" },
+  installation: { type: "string", description: "identifiant de l'installation GitHub (`hgdc projects git repos`)" },
   repo: { type: "string", description: "dépôt, propriétaire/nom" },
 })
 
@@ -33,7 +33,7 @@ const gitRepos = () =>
   new GestureCommand("host", {
     name: "projects git repos",
     summary: "Liste les dépôts des installations GitHub de l'organisation que tu peux importer, et le projet qui a déjà importé chacun (GET /api/v1/host/github/repos).",
-    examples: ["basalte projects git repos", "basalte projects git repos --json"],
+    examples: ["hgdc projects git repos", "hgdc projects git repos --json"],
     method: "GET",
     path: () => "/github/repos",
     show: (ctx, page) =>
@@ -54,7 +54,7 @@ const gitDetect = () =>
     name: "projects git detect",
     summary: "Déduit les réglages d'un dépôt (framework, Node, dossier, commandes, branche par défaut) pour préparer l'import (POST /api/v1/host/github/detect).",
     options: REPO_OPTIONS,
-    examples: ["basalte projects git detect --installation 123 --repo acme/site", "basalte projects git detect --installation 123 --repo acme/site --json"],
+    examples: ["hgdc projects git detect --installation 123 --repo acme/site", "hgdc projects git detect --installation 123 --repo acme/site --json"],
     method: "POST",
     path: () => "/github/detect",
     body: (_ctx, values) => repoOf(values),
@@ -86,14 +86,14 @@ const gitImport = () =>
       "build-command": { type: "string", description: "commande de build" },
       "output-directory": { type: "string", description: "dossier publié" },
     },
-    examples: ["basalte projects git import --installation 123 --repo acme/site --name Site --branch main --framework astro"],
+    examples: ["hgdc projects git import --installation 123 --repo acme/site --name Site --branch main --framework astro"],
     method: "POST",
     path: () => "/github/import",
     body: (_ctx, values) => {
       const name = stringOf(values.name)
       const branch = stringOf(values.branch)
       const framework = stringOf(values.framework)
-      if (!name || !branch || !framework) throw usageError("Donne --name, --branch et --framework (`basalte projects git detect` les propose).")
+      if (!name || !branch || !framework) throw usageError("Donne --name, --branch et --framework (`hgdc projects git detect` les propose).")
       return {
         ...repoOf(values),
         name,
@@ -119,7 +119,7 @@ const gitWorkflow = () =>
   new ProjectGestureCommand({
     name: "projects git workflow",
     summary: "Repose le workflow à jour par une PR, avec une clé de dépôt neuve ; les anciennes tombent une fois la PR ouverte (POST /api/v1/host/projects/{projet}/git/workflow).",
-    examples: ["basalte projects git workflow --project mon-site", "basalte projects git workflow --json"],
+    examples: ["hgdc projects git workflow --project mon-site", "hgdc projects git workflow --json"],
     method: "POST",
     path: () => "/git/workflow",
     remedy: full,
@@ -130,7 +130,7 @@ const gitDisconnect = () =>
   new ProjectGestureCommand({
     name: "projects git disconnect",
     summary: "Débranche le dépôt GitHub du projet : ses clés de dépôt sont révoquées, les déploiements passés restent (POST /api/v1/host/projects/{projet}/git/disconnect).",
-    examples: ["basalte projects git disconnect --project mon-site", "basalte projects git disconnect --project mon-site --yes --json"],
+    examples: ["hgdc projects git disconnect --project mon-site", "hgdc projects git disconnect --project mon-site --yes --json"],
     method: "POST",
     path: () => "/git/disconnect",
     question: () => "Débrancher le dépôt ? Ses clés de dépôt sont révoquées : le workflow ne déploiera plus.",
@@ -142,7 +142,7 @@ const gitDetach = () =>
   new ProjectGestureCommand({
     name: "projects git detach",
     summary: "Délie le dépôt relié pour l'éditeur de la documentation seulement ; admins (POST /api/v1/host/projects/{projet}/git/detach).",
-    examples: ["basalte projects git detach --project docs", "basalte projects git detach --project docs --yes --json"],
+    examples: ["hgdc projects git detach --project docs", "hgdc projects git detach --project docs --yes --json"],
     method: "POST",
     path: () => "/git/detach",
     question: () => "Délier le dépôt de l'éditeur ?",
@@ -178,7 +178,7 @@ const retentionGet = () =>
   new ProjectGestureCommand({
     name: "projects retention get",
     summary: "Montre combien de jours les déploiements du projet sont gardés, par sorte (GET /api/v1/host/projects/{projet}/retention).",
-    examples: ["basalte projects retention get --project mon-site", "basalte projects retention get --json"],
+    examples: ["hgdc projects retention get --project mon-site", "hgdc projects retention get --json"],
     method: "GET",
     path: () => "/retention",
     show: showRetention,
@@ -189,7 +189,7 @@ const retentionSet = () =>
     name: "projects retention set",
     summary: "Change combien de jours les déploiements du projet sont gardés ; une option absente garde sa durée ; admins (PATCH /api/v1/host/projects/{projet}/retention).",
     options: Object.fromEntries(KINDS.map(([key, label]) => [key, { type: "string", description: `${label} : jours (1 à 3650) ou never` }])),
-    examples: ["basalte projects retention set --project mon-site --preview 30", "basalte projects retention set --production never --json"],
+    examples: ["hgdc projects retention set --project mon-site --preview 30", "hgdc projects retention set --production never --json"],
     method: "PATCH",
     path: () => "/retention",
     body: (_ctx, values) => defined(Object.fromEntries(KINDS.map(([key]) => [key, daysOf(values, key)]))),

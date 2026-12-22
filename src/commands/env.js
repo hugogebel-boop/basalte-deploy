@@ -33,7 +33,7 @@ export class EnvListCommand extends ProjectCommand {
       name: "env list",
       effect: "read",
       summary: "Liste les variables du projet : nom, environnements, type. Jamais une valeur.",
-      examples: ["basalte env list --project mon-site", "basalte env list --project mon-site --json"],
+      examples: ["hgdc env list --project mon-site", "hgdc env list --project mon-site --json"],
     })
   }
 
@@ -53,7 +53,7 @@ export class EnvAuditCommand extends ProjectCommand {
       name: "env audit",
       effect: "read",
       summary: "Montre qui a changé quelle variable, et quand (création, changement, retrait, lecture) ; jamais une valeur (GET …/env/audit).",
-      examples: ["basalte env audit --project mon-site", "basalte env audit --project mon-site --json"],
+      examples: ["hgdc env audit --project mon-site", "hgdc env audit --project mon-site --json"],
     })
   }
 
@@ -79,8 +79,8 @@ export class EnvSetCommand extends ProjectCommand {
         comment: { type: "string", description: "note visible dans la console" },
       },
       examples: [
-        "doppler secrets get API_KEY --plain | basalte env set API_KEY --project mon-site --target production --sensitive",
-        "basalte env set SITE_URL --project mon-site --target production --target preview --from-file url.txt",
+        "doppler secrets get API_KEY --plain | hgdc env set API_KEY --project mon-site --target production --sensitive",
+        "hgdc env set SITE_URL --project mon-site --target production --target preview --from-file url.txt",
       ],
     })
   }
@@ -123,7 +123,7 @@ export class EnvRemoveCommand extends ProjectCommand {
       summary: "Retire une variable, sur tous ses environnements ou sur ceux de --target.",
       args: [NAME],
       options: { target: { ...TARGET, description: "seulement les lignes qui couvrent cet environnement (une ligne part en entier) ; répétable" }, yes: YES },
-      examples: ["basalte env remove API_KEY --project mon-site", "basalte env remove API_KEY --project mon-site --target preview --yes"],
+      examples: ["hgdc env remove API_KEY --project mon-site", "hgdc env remove API_KEY --project mon-site --target preview --yes"],
     })
   }
 
@@ -134,7 +134,7 @@ export class EnvRemoveCommand extends ProjectCommand {
     const client = this.client(ctx, values)
     const { data } = /** @type {{ data: EnvVar[] }} */ (await client.envVars())
     const rows = data.filter((v) => v.key === key && (!only || v.targets.some((t) => only.includes(t))))
-    if (!rows.length) throw new BasalteError("not_found", `Aucune variable ${key} dans ce projet.`, { exit: EXIT.notFound, remedy: "Lance `basalte env list`." })
+    if (!rows.length) throw new BasalteError("not_found", `Aucune variable ${key} dans ce projet.`, { exit: EXIT.notFound, remedy: "Lance `hgdc env list`." })
     await confirm(ctx, values, `Retirer ${key} (${rows.map((v) => v.targets.join(",")).join(" ; ")}) ?`, this.name)
     for (const row of rows) await client.removeEnv(row.id)
     ctx.output.done({ key, removed: rows.map((v) => v.id) }, `${key} retirée.`)
@@ -150,7 +150,7 @@ export class EnvGetCommand extends ProjectCommand {
       summary: "Affiche la valeur d'une variable ordinaire, sur stdout seulement ; une sensible ne se relit jamais. Chaque lecture entre au journal du coffre. Équipe HGDC seulement, par son jeton personnel (POST …/env/{id}/reveal).",
       args: [NAME],
       options: { target: { type: "string", description: "production, preview ou development : la ligne de cet environnement, si le nom en a plusieurs" } },
-      examples: ["basalte env get SITE_URL --project mon-site --org kfisa", "basalte env get SITE_URL --project mon-site --target preview --json"],
+      examples: ["hgdc env get SITE_URL --project mon-site --org kfisa", "hgdc env get SITE_URL --project mon-site --target preview --json"],
     })
   }
 
@@ -161,7 +161,7 @@ export class EnvGetCommand extends ProjectCommand {
     const client = this.client(ctx, values)
     const { data } = /** @type {{ data: EnvVar[] }} */ (await client.envVars())
     const rows = data.filter((v) => v.key === key && (!target || v.targets.includes(target)))
-    if (!rows.length) throw new BasalteError("not_found", `Aucune variable ${key}${target ? ` en ${target}` : ""} dans ce projet.`, { exit: EXIT.notFound, remedy: "Lance `basalte env list`." })
+    if (!rows.length) throw new BasalteError("not_found", `Aucune variable ${key}${target ? ` en ${target}` : ""} dans ce projet.`, { exit: EXIT.notFound, remedy: "Lance `hgdc env list`." })
     if (rows.length > 1)
       throw usageError(`${key} a une ligne par environnement (${rows.map((v) => v.targets.join(",")).join(" ; ")}) : choisis-en une avec --target.`)
     const row = /** @type {EnvVar} */ (rows[0])

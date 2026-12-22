@@ -108,15 +108,15 @@ export class ContactsImportCommand extends ApiCommand {
         "Importe des contacts d'un fichier CSV (en-tête : email, first_name, last_name, toute autre colonne en propriété) ou JSON (tableau de contacts), par lots de 500 (POST /api/v1/mail/contacts/import). Un contact déjà connu est complété.",
       args: [{ name: "fichier", description: "chemin du fichier .csv ou .json" }],
       options: {
-        list: { type: "string", description: "identifiant de la liste où ajouter chaque contact importé (`basalte mail lists list`)" },
+        list: { type: "string", description: "identifiant de la liste où ajouter chaque contact importé (`hgdc mail lists list`)" },
         "skip-invalid": { type: "boolean", description: "laisse de côté les contacts sans adresse lisible au lieu de tout refuser" },
         "from-row": { type: "string", description: "reprend au contact n° N (1 : le premier après l'en-tête), après un échec" },
         "dry-run": { type: "boolean", description: "lit et vérifie le fichier, compte les lots, sans rien envoyer" },
       },
       examples: [
-        "basalte mail contacts import contacts.csv --list <liste>",
-        "basalte mail contacts import contacts.csv --dry-run",
-        "basalte mail contacts import contacts.json --from-row 1001 --json",
+        "hgdc mail contacts import contacts.csv --list <liste>",
+        "hgdc mail contacts import contacts.csv --dry-run",
+        "hgdc mail contacts import contacts.json --from-row 1001 --json",
       ],
     })
   }

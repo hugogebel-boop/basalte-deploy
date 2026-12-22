@@ -46,7 +46,7 @@ describe("status pages domain set", () => {
     const lines = out.stdout.trimEnd().split("\n")
     assert.equal(lines.length, 3)
     assert.equal(new Set(lines.map((line) => line.search(/ {2}(TYPE|TXT|CNAME) /))).size, 1, "colonnes alignées")
-    assert.match(out.stderr, /Crée ces enregistrements chez ton fournisseur DNS, puis lance `basalte status pages domain verify pg_1 --wait`\./)
+    assert.match(out.stderr, /Crée ces enregistrements chez ton fournisseur DNS, puis lance `hgdc status pages domain verify pg_1 --wait`\./)
     assert.deepEqual(bodies(server, "PUT", DOMAIN), [{ hostname: "status.exemple.ch" }])
   })
 
@@ -88,7 +88,7 @@ describe("status pages domain verify", () => {
     const error = onlyJson(late.stdout).error
     assert.equal(error.code, "wait_timeout")
     assert.match(error.message, /status\.exemple\.ch toujours pending après 0\.1 s/)
-    assert.match(error.remedy, /basalte status pages domain verify pg_1 --wait/)
+    assert.match(error.remedy, /hgdc status pages domain verify pg_1 --wait/)
   })
 
   it("mêmes options d'attente que les autres domaines", async () => {
@@ -105,7 +105,7 @@ describe("status pages domain : sans domaine, confirmation, clé", () => {
     const none = await runCli(["status", "pages", "domain", "get", "pg_2"], { env })
     assert.equal(none.code, 0)
     assert.equal(none.stdout, "")
-    assert.match(none.stderr, /basalte status pages domain set pg_2 <nom>/)
+    assert.match(none.stderr, /hgdc status pages domain set pg_2 <nom>/)
     assert.equal((await runCli(["status", "pages", "domain", "remove", "pg_2", "--yes"], { env })).code, 4)
     const verify = await runCli(["status", "pages", "domain", "verify", "pg_2"], { env })
     assert.equal(verify.code, 5)

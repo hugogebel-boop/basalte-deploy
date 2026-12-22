@@ -2,6 +2,7 @@
 
 import { parseStrict } from "./command.js"
 import { EXIT, usageError } from "./errors.js"
+import { withCurrentNames } from "./names.js"
 import { Output } from "./output.js"
 import { describeAll, familyCommands, familyHelpText, findCommand, helpText, VERSION } from "./registry.js"
 
@@ -10,13 +11,14 @@ import { describeAll, familyCommands, familyHelpText, findCommand, helpText, VER
  * @returns {Promise<number>}
  */
 export async function main(argv) {
+  const env = withCurrentNames(process.env)
   // Le mode se connaît avant l'analyse : une erreur d'usage s'écrit déjà en JSON.
   const output = new Output({
     json: argv.includes("--json"),
     debug: argv.includes("--debug"),
     stdout: process.stdout,
     stderr: process.stderr,
-    env: process.env,
+    env,
   })
   try {
     const [name] = argv
@@ -32,14 +34,14 @@ export async function main(argv) {
       output.stdout.write(output.json ? `${JSON.stringify(command.describe())}\n` : `${command.helpText()}\n`)
       return 0
     }
-    return await command.run({ env: process.env, cwd: process.cwd(), stdin: process.stdin, output }, values)
+    return await command.run({ env, cwd: process.cwd(), stdin: process.stdin, output }, values)
   } catch (error) {
     return output.error(error)
   }
 }
 
 /**
- * `basalte`, `basalte --help [--json]`, `basalte --version`.
+ * `hgdc`, `hgdc --help [--json]`, `hgdc --version`.
  * @param {string[]} argv
  * @param {Output} output
  */

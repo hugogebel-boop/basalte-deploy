@@ -7,7 +7,7 @@ import { describe, it } from "node:test"
 import { api, cleanEnv, commandCases, KEY, onlyJson, runCli } from "./helpers.js"
 
 commandCases([
-  { args: ["keys", "list"], path: "/api/v1/host/keys", text: /^key_cli +test-…-key +active +CLI basalte +host:write +organisation +2026-12-01 +en usage\nkey_repo +hgdc_host_…9Qa1 +active +GitHub site +host:deploy,host:env_read +site\n$/, json: (/** @type {any} */ r) => assert.equal(r.data.length, 2), usage: ["keys", "list", "x"] },
+  { args: ["keys", "list"], path: "/api/v1/host/keys", text: /^key_cli +test-…-key +active +CLI hgdc +host:write +organisation +2026-12-01 +en usage\nkey_repo +hgdc_host_…9Qa1 +active +GitHub site +host:deploy,host:env_read +site\n$/, json: (/** @type {any} */ r) => assert.equal(r.data.length, 2), usage: ["keys", "list", "x"] },
   {
     args: ["analytics", "keys", "list"],
     path: "/api/v1/analytics/keys",
@@ -28,7 +28,7 @@ commandCases([
 /** Une fausse API et l'environnement qui y mène. @param {Parameters<typeof api>[0]} [options] @param {string} [token] */
 async function setup(options, token = KEY) {
   const server = await api(options)
-  return { server, env: await cleanEnv({ BASALTE_TOKEN: token, BASALTE_API: server.api }) }
+  return { server, env: await cleanEnv({ HGDC_TOKEN: token, HGDC_API: server.api }) }
 }
 
 const deletes = (/** @type {Awaited<ReturnType<typeof api>>} */ server) => server.calls.filter((call) => call.method === "DELETE")
@@ -46,13 +46,13 @@ describe("keys revoke", () => {
     assert.equal(deletes(server)[0]?.path, "/api/v1/host/keys/key_repo")
   })
 
-  it("la clé en usage : refusée sans --yes, `basalte logout` en remède ; avec --yes, révoquée", async () => {
+  it("la clé en usage : refusée sans --yes, `hgdc logout` en remède ; avec --yes, révoquée", async () => {
     const { server, env } = await setup()
     const refused = await runCli(["keys", "revoke", "key_cli", "--json"], { env })
     assert.equal(refused.code, 2)
     const error = onlyJson(refused.stdout).error
     assert.match(error.message, /test-…-key est la clé que cette commande utilise/)
-    assert.match(error.remedy, /La voie normale : `basalte logout`/)
+    assert.match(error.remedy, /La voie normale : `hgdc logout`/)
     assert.equal(deletes(server).length, 0)
     assert.equal((await runCli(["keys", "revoke", "key_cli", "--yes"], { env })).code, 0)
     assert.equal(deletes(server).length, 1)

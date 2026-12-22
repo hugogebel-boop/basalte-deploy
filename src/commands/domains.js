@@ -19,7 +19,7 @@ import { zurich } from "../format.js"
  *   foreign: { type: string, value: string }[], records: DnsRecord[] }} Domain
  */
 
-const DOMAIN = [{ name: "domaine", description: "nom du domaine ou son identifiant (`basalte domains list`)" }]
+const DOMAIN = [{ name: "domaine", description: "nom du domaine ou son identifiant (`hgdc domains list`)" }]
 const WAIT = { interval: 15, timeout: 600 }
 const WAIT_OPTIONS = waitOptions("qu'il soit vérifié", WAIT)
 const REDIRECT_STATUS = /** @type {import("../command.js").OptionSpec} */ ({ type: "string", description: "avec --redirect-to : 301, 302, 307 ou 308 (défaut : 308)" })
@@ -94,7 +94,7 @@ const waitVerified = (ctx, client, first, plan, deadline) =>
     ...plan,
     deadline,
     output: ctx.output,
-    remedy: `Vérifie les enregistrements chez ton fournisseur DNS, puis relance \`basalte domains check ${first.hostname} --wait\`.`,
+    remedy: `Vérifie les enregistrements chez ton fournisseur DNS, puis relance \`hgdc domains check ${first.hostname} --wait\`.`,
   })
 
 export class DomainsListCommand extends ProjectCommand {
@@ -103,7 +103,7 @@ export class DomainsListCommand extends ProjectCommand {
       name: "domains list",
       effect: "read",
       summary: "Liste les domaines du projet : nom, état, ce qu'il sert, certificat (GET …/domains).",
-      examples: ["basalte domains list --project mon-site", "basalte domains list --json"],
+      examples: ["hgdc domains list --project mon-site", "hgdc domains list --json"],
     })
   }
 
@@ -122,7 +122,7 @@ export class DomainsGetCommand extends ProjectCommand {
       effect: "read",
       summary: "Montre un domaine : état, ce qu'il sert, certificat, et les enregistrements DNS à poser (GET …/domains/{domaine}).",
       args: DOMAIN,
-      examples: ["basalte domains get exemple.ch --project mon-site", "basalte domains get exemple.ch --json"],
+      examples: ["hgdc domains get exemple.ch --project mon-site", "hgdc domains get exemple.ch --json"],
     })
   }
 
@@ -149,9 +149,9 @@ export class DomainsAddCommand extends ProjectCommand {
         ...WAIT_OPTIONS,
       },
       examples: [
-        "basalte domains add exemple.ch --www --project mon-site",
-        "basalte domains add ancien.ch --redirect-to exemple.ch --status 301",
-        "basalte domains add essai.exemple.ch --branch develop --wait --json",
+        "hgdc domains add exemple.ch --www --project mon-site",
+        "hgdc domains add ancien.ch --redirect-to exemple.ch --status 301",
+        "hgdc domains add essai.exemple.ch --branch develop --wait --json",
       ],
     })
   }
@@ -166,7 +166,7 @@ export class DomainsAddCommand extends ProjectCommand {
     const { output } = ctx
     if (!output.json) {
       output.stdout.write(`${dnsTable(added.data).join("\n")}\n`)
-      output.info(`Crée ces enregistrements chez ton fournisseur DNS, puis lance \`basalte domains check ${hostname}\`.`)
+      output.info(`Crée ces enregistrements chez ton fournisseur DNS, puis lance \`hgdc domains check ${hostname}\`.`)
     }
     if (!values.wait) {
       output.result(added)
@@ -191,7 +191,7 @@ export class DomainsCheckCommand extends ProjectCommand {
         "Relance tout de suite la vérification DNS et TLS d'un domaine et montre chaque enregistrement (POST …/domains/{domaine}/check). Code 0 si le domaine est vérifié, 1 sinon.",
       args: DOMAIN,
       options: WAIT_OPTIONS,
-      examples: ["basalte domains check exemple.ch --project mon-site", "basalte domains check exemple.ch --wait --timeout 1800"],
+      examples: ["hgdc domains check exemple.ch --project mon-site", "hgdc domains check exemple.ch --wait --timeout 1800"],
     })
   }
 
@@ -220,7 +220,7 @@ export class DomainsSetCommand extends ProjectCommand {
         "redirect-to": { type: "string", description: "redirige vers un autre domaine de ce projet" },
         status: REDIRECT_STATUS,
       },
-      examples: ["basalte domains set www.exemple.ch --redirect-to exemple.ch", "basalte domains set essai.exemple.ch --site"],
+      examples: ["hgdc domains set www.exemple.ch --redirect-to exemple.ch", "hgdc domains set essai.exemple.ch --site"],
     })
   }
 
@@ -228,7 +228,7 @@ export class DomainsSetCommand extends ProjectCommand {
   async run(ctx, values) {
     const ref = this.need(values, "domaine")
     if (!values.site && values["redirect-to"] === undefined && values.branch === undefined)
-      throw usageError("Donne la cible : --site, --branch ou --redirect-to.", `Lance \`basalte ${this.name} --help\`.`)
+      throw usageError("Donne la cible : --site, --branch ou --redirect-to.", `Lance \`hgdc ${this.name} --help\`.`)
     const body = targetBody(values)
     const domain = /** @type {Domain} */ (await withKeyRemedy(this.client(ctx, values).changeDomain(ref, body)))
     ctx.output.done(domain, `${domain.hostname} sert maintenant : ${targetOf(domain)}.`)
@@ -244,7 +244,7 @@ export class DomainsRemoveCommand extends ProjectCommand {
       summary: "Retire un domaine du projet : le site ne répond plus sur ce nom (DELETE …/domains/{domaine}).",
       args: DOMAIN,
       options: { yes: YES },
-      examples: ["basalte domains remove ancien.exemple.ch --project mon-site", "basalte domains remove ancien.exemple.ch --yes --json"],
+      examples: ["hgdc domains remove ancien.exemple.ch --project mon-site", "hgdc domains remove ancien.exemple.ch --yes --json"],
     })
   }
 

@@ -7,7 +7,7 @@ import { usageError } from "./errors.js"
 
 /**
  * @typedef {{ type: "string" | "boolean", description: string, short?: string, env?: string, multiple?: boolean,
- *   mcp?: false }} OptionSpec `mcp: false` : absente des outils de `basalte mcp` (lit un fichier du poste, change
+ *   mcp?: false }} OptionSpec `mcp: false` : absente des outils de `hgdc mcp` (lit un fichier du poste, change
  *   l'adresse où part la clé, ou ne finit pas)
  * @typedef {"read" | "write" | "destructive"} Effect ce que la commande change : rien, quelque chose, ou ce qui ne se
  *   rattrape pas (la production, une valeur écrasée ou effacée)
@@ -24,7 +24,7 @@ export const COMMON = /** @type {Record<string, OptionSpec>} */ ({
   debug: {
     type: "boolean",
     description: "écrit chaque appel HTTP sur stderr (méthode, chemin, statut, durée), sans clé ni corps",
-    env: "BASALTE_DEBUG",
+    env: "HGDC_DEBUG",
   },
 })
 
@@ -84,7 +84,7 @@ export class Command {
     const options = {}
     for (const [name, spec] of Object.entries(this.options))
       options[name] = { type: spec.type, ...(spec.short ? { short: spec.short } : {}), ...(spec.multiple ? { multiple: true } : {}) }
-    const remedy = `Lance \`basalte ${this.name} --help\`.`
+    const remedy = `Lance \`hgdc ${this.name} --help\`.`
     const { values, positionals } = parseStrict(argv, options, remedy, this.args.length > 0)
     if (values.help) return values
     if (positionals.length !== this.args.length)
@@ -121,7 +121,7 @@ export class Command {
     const value = values[name]
     const all = (Array.isArray(value) ? value : [value]).filter((item) => typeof item === "string" && item !== "")
     if (all.length) return /** @type {string[]} */ (all)
-    throw usageError(`Option manquante : --${name}.`, `Lance \`basalte ${this.name} --help\`.`)
+    throw usageError(`Option manquante : --${name}.`, `Lance \`hgdc ${this.name} --help\`.`)
   }
 
   /**
@@ -131,7 +131,7 @@ export class Command {
    * @returns {T}
    */
   changes(body) {
-    if (!Object.keys(body).length) throw usageError("Rien à changer : donne au moins une option.", `Lance \`basalte ${this.name} --help\`.`)
+    if (!Object.keys(body).length) throw usageError("Rien à changer : donne au moins une option.", `Lance \`hgdc ${this.name} --help\`.`)
     return body
   }
 
@@ -152,7 +152,7 @@ export class Command {
   }
 
   helpText() {
-    const lines = [`Utilisation : basalte ${this.name}${this.usageArgs()} [options]`, "", this.summary, ""]
+    const lines = [`Utilisation : hgdc ${this.name}${this.usageArgs()} [options]`, "", this.summary, ""]
     if (this.args.length) lines.push("Arguments :", ...this.args.map((arg) => `  ${`<${arg.name}>`.padEnd(24)} ${arg.description}`), "")
     lines.push("Options :")
     for (const [name, spec] of Object.entries(this.options)) {

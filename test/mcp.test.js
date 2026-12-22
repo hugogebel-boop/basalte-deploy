@@ -1,4 +1,4 @@
-// `basalte mcp` sur l'exécutable : un client JSON-RPC écrit les messages sur l'entrée standard, ferme, et lit une
+// `hgdc mcp` sur l'exécutable : un client JSON-RPC écrit les messages sur l'entrée standard, ferme, et lit une
 // réponse par ligne. Poignée de main, liste des outils (forme, annotations, options retirées), appels contre la fausse
 // API (succès, erreur d'outil, argument refusé), erreurs JSON-RPC, et la clé jamais dans une réponse.
 
@@ -25,7 +25,7 @@ function session(messages, env) {
     child.stderr.on("data", (chunk) => (stderr += chunk))
     child.on("error", reject)
     child.on("close", (code) => {
-      if (code !== 0) return reject(new Error(`basalte mcp a rendu ${code} : ${stderr}`))
+      if (code !== 0) return reject(new Error(`hgdc mcp a rendu ${code} : ${stderr}`))
       const lines = stdout.split("\n").filter(Boolean)
       resolve({ responses: lines.map((line) => JSON.parse(line)), stdout })
     })
@@ -49,9 +49,9 @@ function toolJson(response) {
 }
 
 /** @param {string} url */
-const envOf = (url) => cleanEnv({ BASALTE_TOKEN: KEY, BASALTE_API: url })
+const envOf = (url) => cleanEnv({ HGDC_TOKEN: KEY, HGDC_API: url })
 
-describe("basalte mcp", () => {
+describe("hgdc mcp", () => {
   it("initialize : version reprise si servie, la plus récente sinon ; notification sans réponse", async () => {
     const env = await cleanEnv()
     const { responses } = /** @type {any} */ (
@@ -68,10 +68,10 @@ describe("basalte mcp", () => {
     assert.equal(responses.length, 3)
     const first = byId(responses, 1).result
     assert.equal(first.protocolVersion, "2025-06-18")
-    assert.equal(first.serverInfo.name, "basalte")
+    assert.equal(first.serverInfo.name, "hgdc")
     assert.match(first.serverInfo.version, /^\d+\.\d+\.\d+/)
     assert.deepEqual(first.capabilities, { tools: { listChanged: false } })
-    assert.match(first.instructions, /BASALTE_TOKEN/)
+    assert.match(first.instructions, /HGDC_TOKEN/)
     assert.equal(byId(responses, 2).result.protocolVersion, "2025-11-25")
     assert.deepEqual(byId(responses, 3).result, {})
   })
@@ -95,7 +95,7 @@ describe("basalte mcp", () => {
     const discover = byId(responses, 1).result
     assert.equal(discover.resultType, "complete")
     assert.deepEqual(discover.supportedVersions, ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"])
-    assert.equal(discover._meta["io.modelcontextprotocol/serverInfo"].name, "basalte")
+    assert.equal(discover._meta["io.modelcontextprotocol/serverInfo"].name, "hgdc")
     assert.equal(discover.cacheScope, "public")
     assert.equal(byId(responses, 2).result.tools.length, 17)
     assert.ok(byId(responses, 2).result.ttlMs > 0)
@@ -132,7 +132,7 @@ describe("basalte mcp", () => {
     // Une option répétable devient un tableau (aucun outil servi n'en a plus : schéma vérifié sur la commande).
     const to = /** @type {any} */ (toolOf(new MailSendCommand()).inputSchema.properties.to)
     assert.deepEqual(to, { type: "array", items: { type: "string" }, description: to.description })
-    assert.match(tool("deployments_list").inputSchema.properties.project.description, /sinon BASALTE_PROJECT/)
+    assert.match(tool("deployments_list").inputSchema.properties.project.description, /sinon HGDC_PROJECT/)
   })
 
   it("tools/call : le JSON de la commande, les arguments passés à l'API, la clé jamais rendue", async () => {

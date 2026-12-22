@@ -50,7 +50,7 @@ describe("mail domains add", () => {
     assert.match(lines[2] ?? "", /^DKIM +CNAME .* requis +ok$/)
     // Les colonnes tombent au même endroit sur chaque ligne.
     assert.equal(new Set(lines.map((line) => line.search(/ {2}(TYPE|TXT|CNAME|MX) /))).size, 1)
-    assert.match(out.stderr, /Crée ces enregistrements chez ton fournisseur DNS, puis lance `basalte mail domains verify envoi\.exemple\.ch --wait`\./)
+    assert.match(out.stderr, /Crée ces enregistrements chez ton fournisseur DNS, puis lance `hgdc mail domains verify envoi\.exemple\.ch --wait`\./)
     assert.deepEqual(bodies(server, "POST", DOMAINS), [{ name: "envoi.exemple.ch" }])
   })
 
@@ -92,7 +92,7 @@ describe("mail domains verify", () => {
     const error = onlyJson(late.stdout).error
     assert.equal(error.code, "wait_timeout")
     assert.match(error.message, /envoi\.exemple\.ch toujours pending après 0\.1 s/)
-    assert.match(error.remedy, /basalte mail domains verify envoi\.exemple\.ch --wait/)
+    assert.match(error.remedy, /hgdc mail domains verify envoi\.exemple\.ch --wait/)
     const failed = await verifies(1, { ...MAIL_DOMAIN, status: "failed", error: "Domaine refusé par SES." })
     const out = await runCli(["mail", "domains", "verify", "envoi.exemple.ch", "--wait", "--interval", "0.01"], { env: failed.env })
     assert.equal(out.code, 1)

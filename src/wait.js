@@ -4,7 +4,7 @@
 import { BasalteError, usageError } from "./errors.js"
 
 /**
- * Les options `--wait`, `--interval` et `--timeout`, hors de `basalte mcp` (elles ne finissent pas).
+ * Les options `--wait`, `--interval` et `--timeout`, hors de `hgdc mcp` (elles ne finissent pas).
  * @param {string} until ce qu'on attend, « qu'il soit prêt ou en échec »
  * @param {{ interval: number, timeout: number }} defaults en secondes
  * @returns {Record<string, import("./command.js").OptionSpec>}

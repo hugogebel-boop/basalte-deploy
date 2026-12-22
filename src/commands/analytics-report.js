@@ -117,7 +117,7 @@ export class ReportCommand extends ApiCommand {
         compare: { type: "boolean", description: "compare à la période précédente" },
         top: { type: "string", description: "lignes par classement (défaut : 5)" },
       },
-      examples: ["basalte analytics report <site>", "basalte analytics report <site> --period 7j --compare", "basalte analytics report <site> --from 2026-11-01 --to 2026-11-30 --json"],
+      examples: ["hgdc analytics report <site>", "hgdc analytics report <site> --period 7j --compare", "hgdc analytics report <site> --from 2026-11-01 --to 2026-11-30 --json"],
     })
   }
 
@@ -147,7 +147,7 @@ export class RealtimeCommand extends ApiCommand {
         watch: { type: "boolean", description: "relit dans un terminal jusqu'à Ctrl+C", mcp: false },
         interval: { type: "string", description: `avec --watch : secondes entre deux lectures, ${MIN_WATCH_S} au moins (défaut : ${MIN_WATCH_S})`, mcp: false },
       },
-      examples: ["basalte analytics realtime <site>", "basalte analytics realtime <site> --watch --interval 30"],
+      examples: ["hgdc analytics realtime <site>", "hgdc analytics realtime <site> --watch --interval 30"],
     })
   }
 
@@ -181,7 +181,7 @@ export class ExportCommand extends ApiCommand {
       summary: "Exporte le tableau de bord d'un site en CSV, tel quel, sur stdout ou dans un fichier (GET /api/v1/analytics/sites/{id}/export.csv).",
       args: SITE_ID,
       options: { ...VIEW, ...downloadOptions("stdout") },
-      examples: ["basalte analytics export <site> > visites.csv", "basalte analytics export <site> --period 12m -o annee.csv"],
+      examples: ["hgdc analytics export <site> > visites.csv", "hgdc analytics export <site> --period 12m -o annee.csv"],
     })
   }
 

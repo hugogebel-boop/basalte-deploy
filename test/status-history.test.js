@@ -23,7 +23,7 @@ const CASES = [
   { args: ["status", "incidents", "take-over", "inc_1"], path: `${INCIDENT}/take-over`, text: /^$/, json: json({ id: "inc_1" }), usage: ["status", "incidents", "take-over"] },
   { args: ["status", "incidents", "merge", "inc_2", "--into", "inc_1", "--yes"], path: `${INCIDENT}/merge`, text: /^$/, json: json({ message: "Incidents fusionnés." }), usage: ["status", "incidents", "merge", "inc_2", "--yes"] },
   { args: ["status", "incidents", "delete", "inc_1", "--yes"], path: INCIDENT, text: /^$/, json: json({ id: "inc_1" }), usage: ["status", "incidents", "delete", "--yes"] },
-  { args: ["status", "keys", "list"], path: "/api/v1/status/keys", text: /^key_1 +test-…-key +active +CLI basalte +status\.write +2026-11-30 +en usage\n$/, json: json({ data: [{ id: "key_1", name: "CLI basalte", preview: "test-…-key", scopes: ["status.write"], status: "active", created_at: "2026-11-01T10:00:00.000Z", created_by: "Anne", expires_at: null, last_used_at: "2026-11-30T10:00:00.000Z" }] }), usage: ["status", "keys", "list", "key_1"] },
+  { args: ["status", "keys", "list"], path: "/api/v1/status/keys", text: /^key_1 +test-…-key +active +CLI hgdc +status\.write +2026-11-30 +en usage\n$/, json: json({ data: [{ id: "key_1", name: "CLI hgdc", preview: "test-…-key", scopes: ["status.write"], status: "active", created_at: "2026-11-01T10:00:00.000Z", created_by: "Anne", expires_at: null, last_used_at: "2026-11-30T10:00:00.000Z" }] }), usage: ["status", "keys", "list", "key_1"] },
 ]
 
 commandCases(CASES)

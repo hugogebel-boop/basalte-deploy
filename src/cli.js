@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// basalte : la CLI de Basalte. `basalte --help` liste les commandes.
+// hgdc : la CLI de l'Espace HGDC. `hgdc --help` liste les commandes.
 
 import { main } from "./main.js"
 
