@@ -22,6 +22,17 @@
     "basalte": "src/cli.js",
     "basalte-deploy": "src/alias.js"
   },
+  "exports": {
+    "./content": {
+      "types": "./src/content/index.d.ts",
+      "default": "./src/content/index.js"
+    },
+    "./astro": {
+      "types": "./src/content/astro.d.ts",
+      "default": "./src/content/astro.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "src",
     "action.yml"
