@@ -853,6 +853,81 @@ et `--link` remplace tous les liens. `time log` prend la durée en minutes (`--m
 restent, sans ticket. Supprimer un projet suivi reste à la console. Aucune commande de `tickets` n'entre dans
 `basalte mcp`.
 
+## Rendre un site modifiable
+
+Un site Astro statique peut se modifier dans Basalte : on ouvre la page, on clique sur un texte ou une image, on publie.
+Le contenu reste dans le dépôt du site, en JSON. Le site public ne change pas.
+
+1. Installer le paquet : `npm install basalte --save-exact` (0.21.0 ou plus récent).
+2. Mettre les textes dans `src/content/*.json`, un fichier par page ou par sujet. Un texte traduit s'écrit
+   `{ "en": "About", "fr": "À propos" }` ; une image, `"/images/photo.webp"`.
+3. Ajouter l'intégration dans `astro.config.mjs` :
+
+```js
+import basalte from "basalte/astro"
+
+export default defineConfig({
+  integrations: [
+    basalte({
+      locales: ["en", "fr"],
+      defaultLocale: "en",
+      files: { home: "Accueil", team: "Équipe" },
+    }),
+  ],
+})
+```
+
+4. Lire le contenu dans les pages :
+
+```astro
+---
+import { localizer, rich } from "basalte/content"
+import home from "../content/home.json"
+
+const content = localizer(["en", "fr"], "en")(home, "fr")
+---
+<h1 set:html={rich(content.title)} />
+<p>{content.intro}</p>
+```
+
+5. Déployer en production, puis activer « Contenu modifiable » dans les réglages du projet, dans Déploiements. Le projet
+   doit être relié à son dépôt GitHub.
+
+Rien d'autre n'est obligatoire. L'option `fields` nomme ou borne un champ, par son adresse (`*` vaut un rang ou une
+langue) :
+
+```js
+fields: {
+  "home#hero/title/*": { type: "rich", label: "Titre", accent: "Mot d'accent" },
+  "home#cards": { fixed: true, label: "Cartes" },
+  "team#*/id": { hidden: true, from: "name" },
+  "seo#*/title/*": { label: "Titre dans Google", max: 60 },
+}
+```
+
+| Réglage   | Effet                                                                                        |
+| --------- | -------------------------------------------------------------------------------------------- |
+| `type`    | `text`, `multiline`, `rich` (gras, accent, lien), `image`, `link`, `number`, `code` (caché) |
+| `label`   | le nom montré dans l'éditeur                                                                 |
+| `options` | une liste de choix                                                                           |
+| `max`     | la longueur conseillée ; l'éditeur prévient au-delà                                          |
+| `fixed`   | une liste dont les éléments ne s'ajoutent, ne se retirent et ne se déplacent pas             |
+| `hidden`  | le champ ne se montre pas                                                                    |
+| `from`    | un identifiant caché, tiré d'un champ voisin quand on ajoute un élément                      |
+
+Une liste garde toujours un élément, car l'éditeur en ajoute un par copie. Une liste vide n'y paraît pas : lui donner un
+premier élément, vide au besoin, que la page ignore.
+
+Au build, l'intégration construit le site une seconde fois dans `/_basalte/site`, hors des moteurs de recherche. Si cette
+version échoue, le site public part quand même. Le site doit être statique, sans adaptateur, et le dossier du contenu
+s'appeler `content` ou `contenu`.
+
+Le contenu entier, champs cachés compris, part avec le déploiement pour que Basalte le lise ; il ne se sert à personne
+d'autre. Les scripts de la page modifiable, eux, le reçoivent : ne pas ranger de secret dans ces fichiers.
+
+Un texte comparé, coupé ou mis en majuscules par le code passe d'abord par `unmark(texte)` : dans la version modifiable,
+il porte l'adresse de son champ en caractères invisibles.
+
 ## Pour un agent (MCP)
 
 `basalte mcp` est un serveur MCP en stdio. Ses outils sont des commandes de la CLI : `whoami`, `projects_list`,

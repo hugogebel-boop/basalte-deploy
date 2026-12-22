@@ -2,6 +2,7 @@
 // manquants envoyés, création du déploiement, journal suivi jusqu'à l'état final.
 
 import { runBuild } from "./build.js"
+import { openToEditor } from "./content/frame.js"
 import { contentOf, manifest, outputFiles } from "./files.js"
 import { follow, linePusher } from "./logs.js"
 
@@ -107,6 +108,7 @@ export async function deploy(options) {
     }
     if (code !== 0) throw new Error(`Le build a échoué (code ${code}).`)
 
+    if (await openToEditor(options.root)) print("Contenu modifiable depuis Basalte.")
     const entries = await manifest(options.root, await outputFiles(options.root))
     const sent = await uploadMissing(client, entries, options.uploads)
     print(`${entries.length} fichier(s), ${sent} envoyé(s), les autres déjà connus.`)
