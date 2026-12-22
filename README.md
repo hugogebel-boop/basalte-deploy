@@ -941,15 +941,15 @@ La clé suit la même voie que la CLI : `hgdc login` une fois, ou `HGDC_TOKEN` (
 Dans Claude Code :
 
 ```sh
-claude mcp add hgdc -- npx -y hgdc@0.22.0 mcp
+claude mcp add hgdc -- npx -y hgdc@0.23.0 mcp
 ```
 
-Sous Windows, sans WSL : `claude mcp add hgdc -- cmd /c npx -y hgdc@0.22.0 mcp`.
+Sous Windows, sans WSL : `claude mcp add hgdc -- cmd /c npx -y hgdc@0.23.0 mcp`.
 
 Dans Cursor, fichier `.cursor/mcp.json` du projet (ou `~/.cursor/mcp.json`) :
 
 ```json
-{ "mcpServers": { "hgdc": { "command": "npx", "args": ["-y", "hgdc@0.22.0", "mcp"] } } }
+{ "mcpServers": { "hgdc": { "command": "npx", "args": ["-y", "hgdc@0.23.0", "mcp"] } } }
 ```
 
 Restent hors du MCP, et donc dans la CLI :
